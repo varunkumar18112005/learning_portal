@@ -18,7 +18,7 @@ services:
           name: learning-portal-db
           property: connectionString
       - key: CORS_ORIGINS
-        value: https://learning-portal.onrender.com
+        value: https://learning-portal-yumq.onrender.com
       - key: GOOGLE_CLIENT_ID
         sync: false
 

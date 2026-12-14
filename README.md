@@ -1,5 +1,7 @@
 # AI Engineer Mastery Hub
 
+**Live site:** https://learning-portal-yumq.onrender.com
+
 A full-stack, self-contained learning platform that takes someone from zero to industry-ready **AI Engineer** or **Data Analyst** — two complete career tracks, each with its own curriculum, roadmap, projects, coding challenges and interview preparation. Everything you need to learn is on the site itself: an in-depth written lesson for every topic, with runnable code and interactive simulations; a coding lab with real in-browser execution; portfolio projects with milestones; interview preparation with a mock-interview simulator; and progress tracking based on evidence, not page views.
 
 - **Frontend:** React 18 · TypeScript · Vite · Tailwind CSS v4 · Recharts · CodeMirror · KaTeX
@@ -208,7 +210,7 @@ Interactive OpenAPI docs are served at `/api/docs`. Main groups:
 
 `render.yaml` is a Render Blueprint: it creates a Docker web service (FastAPI serving the built React app) and a PostgreSQL database, generates `JWT_SECRET`, and wires `DATABASE_URL` automatically. After the first deploy:
 
-- If Render gives the service a different URL than `https://learning-portal.onrender.com`, update `CORS_ORIGINS` to match.
+- If Render gives your service a different URL than `https://learning-portal-yumq.onrender.com`, update `CORS_ORIGINS` to match.
 - Optional: set `GOOGLE_CLIENT_ID` and add the site URL to the Google OAuth client's authorised JavaScript origins.
 - Free-plan notes: the web service sleeps after inactivity (the first request then takes up to a minute), and Render's free PostgreSQL is time-limited — upgrade the database or point `DATABASE_URL` at another managed Postgres (e.g. Neon or Supabase) to keep user data long-term.
 
