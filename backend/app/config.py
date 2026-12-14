@@ -2,6 +2,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -28,7 +29,9 @@ class Settings(BaseSettings):
     google_client_id: str | None = None
 
     # Clerk ("Continue with Google"). The publishable key is public; the secret key stays on the server.
-    clerk_publishable_key: str | None = None
+    # Also accept the names Clerk's Next.js / Vite snippets use, so a key pasted from the dashboard just works.
+    clerk_publishable_key: str | None = Field(default=None, validation_alias=AliasChoices(
+        "CLERK_PUBLISHABLE_KEY", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "VITE_CLERK_PUBLISHABLE_KEY"))
     clerk_secret_key: str | None = None
 
     content_dir: Path = BASE_DIR / "content"

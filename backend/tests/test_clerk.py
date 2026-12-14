@@ -91,3 +91,12 @@ def test_bad_tokens_rejected(_app, clerk_on, token_kwargs):
 def test_unverified_email_rejected(_app, clerk_on):
     clerk_on["current"] = clerk_user("unverified@example.com", verified=False)
     assert TestClient(_app).post("/api/auth/clerk", json={"token": make_token()}).status_code == 401
+
+
+def test_publishable_key_accepts_framework_names(monkeypatch):
+    from app.config import Settings
+    for name in ["CLERK_PUBLISHABLE_KEY", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "VITE_CLERK_PUBLISHABLE_KEY"]:
+        for other in ["CLERK_PUBLISHABLE_KEY", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "VITE_CLERK_PUBLISHABLE_KEY"]:
+            monkeypatch.delenv(other, raising=False)
+        monkeypatch.setenv(name, "pk_test_alias")
+        assert Settings(_env_file=None).clerk_publishable_key == "pk_test_alias"
