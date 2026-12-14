@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     # Google sign-in (optional). OAuth client ID from Google Cloud Console.
     google_client_id: str | None = None
 
+    # Clerk ("Continue with Google"). The publishable key is public; the secret key stays on the server.
+    clerk_publishable_key: str | None = None
+    clerk_secret_key: str | None = None
+
     content_dir: Path = BASE_DIR / "content"
 
     @property

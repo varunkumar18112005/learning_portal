@@ -51,7 +51,8 @@ def test_google_not_configured(anon):
 
 def test_config_never_exposes_secrets(anon):
     cfg = anon.get("/api/auth/config").json()
-    assert set(cfg) == {"google_client_id"}
+    assert set(cfg) == {"google_client_id", "clerk_publishable_key"}   # both are public identifiers
+    assert not any("secret" in k for k in cfg) and not any(str(v).startswith("sk_") for v in cfg.values())
 
 
 def test_profile_validation(client):

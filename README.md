@@ -25,7 +25,7 @@ A full-stack, self-contained learning platform that takes someone from zero to i
 | **Interview Prep** | 79 questions with model answers and graded key points across Python, math, ML, DL, GenAI, MLOps, HR/STAR and four analyst categories (SQL for analytics, statistics & experimentation, business cases, visualisation & BI), plus 7 full system-design cases (requirements → architecture → scaling → monitoring → trade-offs). The mock interview has 8 role tracks (including Junior Data Analyst and Data Analyst), optional timing, per-answer evaluation and a final weakness analysis. |
 | **Resources** | 89 curated links (including Data Analytics and BI & Visualization sections) (official docs, courses, papers, books) filterable by category and source type. |
 | **Search** | Ctrl/⌘ + K across concepts, lessons, projects, challenges, interview questions and resources. |
-| **Auth & settings** | Email/password and Google sign-in, target role (track), profile, schedule, weekly goal, dark/light theme. |
+| **Auth & settings** | Email/password sign-in plus **Continue with Google** through [Clerk](https://clerk.com) (Clerk handles the Google step; the backend verifies the Clerk session token and issues the app's own session, linking to an existing account with the same verified email), target role (track), profile, schedule, weekly goal, dark/light theme. |
 | **Motion** | Buttons press and lift with a ripple on click, cards rise on hover, pages fade in and lists stagger in. All motion is disabled automatically when the OS requests reduced motion. |
 
 ### What is honest about the system
@@ -172,7 +172,9 @@ python backend/scripts/check_lessons.py            # all lessons, or pass slugs 
 | `ENVIRONMENT` | `development` | Set `production` in deployments. |
 | `COOKIE_SECURE` | `false` | `true` behind HTTPS. |
 | `CORS_ORIGINS` | `http://localhost:5173,…` | Comma-separated allowed origins. |
-| `GOOGLE_CLIENT_ID` | — | Enables "Sign in with Google" (OAuth 2.0 Web client ID). |
+| `CLERK_PUBLISHABLE_KEY` | — | Clerk publishable key; with the secret key, shows **Continue with Google** on the login page. |
+| `CLERK_SECRET_KEY` | — | Clerk secret key, used only by the backend to verify session tokens and read the verified email. |
+| `GOOGLE_CLIENT_ID` | — | Legacy direct Google Identity Services button (used only when Clerk isn't configured). |
 
 ---
 
@@ -193,7 +195,7 @@ Interactive OpenAPI docs are served at `/api/docs`. Main groups:
 
 | Prefix | Endpoints |
 |---|---|
-| `/api/auth` | `POST register · login · google · logout`, `GET/PATCH me`, `GET config` |
+| `/api/auth` | `POST register · login · clerk · google · logout`, `GET/PATCH me`, `GET config` |
 | `/api` | `GET tracks`, `GET modules?track=`, `GET topics/{slug}`, `POST topics/{slug}/progress`, `GET/POST topics/{slug}/quiz`, notes & bookmarks |
 | `/api/challenges` | `GET ?track=`, `GET {slug}`, `POST {slug}/submissions` |
 | `/api/projects` | `GET ?track=`, `GET {slug}`, `POST {slug}/milestones/{key}` |
@@ -211,7 +213,7 @@ Interactive OpenAPI docs are served at `/api/docs`. Main groups:
 `render.yaml` is a Render Blueprint: it creates a Docker web service (FastAPI serving the built React app) and a PostgreSQL database, generates `JWT_SECRET`, and wires `DATABASE_URL` automatically. After the first deploy:
 
 - If Render gives your service a different URL than `https://learning-portal-yumq.onrender.com`, update `CORS_ORIGINS` to match.
-- Optional: set `GOOGLE_CLIENT_ID` and add the site URL to the Google OAuth client's authorised JavaScript origins.
+- Google sign-in: set `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` (Environment tab) from your Clerk application, then redeploy. Development keys work on the `onrender.com` URL but show Clerk's development badge and have user limits; Clerk production keys need a domain you own.
 - Free-plan notes: the web service sleeps after inactivity (the first request then takes up to a minute), and Render's free PostgreSQL is time-limited — upgrade the database or point `DATABASE_URL` at another managed Postgres (e.g. Neon or Supabase) to keep user data long-term.
 
 ### Docker Compose (self-hosted)
@@ -227,7 +229,7 @@ The app is then at <http://localhost:8000>. For a real deployment:
 
 - Put it behind HTTPS (a reverse proxy or a platform load balancer) and set `COOKIE_SECURE=true` and `CORS_ORIGINS` to your domain.
 - Use a managed PostgreSQL and set `DATABASE_URL`.
-- Store `JWT_SECRET` and `GOOGLE_CLIENT_ID` in the platform's secret manager.
+- Store `JWT_SECRET`, `CLERK_SECRET_KEY` and `GOOGLE_CLIENT_ID` in the platform's secret manager.
 - Add your domain to the Google OAuth client's authorised JavaScript origins.
 - Pyodide and sql.js assets load from jsDelivr; self-host them if your CSP or network requires it.
 

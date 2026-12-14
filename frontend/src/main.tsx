@@ -25,6 +25,17 @@ const ProgressTracker = lazy(() => import("@/pages/ProgressTracker"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const VisualLab = lazy(() => import("@/pages/VisualLab"));
 
+const SsoCallbackPage = lazy(() => import("@/components/ClerkGoogle").then((m) => ({ default: m.SsoCallbackPage })));
+const GoogleCompletePage = lazy(() => import("@/components/ClerkGoogle").then((m) => ({ default: m.GoogleCompletePage })));
+
+/** Clerk's Google sign-in routes; they need the publishable key from /api/auth/config. */
+function ClerkRoute({ page }: { page: "callback" | "complete" }) {
+  const { config } = useAuth();
+  if (!config) return <PageLoader />;
+  if (!config.clerk_publishable_key) return <Navigate to="/login" replace />;
+  return page === "callback" ? <SsoCallbackPage publishableKey={config.clerk_publishable_key} /> : <GoogleCompletePage publishableKey={config.clerk_publishable_key} />;
+}
+
 function Protected() {
   const { user, loading } = useAuth();
   if (loading) return <PageLoader />;
@@ -38,6 +49,8 @@ function App() {
     <Suspense fallback={<PageLoader />}>
       <Routes>
         <Route path="/login" element={user ? <Navigate to="/" replace /> : <AuthPage mode="login" />} />
+        <Route path="/sso-callback" element={<ClerkRoute page="callback" />} />
+        <Route path="/auth/google-complete" element={<ClerkRoute page="complete" />} />
         <Route path="/register" element={user ? <Navigate to="/" replace /> : <AuthPage mode="register" />} />
         <Route element={<Protected />}>
           <Route index element={<Dashboard />} />

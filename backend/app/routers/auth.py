@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -30,6 +30,10 @@ class LoginIn(BaseModel):
 
 class GoogleIn(BaseModel):
     credential: str
+
+
+class ClerkIn(BaseModel):
+    token: str = Field(min_length=20, max_length=8192)
 
 
 class ProfileIn(BaseModel):
@@ -88,7 +92,9 @@ def _create_user(db: Session, email: str, name: str, password_hash: str | None =
 @router.get("/config")
 def public_config():
     """Feature flags the frontend needs before login. Contains no secrets."""
-    return {"google_client_id": settings.google_client_id}
+    clerk_on = bool(settings.clerk_publishable_key and settings.clerk_secret_key)
+    return {"google_client_id": settings.google_client_id,
+            "clerk_publishable_key": settings.clerk_publishable_key if clerk_on else None}
 
 
 @router.post("/register", status_code=201)
@@ -130,6 +136,26 @@ def google_login(body: GoogleIn, response: Response, db: Session = Depends(get_d
             db.commit()
         else:
             user = _create_user(db, info["email"], info.get("name") or info["email"].split("@")[0], google_sub=info["sub"])
+    _set_cookie(response, user)
+    return user_out(user)
+
+
+@router.post("/clerk")
+def clerk_login(body: ClerkIn, request: Request, response: Response, db: Session = Depends(get_db)):
+    """Exchange a Clerk session token (after "Continue with Google") for the app's own session."""
+    from ..clerk_auth import ClerkError, fetch_identity, verify_session_token
+
+    if not (settings.clerk_publishable_key and settings.clerk_secret_key):
+        raise HTTPException(501, "Google sign-in via Clerk is not configured on this server")
+    own_origin = f"{request.url.scheme}://{request.url.netloc}"
+    try:
+        claims = verify_session_token(body.token, settings.cors_origin_list + [own_origin])
+        identity = fetch_identity(claims["sub"])
+    except ClerkError as exc:
+        raise HTTPException(401, str(exc)) from exc
+    user = db.scalar(select(User).where(User.email == identity.email))
+    if user is None:
+        user = _create_user(db, identity.email, identity.name)
     _set_cookie(response, user)
     return user_out(user)
 

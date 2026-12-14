@@ -1,6 +1,8 @@
 import { Brain, Code2, LineChart, MessagesSquare } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Suspense, lazy, useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+
+const ClerkGoogleButton = lazy(() => import("@/components/ClerkGoogle").then((m) => ({ default: m.GoogleSignInButton })));
 import { Button, Input, Label } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 
@@ -65,7 +67,9 @@ function GoogleButton() {
 }
 
 export default function AuthPage({ mode }: { mode: "login" | "register" }) {
-  const { login, register } = useAuth();
+  const { login, register, config } = useAuth();
+  const [params] = useSearchParams();
+  const googleFailed = params.get("google") === "failed";
   const [name, setName] = useState("");
   const [goal, setGoal] = useState("ai_engineer");
   const [email, setEmail] = useState("");
@@ -167,7 +171,14 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
               {mode === "login" ? "Sign in" : "Create account"}
             </Button>
           </form>
-          <GoogleButton />
+          {config?.clerk_publishable_key ? (
+            <Suspense fallback={<div className="mt-4 h-[76px]" />}>
+              <ClerkGoogleButton publishableKey={config.clerk_publishable_key} />
+            </Suspense>
+          ) : (
+            <GoogleButton />
+          )}
+          {googleFailed && <p className="mt-3 text-center text-xs text-danger">Google sign-in didn't complete. Please try again.</p>}
           <p className="mt-6 text-center text-sm text-muted">
             {mode === "login" ? (
               <>
