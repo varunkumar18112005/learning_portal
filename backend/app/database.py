@@ -15,7 +15,14 @@ if settings.database_url.startswith("sqlite"):
     db_path = settings.database_url.replace("sqlite:///", "")
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
 
-engine = create_engine(settings.database_url, connect_args=connect_args, pool_pre_ping=True)
+database_url = settings.database_url
+# Hosting platforms (Render, Heroku, Railway…) hand out postgres:// URLs; SQLAlchemy needs the psycopg driver named.
+for prefix in ("postgres://", "postgresql://"):
+    if database_url.startswith(prefix):
+        database_url = "postgresql+psycopg://" + database_url[len(prefix):]
+        break
+
+engine = create_engine(database_url, connect_args=connect_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

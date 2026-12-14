@@ -17,4 +17,5 @@ COPY --from=web /web/dist /srv/frontend/dist
 RUN useradd --create-home app && mkdir -p data && chown -R app /srv
 USER app
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+# Platforms such as Render and Railway pass the port in $PORT.
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]

@@ -1,0 +1,29 @@
+# Render Blueprint: one Docker web service (API + built frontend) and a PostgreSQL database.
+# Deploy: Render dashboard → New → Blueprint → pick this repository.
+services:
+  - type: web
+    name: learning-portal
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: learning-portal-db
+          property: connectionString
+      - key: CORS_ORIGINS
+        value: https://learning-portal.onrender.com
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+
+databases:
+  - name: learning-portal-db
+    plan: free
+    databaseName: learning_portal
+    user: learning_portal

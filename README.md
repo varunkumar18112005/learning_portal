@@ -202,6 +202,18 @@ Interactive OpenAPI docs are served at `/api/docs`. Main groups:
 
 ## Deployment
 
+### One-click on Render (recommended)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/varunkumar18112005/learning_portal)
+
+`render.yaml` is a Render Blueprint: it creates a Docker web service (FastAPI serving the built React app) and a PostgreSQL database, generates `JWT_SECRET`, and wires `DATABASE_URL` automatically. After the first deploy:
+
+- If Render gives the service a different URL than `https://learning-portal.onrender.com`, update `CORS_ORIGINS` to match.
+- Optional: set `GOOGLE_CLIENT_ID` and add the site URL to the Google OAuth client's authorised JavaScript origins.
+- Free-plan notes: the web service sleeps after inactivity (the first request then takes up to a minute), and Render's free PostgreSQL is time-limited — upgrade the database or point `DATABASE_URL` at another managed Postgres (e.g. Neon or Supabase) to keep user data long-term.
+
+### Docker Compose (self-hosted)
+
 The repository ships a production image that builds the frontend and serves it from FastAPI on one origin, plus Postgres via Docker Compose:
 
 ```powershell
