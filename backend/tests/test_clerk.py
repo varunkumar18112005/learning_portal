@@ -100,3 +100,12 @@ def test_publishable_key_accepts_framework_names(monkeypatch):
             monkeypatch.delenv(other, raising=False)
         monkeypatch.setenv(name, "pk_test_alias")
         assert Settings(_env_file=None).clerk_publishable_key == "pk_test_alias"
+
+
+def test_jwks_request_does_not_use_urllib_user_agent():
+    """api.clerk.com returns 403 to "Python-urllib/x.y", which broke every real sign-in."""
+    from app import clerk_auth
+    clerk_auth._jwks_client.cache_clear()
+    client = clerk_auth._jwks_client("sk_test_example")
+    assert client.headers["User-Agent"] == clerk_auth.USER_AGENT
+    clerk_auth._jwks_client.cache_clear()

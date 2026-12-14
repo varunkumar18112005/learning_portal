@@ -7,6 +7,7 @@ from the Clerk Backend API, and the app issues its own session cookie as usual.
 """
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -16,6 +17,9 @@ import requests
 from .config import get_settings
 
 CLERK_API = "https://api.clerk.com/v1"
+# api.clerk.com answers 403 to urllib's default User-Agent, which PyJWKClient would otherwise send.
+USER_AGENT = "learning-portal-backend/1.0"
+log = logging.getLogger(__name__)
 
 
 class ClerkError(Exception):
@@ -32,7 +36,7 @@ class ClerkIdentity:
 @lru_cache
 def _jwks_client(secret_key: str) -> jwt.PyJWKClient:
     # Clerk serves the instance's public signing keys; the secret key authorises the request.
-    return jwt.PyJWKClient(f"{CLERK_API}/jwks", headers={"Authorization": f"Bearer {secret_key}"}, cache_keys=True)
+    return jwt.PyJWKClient(f"{CLERK_API}/jwks", headers={"Authorization": f"Bearer {secret_key}", "User-Agent": USER_AGENT}, cache_keys=True)
 
 
 def verify_session_token(token: str, allowed_origins: list[str]) -> dict:
@@ -43,6 +47,7 @@ def verify_session_token(token: str, allowed_origins: list[str]) -> dict:
         signing_key = _jwks_client(settings.clerk_secret_key).get_signing_key_from_jwt(token)
         claims = jwt.decode(token, signing_key.key, algorithms=["RS256"], options={"require": ["exp", "iat", "sub"]}, leeway=10)
     except (jwt.PyJWTError, requests.RequestException) as exc:
+        log.warning("Clerk token rejected: %s: %s", type(exc).__name__, exc)
         raise ClerkError("Invalid or expired Clerk session") from exc
     azp = claims.get("azp")
     if azp and allowed_origins and azp.rstrip("/") not in {o.rstrip("/") for o in allowed_origins}:
