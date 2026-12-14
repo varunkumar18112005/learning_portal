@@ -8,6 +8,8 @@ import pytest
 _tmp = Path(tempfile.mkdtemp(prefix="aihub-test-"))
 os.environ["DATABASE_URL"] = f"sqlite:///{(_tmp / 'test.db').as_posix()}"
 os.environ["GOOGLE_CLIENT_ID"] = ""
+os.environ["CLERK_PUBLISHABLE_KEY"] = ""   # never use a developer's real Clerk keys from backend/.env
+os.environ["CLERK_SECRET_KEY"] = ""
 os.environ["ENVIRONMENT"] = "test"
 
 from fastapi.testclient import TestClient  # noqa: E402
