@@ -1,0 +1,132 @@
+category: analytics
+questions:
+  - slug: da-case-revenue-drop
+    subcategory: Metric investigation
+    difficulty: intermediate
+    roles: [data_analyst]
+    topic: root-cause-analysis
+    question: "Weekly revenue dropped 15% compared with last week. How do you investigate?"
+    answer: |
+      1. **Validate the data**: is it real? Check pipeline delays, tracking changes, currency or timezone issues, partial-week data.
+      2. **Context**: seasonality (same week last year), holidays, launches, price changes, outages, the marketing calendar.
+      3. **Decompose the metric**: revenue = visitors × conversion × average order value. Which component moved?
+      4. **Segment**: channel, country, device, app version, new vs returning, category — find where the drop concentrates, and watch for mix shifts.
+      5. **Hypothesise and test** the cause with data (e.g. an Android release on Tuesday coinciding with a checkout error spike).
+      6. **Quantify and recommend**: size the impact, propose a fix, and add an alert so it's caught faster next time.
+    key_points:
+      - "Validate data / tracking first :: data quality, tracking, pipeline, validate, real"
+      - "Seasonality and external context :: seasonal, last year, holiday, external"
+      - "Decompose into components :: traffic, conversion, average order value, aov, decompos"
+      - "Segment to locate the drop :: segment, channel, device, country, platform"
+      - "Form and test hypotheses :: hypothes, release, test"
+      - "Quantify impact and recommend :: quantify, impact, recommend, alert"
+
+  - slug: da-case-north-star
+    subcategory: Metrics
+    difficulty: intermediate
+    roles: [junior_analyst, data_analyst]
+    topic: kpis-metrics
+    question: "How would you choose KPIs for a food-delivery app? What makes a good metric?"
+    answer: |
+      Start from the business model and goals. A **north-star metric** should capture value delivered to customers and predict long-term revenue — e.g. weekly completed orders delivered on time. Break it into a **metric tree**: active customers × orders per customer; supply side (active couriers, restaurants); quality (delivery time, on-time rate, accuracy, cancellations, ratings); economics (average order value, take rate, contribution margin per order, CAC, retention).
+      Good metrics are **clearly defined** (numerator, denominator, window, filters), **actionable**, **sensitive** enough to detect change, hard to game, and paired with **guardrails** (pushing volume with discounts must not destroy margin).
+    key_points:
+      - "North-star metric tied to customer value :: north star, north-star, customer value"
+      - "Metric tree / decomposition :: tree, decompos, breaks down"
+      - "Marketplace sides and quality metrics :: courier, restaurant, delivery time, on-time, supply"
+      - "Unit economics metrics :: margin, take rate, cac, unit economics"
+      - "Good metric properties :: actionable, defined, sensitive, gam"
+      - "Guardrails :: guardrail, counter-metric"
+
+  - slug: da-case-sizing
+    subcategory: Estimation
+    difficulty: beginner
+    roles: [junior_analyst, data_analyst]
+    topic: analytics-case-studies
+    question: "Estimate how many coffees are sold per day in a city of 2 million people."
+    answer: |
+      State assumptions and structure: population 2M; adults ≈ 75% → 1.5M. Share who drink coffee daily ≈ 60% → 900k. Average cups per drinker ≈ 2 → 1.8M cups per day. Share bought (not made at home or work) ≈ 25% → **≈ 450k coffees sold per day**.
+      Sanity check from the supply side: if a typical outlet sells ~300 cups a day, that implies ~1,500 outlets including chains, kiosks and convenience stores — plausible for a 2M city. Say what would change the estimate (tourism, office density, culture) and how you'd refine it with data.
+      Interviewers grade the structure, explicit assumptions and sanity check more than the number.
+    key_points:
+      - "Structured breakdown :: population, adults, share, segment"
+      - "Explicit assumptions :: assum"
+      - "Arithmetic to an estimate :: per day, total, ≈, approximately, 450"
+      - "Sanity check from another angle :: sanity, supply side, outlet, cross-check"
+      - "How to refine with data :: refine, data, survey"
+
+  - slug: da-case-churn-analysis
+    subcategory: Customer analytics
+    difficulty: intermediate
+    roles: [data_analyst]
+    topic: cohort-retention-analysis
+    question: "A subscription business asks you why customers churn. What analysis do you do?"
+    answer: |
+      Define churn precisely (cancelled, not renewed, or inactive 30 days) and the window. Then:
+      - **Cohort retention curves** by signup month, plan, channel, region — when do customers leave?
+      - **Compare churned vs retained** on early behaviour: onboarding completion, week-one usage, support tickets, payment failures, price changes — mindful of confounding.
+      - Separate **involuntary churn** (failed payments) from voluntary — often a large, fixable share.
+      - **Qualitative data**: cancellation-survey reasons, support transcripts.
+      - Optionally a churn model to score risk with interpretable drivers.
+      Output sized drivers ("customers who skip onboarding churn 2× more; 30% of signups skip it") and experiments to test fixes.
+    key_points:
+      - "Define churn precisely :: define, definition, inactive, cancel"
+      - "Cohort retention curves :: cohort, retention curve"
+      - "Compare churned vs retained behaviour :: compare, behaviour, behavior, usage, onboarding"
+      - "Involuntary churn / payment failures :: involuntary, payment"
+      - "Qualitative signals (surveys, support) :: survey, support, qualitative"
+      - "Sized drivers and experiments :: experiment, size, quantif, test"
+
+  - slug: da-case-funnel
+    subcategory: Product analytics
+    difficulty: intermediate
+    roles: [junior_analyst, data_analyst]
+    topic: funnel-analysis
+    question: "How would you analyse a checkout funnel and decide what to fix first?"
+    answer: |
+      Define the steps (product view → add to cart → checkout → payment → order), the unit (users or sessions) and the time window. Compute step-to-step and overall conversion, ideally as a **strict ordered funnel**.
+      Segment by device, channel, new vs returning, country and app version to find unusually high drop-off (e.g. the mobile payment step). Look at time between steps and error events; complement with session recordings or user research.
+      **Prioritise by impact**: sessions reaching the step × realistic conversion improvement × value per order, weighed against effort. Validate fixes with A/B tests.
+    key_points:
+      - "Define steps, unit and window :: steps, unit, window, define"
+      - "Step-to-step conversion :: step-to-step, step conversion, drop-off, drop off"
+      - "Segment the funnel :: segment, device, mobile, channel"
+      - "Ordered funnel / time between steps :: order, sequence, time between"
+      - "Prioritise by estimated impact :: prioriti, impact, size, revenue"
+      - "Validate with A/B tests :: a/b, experiment, test"
+
+  - slug: da-case-cac-ltv
+    subcategory: Unit economics
+    difficulty: advanced
+    roles: [data_analyst]
+    topic: unit-economics
+    question: "Marketing says a channel is profitable because LTV/CAC = 4. What questions would you ask?"
+    answer: |
+      - **How is LTV computed?** Revenue or gross margin (it should be margin)? Over what horizon? From observed retention or an optimistic assumption? Discounted?
+      - **How is CAC computed?** All costs (agency, creative, salaries, promo discounts) or only media spend? Blended or paid-only? Is the channel credited for customers who would have come anyway (**incrementality**)?
+      - **Same cohort and period** for both? Recent cohorts may retain worse.
+      - **Payback period** — months to recover CAC; cash matters even at a good ratio.
+      - **Marginal vs average** — the next dollar usually buys costlier customers.
+      An incrementality test (geo holdout or conversion-lift study) is the strongest check.
+    key_points:
+      - "LTV on margin, horizon, retention assumptions :: margin, horizon, retention, assum"
+      - "Fully loaded CAC :: fully loaded, all costs, salaries, creative, discount"
+      - "Attribution and incrementality :: attribution, incremental, holdout, would have come"
+      - "Same cohort / recent cohorts :: cohort"
+      - "Payback period :: payback"
+      - "Marginal vs average CAC :: marginal, diminishing"
+
+  - slug: da-case-stakeholder
+    subcategory: Communication
+    difficulty: beginner
+    roles: [junior_analyst, data_analyst]
+    topic: stakeholder-communication
+    question: "A stakeholder asks for 'a dashboard of everything'. How do you respond?"
+    answer: |
+      Treat it as a requirements conversation, not a build order. Ask **what decisions** it will support, **who** will use it and how often, **which questions** they need answered, which **metrics** (with definitions) matter, and what detail and freshness they need. Propose a focused first version (5–8 KPIs with comparisons and a drill-down), show a sketch or prototype early, agree definitions and an owner, and iterate based on usage. A "dashboard of everything" gets ignored; one that answers specific recurring questions gets used.
+    key_points:
+      - "Ask what decisions it supports :: decision"
+      - "Users, frequency, questions :: who, user, question, audience, how often"
+      - "Agree metric definitions :: definition, define, kpi"
+      - "Focused MVP / prototype :: first version, mvp, prototype, sketch, focused"
+      - "Iterate on feedback / usage :: iterate, feedback, usage"

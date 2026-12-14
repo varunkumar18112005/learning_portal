@@ -1,0 +1,190 @@
+category: python
+questions:
+  - slug: py-list-vs-tuple
+    subcategory: Core language
+    difficulty: beginner
+    roles: [fresher, junior_ml]
+    topic: python-collections
+    question: "What is the difference between a list and a tuple in Python, and when would you use each?"
+    answer: |
+      A **list** is mutable (you can append, remove, reassign items); a **tuple** is immutable once created.
+      Because tuples are immutable they are **hashable** (if their elements are), so they can be dictionary keys or set members — lists cannot.
+      Tuples are slightly smaller and faster to create, and signal "fixed structure" — e.g. a `(height, width)` shape or a function returning several values.
+      Use a list for a growing/changing collection of similar items (a batch of samples); use a tuple for a fixed record or as a key (e.g. caching on `(user_id, date)`).
+    key_points:
+      - "Lists are mutable, tuples are immutable :: mutable, immutable, cannot be changed, can't be changed"
+      - "Tuples are hashable and usable as dict keys or in sets :: hashable, dict key, dictionary key, set"
+      - "Tuples are lighter / faster and express fixed structure :: faster, memory, fixed, record"
+      - "Gives an appropriate use case for each :: shape, return multiple, coordinates, key, append"
+    details:
+      follow_ups: ["Is a tuple containing a list hashable?", "What does `a = b = []` do?"]
+
+  - slug: py-mutable-default
+    subcategory: Core language
+    difficulty: intermediate
+    roles: [fresher, junior_ml, ml_engineer]
+    topic: python-functions
+    question: "What is wrong with `def add(item, bucket=[]): bucket.append(item); return bucket`?"
+    answer: |
+      Default argument values are evaluated **once, when the function is defined**, not on every call. The same list object is therefore shared across all calls, so `add(1)` then `add(2)` returns `[1, 2]` — state leaks between calls.
+      The idiom is to use `None` as a sentinel:
+      ```python
+      def add(item, bucket=None):
+          if bucket is None:
+              bucket = []
+          bucket.append(item)
+          return bucket
+      ```
+      This bites ML code too, e.g. a default `config={}` that gets mutated by one experiment and silently affects the next.
+    key_points:
+      - "Defaults are evaluated once at definition time :: once, definition, defined, evaluated"
+      - "The same mutable object is shared across calls :: shared, same list, same object, persists, accumulate"
+      - "Fix with a None sentinel :: none"
+    details:
+      follow_ups: ["Where else does Python evaluate something only once?"]
+
+  - slug: py-generators
+    subcategory: Core language
+    difficulty: intermediate
+    roles: [junior_ml, ml_engineer, ai_engineer]
+    topic: python-functions
+    question: "What are generators and why are they useful for data pipelines?"
+    answer: |
+      A generator is a function that uses `yield` to produce values **lazily**, one at a time, pausing its state between values. Calling it returns an iterator; nothing runs until you iterate.
+      Benefits:
+      - **Memory**: you can stream a 50 GB file line by line or produce mini-batches without loading everything into RAM.
+      - **Composability**: `read_lines → parse → filter → batch` chains of generators form a pipeline where each stage processes one item at a time.
+      - **Infinite sequences**: e.g. an endless data augmentation stream.
+      Generator expressions `(x*x for x in data)` are the lazy version of list comprehensions. PyTorch `IterableDataset` and Keras data generators build on this idea. The trade-off is that a generator can only be consumed once and has no `len`.
+    key_points:
+      - "Uses yield to produce values lazily :: yield, lazy, lazily, on demand, one at a time"
+      - "Saves memory — no need to load everything :: memory, ram, large file, stream"
+      - "Pipelines/batching use case :: pipeline, batch, chain, data loader, dataloader"
+      - "Can only be iterated once / no len :: once, exhausted, single pass, no len"
+
+  - slug: py-gil
+    subcategory: Performance
+    difficulty: advanced
+    roles: [ml_engineer, ai_engineer]
+    question: "What is the GIL and how does it affect multithreading for ML workloads?"
+    answer: |
+      The **Global Interpreter Lock** in CPython allows only one thread to execute Python bytecode at a time. So pure-Python CPU-bound code does not speed up with threads.
+      However:
+      - Threads are still useful for **I/O-bound** work (HTTP calls to an LLM API, reading from S3), because the GIL is released while waiting on I/O.
+      - NumPy, PyTorch and most C extensions **release the GIL** inside heavy native operations, so matrix maths can use multiple cores.
+      - For CPU-bound Python (feature engineering loops, tokenising), use **multiprocessing** (separate processes, each with its own GIL), e.g. `multiprocessing.Pool` or PyTorch `DataLoader(num_workers=…)`.
+      - `asyncio` gives high-concurrency I/O on a single thread.
+      Python 3.13 introduced an experimental free-threaded build without the GIL, but most production stacks still assume it.
+    key_points:
+      - "Only one thread executes Python bytecode at a time :: one thread, global interpreter lock, single thread, bytecode"
+      - "CPU-bound pure Python doesn't benefit from threads :: cpu-bound, cpu bound"
+      - "Threads/asyncio still help for I/O-bound work :: i/o, io-bound, network, asyncio"
+      - "Use multiprocessing for CPU-bound work :: multiprocessing, processes, num_workers"
+      - "NumPy/PyTorch release the GIL in native code :: release, numpy, native, c extension"
+
+  - slug: py-decorators
+    subcategory: Core language
+    difficulty: intermediate
+    roles: [junior_ml, ai_engineer, ml_engineer]
+    question: "Explain decorators and write one that measures a function's run time."
+    answer: |
+      A decorator is a function that takes a function and returns a new function that wraps it — a way to add behaviour (logging, timing, caching, retries, auth) without changing the original code. `@timer` above `def f` is shorthand for `f = timer(f)`.
+      ```python
+      import functools, time
+
+      def timer(fn):
+          @functools.wraps(fn)
+          def wrapper(*args, **kwargs):
+              t0 = time.perf_counter()
+              try:
+                  return fn(*args, **kwargs)
+              finally:
+                  print(f"{fn.__name__} took {time.perf_counter() - t0:.3f}s")
+          return wrapper
+      ```
+      `functools.wraps` preserves the name and docstring. Real-world AI examples: `@retry` around LLM API calls with exponential backoff, `@lru_cache` for embeddings, FastAPI's `@app.get` route decorators.
+    key_points:
+      - "A function that wraps another function and returns a new one :: wrap, wraps, returns a function, higher-order"
+      - "@ syntax is sugar for f = deco(f) :: sugar, f = , syntactic"
+      - "Uses *args/**kwargs and functools.wraps :: *args, kwargs, functools"
+      - "Practical use case (timing, retry, caching, logging) :: retry, cache, logging, timing, perf_counter"
+
+  - slug: py-copy
+    subcategory: Core language
+    difficulty: beginner
+    roles: [fresher, junior_ml]
+    question: "What is the difference between assignment, a shallow copy and a deep copy?"
+    answer: |
+      - **Assignment** `b = a` copies the reference: both names point to the same object.
+      - **Shallow copy** (`a.copy()`, `list(a)`, `copy.copy(a)`) creates a new outer container, but the elements inside are still shared references. Mutating a nested list through `b` changes `a`.
+      - **Deep copy** (`copy.deepcopy(a)`) recursively copies everything, so the two are fully independent.
+      In NumPy, slicing returns a **view** (shares memory) and `.copy()` makes an independent array — a frequent source of bugs when preprocessing modifies the original data.
+    key_points:
+      - "Assignment copies only the reference :: reference, same object, alias"
+      - "Shallow copy: new container but shared nested objects :: shallow, nested, inner"
+      - "Deep copy copies recursively :: deep, recursive, deepcopy"
+      - "NumPy slices are views :: view, numpy"
+
+  - slug: py-numpy-vectorization
+    subcategory: NumPy & performance
+    difficulty: intermediate
+    roles: [junior_ml, ml_engineer, applied_scientist]
+    topic: numpy
+    question: "Why is vectorised NumPy code faster than a Python loop, and what is broadcasting?"
+    answer: |
+      A Python loop executes interpreted bytecode per element, with dynamic type checks and boxed objects. NumPy stores data in **contiguous typed memory** and runs the loop in compiled C (often SIMD and multithreaded BLAS), so one vectorised call replaces millions of interpreted iterations — often 10–100× faster.
+      **Broadcasting** lets operations combine arrays of different shapes without copying: shapes are compared from the trailing dimension; dimensions are compatible if equal or one of them is 1, which is stretched virtually. E.g. `X - X.mean(axis=0)` subtracts a `(d,)` vector from an `(n, d)` matrix.
+      Caveat: broadcasting can create huge intermediate arrays (`(n,1,d) - (1,m,d)` is n·m·d), so for big data use the matrix-multiplication identity or chunking.
+    key_points:
+      - "Loop runs in compiled C instead of the interpreter :: compiled, c, interpreter, bytecode"
+      - "Contiguous typed memory / no per-element Python objects :: contiguous, typed, memory, dtype"
+      - "Broadcasting rules: trailing dims, equal or 1 :: broadcasting, trailing, dimension of 1, size 1, stretched"
+      - "Mentions memory cost of large intermediates :: intermediate, memory, chunk"
+
+  - slug: py-pandas-apply
+    subcategory: pandas
+    difficulty: intermediate
+    roles: [fresher, junior_ml, ml_engineer]
+    topic: pandas
+    question: "A pandas `df.apply(f, axis=1)` over 10 million rows is too slow. How would you speed it up?"
+    answer: |
+      `apply(axis=1)` calls a Python function per row, so it is essentially a Python loop with extra overhead.
+      Options, from best to worst:
+      1. **Vectorise** with column operations: `df.a * df.b`, `np.where(cond, x, y)`, `np.select`, `.str` / `.dt` accessors, `pd.cut`.
+      2. Replace lookups with **`map`/`merge`** against a mapping table instead of per-row dict lookups.
+      3. Use **groupby + transform** for per-group statistics.
+      4. Use appropriate **dtypes** (categoricals, `int32`, `float32`) to cut memory.
+      5. If logic is truly row-wise, compile it with **Numba** or move to **Polars**/DuckDB, which are multithreaded and columnar.
+      6. Process in chunks or parallelise as a last resort.
+      Always profile first to confirm `apply` is the bottleneck.
+    key_points:
+      - "apply(axis=1) is a Python-level loop :: python loop, per row, row by row"
+      - "Vectorise with column ops / np.where :: vectoriz, vectoris, np.where, column operations"
+      - "Use merge/map, groupby-transform :: merge, map, transform, groupby"
+      - "dtypes / categoricals for memory :: dtype, categorical, float32"
+      - "Alternatives like Numba, Polars, DuckDB :: numba, polars, duckdb"
+
+  - slug: py-oop-sklearn
+    subcategory: OOP
+    difficulty: intermediate
+    roles: [junior_ml, ml_engineer]
+    topic: python-oop
+    question: "How would you design a custom scikit-learn compatible transformer, and why does that design matter?"
+    answer: |
+      Subclass `BaseEstimator` and `TransformerMixin`, accept hyper-parameters in `__init__` (store them unchanged, no logic), learn state in `fit(X, y=None)` storing learned attributes with a trailing underscore (e.g. `self.means_`), return `self`, and implement `transform(X)`. `TransformerMixin` provides `fit_transform`.
+      ```python
+      class Winsorizer(BaseEstimator, TransformerMixin):
+          def __init__(self, q=0.01):
+              self.q = q
+          def fit(self, X, y=None):
+              self.lo_, self.hi_ = np.quantile(X, [self.q, 1 - self.q], axis=0)
+              return self
+          def transform(self, X):
+              return np.clip(X, self.lo_, self.hi_)
+      ```
+      This contract lets the object work inside `Pipeline`, `GridSearchCV` (which clones estimators via `get_params`) and cross-validation — and guarantees statistics are learned only on training folds, preventing leakage.
+    key_points:
+      - "Inherit BaseEstimator and TransformerMixin :: baseestimator, transformermixin, mixin"
+      - "fit learns state and returns self; transform applies it :: fit, return self, transform"
+      - "__init__ only stores hyper-parameters (get_params/clone) :: __init__, get_params, clone, hyperparameter"
+      - "Works in Pipeline / grid search and avoids leakage :: pipeline, gridsearch, cross-validation, leakage"

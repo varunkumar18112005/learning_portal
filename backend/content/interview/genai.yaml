@@ -1,0 +1,161 @@
+category: genai
+questions:
+  - slug: genai-self-attention
+    subcategory: Transformers
+    difficulty: intermediate
+    roles: [ai_engineer, genai_engineer, applied_scientist]
+    topic: self-attention
+    question: "Explain scaled dot-product self-attention. Why divide by √d_k?"
+    answer: |
+      Each token's vector x is projected to a **query** q = xW_Q, a **key** k = xW_K and a **value** v = xW_V. The attention weights for token i are softmax over j of (qᵢ·kⱼ/√d_k), and its output is the weighted sum of the values: **Attention(Q,K,V) = softmax(QKᵀ/√d_k)·V**. Every token can thus gather information from every other token in one step, with weights that depend on content.
+      Why √d_k: if the components of q and k have unit variance, their dot product has variance d_k. Large logits push the softmax into saturation (nearly one-hot) where gradients vanish. Dividing by √d_k keeps the logits' variance ≈ 1.
+      **Multi-head** attention runs h attention operations in lower-dimensional subspaces in parallel, letting heads specialise (syntax, coreference, position), then concatenates and projects them. In decoders a **causal mask** sets future positions to −∞. Cost is O(n²·d) in sequence length.
+    key_points:
+      - "Queries, keys, values from learned projections :: query, key, value, w_q, projection"
+      - "softmax(QKᵀ/√d)V weighted sum :: softmax, weighted sum, qkᵀ, qk^t, dot product"
+      - "Scaling keeps variance ~1 to avoid softmax saturation / vanishing gradients :: variance, saturat, vanish, large values, peaky"
+      - "Multi-head attention :: multi-head, multiple heads, heads"
+      - "Causal mask and/or O(n²) cost :: causal, mask, o(n², quadratic"
+
+  - slug: genai-rag-vs-finetune
+    subcategory: RAG
+    difficulty: intermediate
+    roles: [genai_engineer, ai_engineer]
+    topic: rag
+    question: "When would you use RAG versus fine-tuning an LLM?"
+    answer: |
+      **RAG** retrieves relevant documents at query time and puts them in the prompt. Use it when knowledge is **large, changes often, is private, or needs citations**: support docs, policies, product catalogues. Updating knowledge means re-indexing, not retraining. It reduces hallucination by grounding answers and supports access control per document.
+      **Fine-tuning** (often LoRA) changes the model's weights. Use it to teach **behaviour, format, style or a narrow skill** (always output this JSON schema, a domain's writing style, a classification task), to shrink prompts, or to distil a big model into a cheaper one. It is poor at injecting large, fast-changing factual knowledge and can cause forgetting.
+      Often you **combine** them: fine-tune for format and tool use, RAG for facts. Before either, try prompt engineering and few-shot examples. Decide with an evaluation set and measure cost and latency.
+    key_points:
+      - "RAG injects retrieved knowledge at query time :: retriev, query time, context, prompt"
+      - "RAG suits changing/private knowledge and citations :: up-to-date, changes, fresh, private, citation, re-index"
+      - "Fine-tuning changes weights for behaviour/style/format :: weights, behavio, style, format, tone"
+      - "Combine both / start with prompting :: combine, both, prompt engineering, few-shot"
+      - "Evaluate cost/latency/accuracy :: evaluat, cost, latency"
+
+  - slug: genai-hallucination
+    subcategory: Reliability
+    difficulty: intermediate
+    roles: [genai_engineer, ai_engineer]
+    question: "How do you reduce hallucinations in an LLM application?"
+    answer: |
+      Hallucinations are fluent but unsupported outputs. They come from next-token prediction optimising plausibility, missing knowledge, and pressure to answer.
+      Mitigations:
+      1. **Grounding**: RAG with good retrieval (hybrid search, re-ranking) and instructions to answer **only** from the provided context.
+      2. **Allow abstention**: explicitly permit "I don't know" or ask clarifying questions.
+      3. **Citations**: require quoted spans or document ids, and verify that the quotes actually exist in the sources.
+      4. **Structured outputs and tools**: use tools (calculator, database, search) instead of letting the model recall facts; constrain to schemas.
+      5. **Verification**: a second-pass checker (LLM-as-judge or an NLI model) for faithfulness; self-consistency (sample several answers and compare).
+      6. **Lower temperature** for factual tasks; use a stronger model for hard queries.
+      7. **Evaluation and monitoring**: a golden test set, faithfulness/groundedness metrics (e.g. RAGAS), human review of sampled traffic, user feedback loops.
+    key_points:
+      - "Ground answers with RAG / context-only instructions :: rag, ground, retriev, context"
+      - "Let the model abstain / say I don't know :: don't know, abstain, refuse, clarif"
+      - "Citations and verification of sources :: citation, cite, verify, quote"
+      - "Use tools / structured outputs :: tool, function call, schema, structured"
+      - "Evaluate faithfulness with judges or metrics and monitor :: faithful, judge, eval, ragas, monitor, groundedness"
+
+  - slug: genai-lora
+    subcategory: Fine-tuning
+    difficulty: advanced
+    roles: [genai_engineer, applied_scientist, ai_engineer]
+    topic: lora
+    question: "Explain LoRA and QLoRA. Why do they work and what are the key hyper-parameters?"
+    answer: |
+      **LoRA** freezes the pretrained weight W (d×k) and learns a low-rank update ΔW = BA with B (d×r), A (r×k) and r ≪ d,k (e.g. 8–64). The forward pass is h = Wx + (α/r)·BAx. B is initialised to zero, so training starts exactly at the base model.
+      It works because the weight changes needed for adaptation have low "intrinsic rank". It trains ~0.1–1% of the parameters, so optimiser memory is tiny, many adapters can be swapped on one base model, and adapters can be merged into W for zero inference overhead.
+      **QLoRA** additionally quantises the frozen base model to 4-bit (NF4, double quantisation) and backpropagates through it into bf16 LoRA adapters, with paged optimisers. This makes fine-tuning a 65B model possible on one 48 GB GPU.
+      Hyper-parameters: rank r, scaling α (often 2r), which modules to adapt (attention q/k/v/o and MLP projections — all linear layers usually works best), learning rate (higher than full fine-tuning, ~1e-4 to 2e-4), dropout, and data quality, which matters most.
+    key_points:
+      - "Freeze base weights, learn low-rank update BA :: freeze, frozen, low-rank, low rank, ba, rank"
+      - "Few trainable parameters, low memory, swappable/mergeable adapters :: parameters, memory, merge, adapter"
+      - "Intrinsic low rank of adaptation :: intrinsic"
+      - "QLoRA: 4-bit quantised base (NF4) :: 4-bit, 4 bit, quantiz, quantis, nf4"
+      - "Hyper-parameters r, alpha, target modules :: alpha, α, target module, q_proj, rank r"
+
+  - slug: genai-evaluate-llm-app
+    subcategory: Evaluation
+    difficulty: advanced
+    roles: [genai_engineer, ai_engineer]
+    topic: llm-evaluation
+    question: "How would you evaluate an LLM-powered customer-support assistant before and after launch?"
+    answer: |
+      **Offline, before launch**
+      - Build a **golden dataset** of real or representative queries with reference answers or rubrics, covering intents, edge cases, adversarial and out-of-scope prompts.
+      - Score with **task metrics**: correctness against the reference, **groundedness/faithfulness** to retrieved documents, retrieval recall@k / MRR, refusal correctness, format validity, safety and PII leakage.
+      - Use **LLM-as-judge** with explicit rubrics, calibrated against human labels (check agreement), plus pairwise comparisons for prompt or model changes. Track latency and cost per conversation.
+      - Run regressions in CI on every prompt or model change.
+      **Online, after launch**
+      - Canary or A/B releases with business metrics: resolution rate, escalation-to-human rate, CSAT, time to resolution.
+      - Trace logging (prompt, retrieved context, output, tool calls) and sampled human review.
+      - Monitor drift in query topics, failure clusters, and thumbs-up/down feedback that flows back into the eval set.
+    key_points:
+      - "Golden/eval dataset of representative queries :: golden, eval set, test set, dataset, benchmark"
+      - "Faithfulness/groundedness and retrieval metrics :: faithful, grounded, recall@k, retrieval"
+      - "LLM-as-judge calibrated against humans :: judge, human, rubric"
+      - "Regression tests on prompt/model changes :: regression, ci"
+      - "Online A/B tests, business metrics, monitoring and feedback :: a/b, online, csat, resolution, monitor, feedback"
+
+  - slug: genai-tokenization
+    subcategory: LLM basics
+    difficulty: beginner
+    roles: [fresher, genai_engineer, ai_engineer]
+    topic: tokenization
+    question: "What is tokenization in LLMs and why does it matter for cost and behaviour?"
+    answer: |
+      LLMs operate on **tokens**, subword units produced by algorithms like BPE, WordPiece or SentencePiece/Unigram. Common words are single tokens; rare words split into pieces; any string can be encoded, so there are no out-of-vocabulary words.
+      It matters because:
+      - **Cost and limits**: APIs bill per token, and context windows are measured in tokens. English averages roughly 0.75 words per token; code, numbers and many non-English languages use more tokens for the same content.
+      - **Behaviour**: models struggle with character-level tasks (counting letters, reversing strings) and digit arithmetic, because they don't see characters. Leading spaces and capitalisation change tokens.
+      - **Engineering**: chunk sizes for RAG, truncation and max_tokens must be computed with the model's tokenizer, and tokenizers differ across model families.
+    key_points:
+      - "Subword units via BPE/WordPiece/SentencePiece :: subword, bpe, byte-pair, wordpiece, sentencepiece"
+      - "No out-of-vocabulary words; rare words split :: out-of-vocabulary, oov, split, pieces"
+      - "Cost and context windows counted in tokens :: cost, price, context window, billed"
+      - "Character-level weaknesses / languages differ :: character, spelling, count letters, language, arithmetic"
+
+  - slug: genai-agents
+    subcategory: Agents
+    difficulty: intermediate
+    roles: [genai_engineer, ai_engineer]
+    topic: ai-agents
+    question: "What is an AI agent, and what are the main failure modes when deploying one?"
+    answer: |
+      An agent is an LLM in a **loop**: it receives a goal, decides on an action (usually a **tool call** such as search, code execution or an API), observes the result, and repeats until it can answer. Patterns include ReAct (interleaving reasoning and actions), planner–executor, and multi-agent setups. Memory (conversation state, a scratchpad, long-term vector memory) and tool schemas are core components.
+      Failure modes and mitigations:
+      - **Looping / runaway cost** → step and token budgets, timeouts, stop conditions.
+      - **Wrong tool or arguments** → clear tool descriptions, schema validation, typed errors returned to the model.
+      - **Error compounding** over long horizons → checkpoints, a verifier step, and keeping workflows deterministic where possible (prefer a fixed workflow over an open-ended agent when the steps are known).
+      - **Prompt injection** from tool outputs or web pages → treat tool output as data, least-privilege tools, human approval for side-effecting actions.
+      - **Observability** → trace every step, and evaluate on task-success benchmarks.
+    key_points:
+      - "LLM in a loop that chooses actions/tools and observes results :: loop, tool, action, observ"
+      - "Patterns like ReAct / planning :: react, plan"
+      - "Budgets/stop conditions against looping and cost :: budget, max steps, loop, timeout, cost"
+      - "Prompt injection and permissions / human approval :: injection, permission, approval, least privilege, human-in-the-loop"
+      - "Tracing and evaluation :: trac, observab, evaluat"
+
+  - slug: genai-kv-cache
+    subcategory: Inference
+    difficulty: advanced
+    roles: [genai_engineer, ml_engineer, applied_scientist]
+    topic: transformers
+    question: "What is the KV cache in LLM inference and how do systems optimise serving throughput?"
+    answer: |
+      Autoregressive decoding generates one token at a time. Without caching, every step would recompute keys and values for the whole prefix, making it O(n²). The **KV cache** stores each layer's K and V for past tokens, so each new token only computes its own q, k, v and attends to the cache.
+      Its memory is large: 2 × layers × KV heads × head_dim × sequence length × batch × bytes. Memory, not compute, often limits batch size.
+      Optimisations:
+      - **Prefill vs decode**: prefill is compute-bound, decode is memory-bandwidth-bound.
+      - **Continuous batching** and **PagedAttention** (vLLM), which allocates the cache in pages to avoid fragmentation.
+      - **GQA/MQA**: fewer KV heads shrink the cache.
+      - **Quantising** weights and the KV cache (INT8/FP8/INT4).
+      - **Prefix/prompt caching** for shared system prompts.
+      - **Speculative decoding** with a small draft model.
+      - FlashAttention kernels, and tensor parallelism across GPUs.
+    key_points:
+      - "Caches past keys/values to avoid recomputing the prefix :: cache, keys and values, recomput, prefix"
+      - "Memory grows with layers × seq length × batch :: memory, sequence length, grows"
+      - "Continuous batching / PagedAttention :: continuous batching, paged, vllm"
+      - "GQA/MQA or quantisation to shrink cache :: gqa, mqa, grouped-query, quantiz, quantis"
+      - "Speculative decoding or prefix caching :: speculative, prefix caching, prompt caching"

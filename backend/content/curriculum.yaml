@@ -1,0 +1,851 @@
+# Curriculum structure: modules → chapters → topics.
+# Topic forms:  "slug | Title"   or   "slug | Title | @canonical-slug"  (cross-listed topic)
+# A topic gets a full learning page when content/lessons/<slug>.md exists.
+
+modules:
+  - slug: mathematics
+    title: Mathematics for AI Engineers
+    icon: sigma
+    description: Linear algebra, calculus, probability, statistics, optimisation and information theory — taught from zero, always tied to how models actually use them.
+    chapters:
+      - title: Linear Algebra
+        topics:
+          - vectors-matrices | Scalars, vectors and matrices
+          - matrix-operations | Matrix operations
+          - matrix-multiplication | Matrix multiplication
+          - transpose-inverse | Transpose and inverse
+          - determinants | Determinants
+          - matrix-rank | Rank of a matrix
+          - linear-independence | Linear independence
+          - basis-vector-spaces | Basis and vector spaces
+          - eigenvalues-eigenvectors | Eigenvalues and eigenvectors
+          - svd | Singular Value Decomposition (SVD)
+          - pca | Principal Component Analysis (PCA)
+          - orthogonality | Orthogonality
+          - dot-product | Dot products
+          - norms-distances | Norms and distances
+      - title: Calculus
+        topics:
+          - functions-graphs | Functions and graphs
+          - limits-continuity | Limits and continuity
+          - derivatives | Differentiation and derivatives
+          - partial-derivatives | Partial derivatives
+          - chain-rule | Chain rule
+          - multivariable-calculus | Multivariable calculus
+          - gradients | Gradients
+          - directional-derivatives | Directional derivatives
+          - jacobians | Jacobians
+          - hessians | Hessians
+          - calc-gradient-descent | Gradient descent | @gradient-descent
+          - optimization-basics | Optimization
+          - integration | Integration
+          - backprop-math | Backpropagation mathematics | @backpropagation
+      - title: Probability and Statistics
+        topics:
+          - probability-fundamentals | Probability fundamentals
+          - conditional-probability | Conditional probability
+          - bayes-theorem | Bayes' theorem
+          - random-variables | Random variables
+          - probability-distributions | Probability distributions
+          - bernoulli-distribution | Bernoulli distribution | @probability-distributions
+          - binomial-distribution | Binomial distribution | @probability-distributions
+          - normal-distribution | Normal distribution
+          - poisson-distribution | Poisson distribution | @probability-distributions
+          - uniform-distribution | Uniform distribution | @probability-distributions
+          - expectation-variance | Expectation and variance
+          - covariance-correlation | Covariance and correlation
+          - sampling | Sampling
+          - hypothesis-testing | Hypothesis testing
+          - confidence-intervals | Confidence intervals
+          - mle | Maximum Likelihood Estimation
+          - map-estimation | Maximum A Posteriori estimation
+      - title: Optimization Mathematics
+        topics:
+          - loss-functions | Loss functions
+          - convex-optimization | Convex and non-convex optimization
+          - gradient-descent | Gradient descent
+          - sgd | Stochastic Gradient Descent
+          - mini-batch-gd | Mini-batch gradient descent | @sgd
+          - momentum | Momentum | @optimizers
+          - rmsprop | RMSProp | @optimizers
+          - optimizers | Adam optimizer
+          - learning-rates | Learning rates
+          - regularization | Regularization
+          - l1-l2 | L1 and L2 optimization | @regularization
+      - title: Information Theory
+        topics:
+          - entropy | Entropy
+          - cross-entropy | Cross-entropy
+          - kl-divergence | KL divergence
+          - mutual-information | Mutual information
+          - information-gain | Information gain
+
+  - slug: programming
+    title: Programming for AI Engineers
+    icon: code
+    description: Python from first principles to advanced features, the scientific Python stack, and the software-engineering skills every AI engineer uses daily.
+    chapters:
+      - title: Python Foundations
+        topics:
+          - python-variables | Variables and data types
+          - python-operators | Operators
+          - python-conditionals | Conditional statements
+          - python-loops | Loops
+          - python-functions | Functions
+          - python-strings | Strings
+          - python-collections | Lists, tuples, sets and dictionaries
+          - list-comprehensions | List comprehensions
+          - exception-handling | Exception handling
+          - file-handling | File handling
+      - title: Object-Oriented Python
+        topics:
+          - python-oop | Object-oriented programming
+          - classes-objects | Classes and objects | @python-oop
+          - inheritance | Inheritance
+          - polymorphism | Polymorphism
+          - encapsulation | Encapsulation
+          - abstraction | Abstraction
+      - title: Advanced Python
+        topics:
+          - decorators | Decorators
+          - generators | Generators
+          - iterators | Iterators | @generators
+          - lambda-functions | Lambda functions
+          - modules-packages | Modules and packages
+          - virtual-environments | Virtual environments
+          - type-hints | Type hints
+          - async-python | Asynchronous programming
+          - memory-management | Memory management
+      - title: Scientific Python
+        topics:
+          - numpy | NumPy
+          - pandas | Pandas
+          - matplotlib | Matplotlib
+          - seaborn | Seaborn
+          - plotly | Plotly
+          - scikit-learn | Scikit-learn
+      - title: Engineering Toolkit
+        topics:
+          - sql | SQL for AI Engineers
+          - git | Git and GitHub
+          - linux | Linux fundamentals
+          - rest-apis | APIs and REST
+          - json | JSON
+          - fastapi | FastAPI
+          - flask | Flask
+          - software-engineering | Software engineering fundamentals
+          - dsa | Data structures and algorithms
+
+  - slug: data
+    title: Data Science and Data Engineering
+    icon: database
+    description: Collecting, cleaning, exploring and engineering data — and the pipelines, warehouses and validation that keep production models fed.
+    chapters:
+      - title: Working with Data
+        topics:
+          - data-collection | Data collection
+          - data-types | Data types
+          - structured-unstructured | Structured and unstructured data
+          - data-preprocessing | Data preprocessing
+          - data-cleaning | Data cleaning
+          - missing-values | Missing value handling
+          - outlier-detection | Outlier detection
+      - title: Features and Exploration
+        topics:
+          - feature-engineering | Feature engineering
+          - feature-selection | Feature selection
+          - eda | Exploratory Data Analysis
+          - data-visualization | Data visualization
+          - encoding | Encoding techniques
+          - feature-scaling | Normalization and standardization
+      - title: Data Engineering
+        topics:
+          - data-pipelines | Data pipelines
+          - etl-elt | ETL and ELT
+          - data-warehouses | Data warehouses
+          - data-lakes | Data lakes
+          - batch-processing | Batch processing
+          - stream-processing | Stream processing
+          - data-validation | Data validation
+          - data-versioning | Data versioning
+
+  - slug: machine-learning
+    title: Machine Learning
+    icon: brain
+    description: Every major algorithm with intuition, mathematics, from-scratch code, scikit-learn usage, and an interactive demo — plus rigorous model evaluation.
+    chapters:
+      - title: Foundations
+        topics:
+          - what-is-ai | What is AI?
+          - what-is-ml | What is Machine Learning?
+          - ml-types | Types of machine learning
+          - supervised-learning | Supervised learning | @ml-types
+          - unsupervised-learning | Unsupervised learning | @ml-types
+          - semi-supervised-learning | Semi-supervised learning | @ml-types
+          - reinforcement-learning | Reinforcement learning
+          - train-val-test | Training, validation and testing
+          - bias-variance | Bias-variance tradeoff
+          - overfitting | Overfitting and underfitting | @bias-variance
+          - generalization | Generalization
+          - data-leakage | Data leakage
+      - title: Supervised Learning
+        topics:
+          - linear-regression | Linear Regression
+          - multiple-linear-regression | Multiple Linear Regression | @linear-regression
+          - polynomial-regression | Polynomial Regression
+          - logistic-regression | Logistic Regression
+          - knn | K-Nearest Neighbors
+          - decision-trees | Decision Trees
+          - random-forest | Random Forest
+          - svm | Support Vector Machines
+          - naive-bayes | Naive Bayes
+          - gradient-boosting | Gradient Boosting
+          - xgboost | XGBoost
+          - lightgbm | LightGBM
+          - catboost | CatBoost
+      - title: Unsupervised Learning
+        topics:
+          - kmeans | K-Means
+          - hierarchical-clustering | Hierarchical Clustering
+          - dbscan | DBSCAN
+          - gmm | Gaussian Mixture Models
+          - ml-pca | PCA | @pca
+          - dimensionality-reduction | Dimensionality Reduction
+          - anomaly-detection | Anomaly Detection
+      - title: Model Evaluation
+        topics:
+          - accuracy | Accuracy | @classification-metrics
+          - classification-metrics | Precision, Recall and F1 Score
+          - f1-score | F1 Score | @classification-metrics
+          - confusion-matrix | Confusion Matrix | @classification-metrics
+          - roc-auc | ROC Curve and AUC
+          - cross-validation | Cross-validation
+          - regression-metrics | Regression metrics
+          - model-calibration | Model calibration
+
+  - slug: deep-learning
+    title: Deep Learning
+    icon: network
+    description: Neural networks from a single neuron to Transformers, with PyTorch as the primary framework and Keras alongside.
+    chapters:
+      - title: Neural Network Fundamentals
+        topics:
+          - neural-networks-intro | Introduction to neural networks
+          - artificial-neurons | Artificial neurons and perceptrons
+          - perceptrons | Perceptrons | @artificial-neurons
+          - activation-functions | Activation functions
+          - feedforward-networks | Feedforward neural networks
+          - dl-loss-functions | Loss functions | @loss-functions
+          - forward-propagation | Forward propagation | @backpropagation
+          - backpropagation | Backpropagation
+          - computational-graphs | Computational graphs
+          - dl-gradient-descent | Gradient descent | @gradient-descent
+          - dl-optimizers | Optimizers | @optimizers
+      - title: Training Deep Networks
+        topics:
+          - weight-initialization | Weight initialization
+          - batch-normalization | Batch normalization
+          - dropout | Dropout
+          - dl-regularization | Regularization | @regularization
+      - title: Architectures
+        topics:
+          - cnn | Convolutional Neural Networks (CNN)
+          - rnn | Recurrent Neural Networks (RNN)
+          - lstm | LSTM
+          - gru | GRU
+          - autoencoders | Autoencoders
+          - gans | GANs
+          - attention-mechanisms | Attention mechanisms | @self-attention
+          - transformers | Transformers
+          - transfer-learning | Transfer learning
+          - fine-tuning | Fine-tuning
+
+  - slug: nlp
+    title: Natural Language Processing
+    icon: text
+    description: From tokenisation and TF-IDF to embeddings, sequence models, BERT and GPT — how machines represent and understand language.
+    chapters:
+      - title: Text Processing
+        topics:
+          - text-preprocessing | Text preprocessing
+          - tokenization | Tokenization
+          - stemming | Stemming
+          - lemmatization | Lemmatization
+          - stop-words | Stop words
+      - title: Text Representation
+        topics:
+          - bag-of-words | Bag of Words | @tf-idf
+          - tf-idf | TF-IDF
+          - word-embeddings | Word embeddings
+          - word2vec | Word2Vec | @word-embeddings
+          - glove | GloVe
+          - fasttext | FastText
+      - title: NLP Tasks and Models
+        topics:
+          - ner | Named Entity Recognition
+          - sentiment-analysis | Sentiment Analysis
+          - text-classification | Text Classification
+          - seq2seq | Sequence-to-sequence models
+          - nlp-attention | Attention | @self-attention
+          - nlp-transformers | Transformers | @transformers
+          - bert | BERT
+          - gpt-architecture | GPT architecture
+          - semantic-search | Semantic search
+
+  - slug: genai
+    title: Generative AI and Large Language Models
+    icon: sparkles
+    description: How LLMs are built, adapted, prompted, evaluated and deployed — then RAG, agents, tool calling and MCP for real applications.
+    chapters:
+      - title: LLM Foundations
+        topics:
+          - genai-fundamentals | Generative AI fundamentals
+          - llm-architecture | LLM architecture
+          - genai-transformer | Transformer architecture | @transformers
+          - self-attention | Self-attention
+          - multi-head-attention | Multi-head attention | @self-attention
+          - positional-encoding | Positional encoding
+          - llm-tokenization | Tokenization | @tokenization
+          - embeddings | Embeddings
+          - pretraining | Pretraining
+      - title: Adapting LLMs
+        topics:
+          - llm-fine-tuning | Fine-tuning
+          - instruction-tuning | Instruction tuning
+          - rlhf | RLHF
+          - lora | LoRA and QLoRA
+          - qlora | QLoRA | @lora
+          - quantization | Quantization
+      - title: Using LLMs
+        topics:
+          - prompt-engineering | Prompt engineering
+          - system-prompts | System prompts | @prompt-engineering
+          - function-calling | Function calling
+          - structured-outputs | Structured outputs
+          - llm-evaluation | LLM evaluation
+          - hallucinations | Hallucinations
+          - context-windows | Context windows
+          - inference-optimization | Inference optimization
+          - open-source-llms | Open-source LLMs
+          - hugging-face | Hugging Face
+          - llm-deployment | Model deployment
+      - title: Retrieval-Augmented Generation
+        topics:
+          - rag | Retrieval-Augmented Generation (RAG)
+          - vector-databases | Vector databases
+          - embedding-models | Embedding models
+          - chunking | Chunking strategies
+          - hybrid-search | Hybrid search
+          - reranking | Reranking
+          - genai-semantic-search | Semantic search | @semantic-search
+          - rag-evaluation | RAG evaluation
+      - title: Agentic AI
+        topics:
+          - ai-agents | AI agents and agentic AI
+          - tool-calling | Tool calling | @function-calling
+          - multi-agent | Multi-agent systems
+          - agent-orchestration | Agent orchestration
+          - langchain | LangChain
+          - langgraph | LangGraph
+          - llamaindex | LlamaIndex
+          - mcp | MCP fundamentals
+
+  - slug: computer-vision
+    title: Computer Vision
+    icon: eye
+    description: Image processing, CNNs, detection, segmentation, Vision Transformers and OCR — with OpenCV and PyTorch.
+    chapters:
+      - title: Images and Classification
+        topics:
+          - image-processing | Image processing
+          - image-classification | Image classification
+          - cv-cnn | CNN architecture | @cnn
+          - image-augmentation | Image augmentation
+          - cv-transfer-learning | Transfer learning | @transfer-learning
+          - opencv | OpenCV
+      - title: Detection and Segmentation
+        topics:
+          - object-detection | Object detection
+          - yolo | YOLO
+          - image-segmentation | Image segmentation
+          - unet | U-Net
+      - title: Modern Vision
+        topics:
+          - vit | Vision Transformers
+          - image-embeddings | Image embeddings
+          - ocr | OCR
+          - cv-evaluation | Model evaluation
+
+  - slug: mlops
+    title: MLOps and AI Deployment
+    icon: server
+    description: Getting models into production and keeping them healthy — serving, containers, CI/CD, tracking, monitoring, drift and cloud.
+    chapters:
+      - title: Serving Models
+        topics:
+          - model-serialization | Model serialization
+          - model-apis | Model APIs with FastAPI
+          - docker | Docker
+          - kubernetes | Kubernetes fundamentals
+          - ci-cd | CI/CD
+      - title: Experiment and Model Management
+        topics:
+          - mlflow | MLflow
+          - experiment-tracking | Experiment tracking | @mlflow
+          - model-versioning | Model versioning
+          - mlops-data-versioning | Data versioning | @data-versioning
+      - title: Monitoring
+        topics:
+          - model-monitoring | Model monitoring
+          - model-drift | Model drift and concept drift
+          - concept-drift | Concept drift | @model-drift
+          - logging-observability | Logging and observability
+          - production-monitoring | Production monitoring | @model-monitoring
+      - title: Infrastructure
+        topics:
+          - cloud-deployment | Cloud deployment
+          - aws-ml | AWS AI/ML services
+          - azure-ai | Azure AI services
+          - gcp-ai | Google Cloud AI services
+          - gpu-fundamentals | GPU fundamentals
+          - distributed-training | Distributed training
+          - model-optimization | Model optimization
+
+  - slug: advanced
+    title: Advanced AI Engineering
+    icon: rocket
+    description: Explainability, responsible and secure AI, privacy, multimodal and speech systems, and designing AI systems that scale.
+    chapters:
+      - title: Trustworthy AI
+        topics:
+          - explainable-ai | Explainable AI
+          - shap | SHAP
+          - lime | LIME
+          - model-interpretability | Model interpretability | @explainable-ai
+          - responsible-ai | Responsible AI
+          - ai-security | AI security
+          - adversarial-attacks | Adversarial attacks
+          - privacy-preserving-ml | Privacy-preserving ML
+      - title: Scale and Systems
+        topics:
+          - distributed-ml | Distributed machine learning
+          - federated-learning | Federated learning
+          - ai-system-design | AI system design
+          - scalable-inference | Scalable inference
+          - model-serving | Model serving
+          - gpu-optimization | GPU optimization
+      - title: Multimodal and Speech
+        topics:
+          - multimodal-ai | Multimodal AI
+          - speech-ai | Speech AI
+          - audio-processing | Audio processing
+
+# Roadmap phases. Topics are drawn from the listed modules (lessons only) plus explicit topics.
+
+  # ─────────────────────────── Data Analyst track ───────────────────────────
+  # Aliases (@slug) reuse lessons from the AI Engineer track; everything else is analyst-specific.
+  - slug: analytics-foundations
+    track: data-analyst
+    title: Data Analytics Foundations
+    icon: briefcase
+    description: What data analysts do, the analytics process from question to decision, the four kinds of analytics, framing business questions, and how to organise data so it can be analysed.
+    chapters:
+      - title: The analyst's job
+        topics:
+          - data-analyst-role | The data analyst role
+          - analytics-lifecycle | The analytics process
+          - types-of-analytics | Descriptive, diagnostic, predictive and prescriptive analytics
+          - business-questions | Framing business questions and requirements
+      - title: Data fundamentals
+        topics:
+          - da-data-types | Data types and levels of measurement | @data-types
+          - da-structured-unstructured | Structured and unstructured data | @structured-unstructured
+          - da-data-collection | Data collection and sources | @data-collection
+          - tidy-data | Tidy data and table design
+  - slug: spreadsheets
+    track: data-analyst
+    title: "Spreadsheets: Excel and Google Sheets"
+    icon: spreadsheet
+    description: The analyst's everyday tool — references and formulas, conditional and lookup functions, pivot tables, cleaning data, charts and dashboards, and what-if analysis.
+    chapters:
+      - title: Formulas
+        topics:
+          - spreadsheet-fundamentals | Spreadsheet fundamentals and cell references
+          - spreadsheet-formulas | Essential formulas (math, text, date)
+          - conditional-formulas | Conditional logic (IF, SUMIFS, COUNTIFS)
+          - lookup-functions | Lookup functions (XLOOKUP, VLOOKUP, INDEX/MATCH)
+      - title: Analysis
+        topics:
+          - pivot-tables | Pivot tables
+          - spreadsheet-data-cleaning | Cleaning data in spreadsheets
+          - excel-dashboards | Charts and dashboards in spreadsheets
+          - what-if-analysis | What-if analysis (Goal Seek, scenarios, data tables)
+  - slug: sql-analytics
+    track: data-analyst
+    title: SQL for Data Analysis
+    icon: database
+    description: Querying relational data the way analysts do every day — filtering, aggregation, joins, CTEs, window functions, conditional logic, dates, performance, and dimensional models.
+    chapters:
+      - title: Core querying
+        topics:
+          - da-sql | SQL fundamentals | @sql
+          - sql-filtering-sorting | Filtering, sorting and NULLs
+          - sql-aggregation | Aggregation with GROUP BY and HAVING
+          - sql-joins | Joins
+      - title: Advanced SQL
+        topics:
+          - sql-subqueries-ctes | Subqueries and CTEs
+          - sql-window-functions | Window functions
+          - sql-conditional-logic | CASE, COALESCE and conditional aggregation
+          - sql-dates-strings | Working with dates and strings
+          - sql-query-performance | Query performance for analysts
+      - title: Data models
+        topics:
+          - dimensional-modeling | Dimensional modelling (star schemas)
+          - da-data-warehouses | Data warehouses | @data-warehouses
+  - slug: statistics-analysts
+    track: data-analyst
+    title: Statistics for Data Analysis
+    icon: sigma
+    description: Describing data, probability and distributions, sampling and confidence, hypothesis tests and how to choose them, correlation, regression for explanation, and A/B testing.
+    chapters:
+      - title: Describing data
+        topics:
+          - descriptive-statistics | Descriptive statistics
+          - da-probability | Probability fundamentals | @probability-fundamentals
+          - da-distributions | Probability distributions | @probability-distributions
+          - da-normal-distribution | Normal distribution | @normal-distribution
+      - title: Inference
+        topics:
+          - da-sampling | Sampling | @sampling
+          - da-confidence-intervals | Confidence intervals | @confidence-intervals
+          - da-hypothesis-testing | Hypothesis testing | @hypothesis-testing
+          - statistical-tests | Choosing statistical tests (t, chi-square, ANOVA)
+      - title: Relationships and experiments
+        topics:
+          - da-correlation | Correlation | @covariance-correlation
+          - regression-analysis | Regression analysis for business questions
+          - ab-testing | A/B testing
+  - slug: python-analysis
+    track: data-analyst
+    title: Python for Data Analysis
+    icon: code
+    description: Enough Python to automate analysis, then pandas in depth — grouping, merging and reshaping, cleaning, exploratory analysis and time series.
+    chapters:
+      - title: Python essentials
+        topics:
+          - da-python-variables | Variables and data types | @python-variables
+          - da-python-collections | Lists, dictionaries and sets | @python-collections
+          - da-python-functions | Functions | @python-functions
+          - da-numpy | NumPy | @numpy
+      - title: pandas for analysis
+        topics:
+          - da-pandas | pandas fundamentals | @pandas
+          - pandas-groupby | Grouping and aggregation in pandas
+          - pandas-merge-reshape | Merging and reshaping data in pandas
+          - da-data-cleaning | Data cleaning | @data-cleaning
+          - da-missing-values | Missing values | @missing-values
+          - da-outliers | Outliers | @outlier-detection
+          - da-eda | Exploratory data analysis | @eda
+          - time-series-analysis | Time series analysis for business data
+  - slug: visualization-storytelling
+    track: data-analyst
+    title: Data Visualization and Storytelling
+    icon: chart
+    description: Choosing the right chart, designing for perception, plotting in Python, telling a story with data, and designing dashboards people actually use.
+    chapters:
+      - title: Visual analysis
+        topics:
+          - da-data-visualization | Data visualization principles | @data-visualization
+          - chart-selection | Choosing the right chart
+          - visualization-design | Visual design and perception
+          - da-matplotlib | Matplotlib | @matplotlib
+          - da-seaborn | Seaborn | @seaborn
+          - da-plotly | Plotly | @plotly
+      - title: Communicating insight
+        topics:
+          - data-storytelling | Data storytelling
+          - dashboard-design | Dashboard design
+  - slug: bi-tools
+    track: data-analyst
+    title: Business Intelligence Tools
+    icon: dashboard
+    description: How BI platforms work, Power BI end to end (Power Query, data model, DAX), Tableau (calculated fields and LOD expressions), and modelling data for self-service reporting.
+    chapters:
+      - title: BI platforms
+        topics:
+          - bi-fundamentals | Business intelligence fundamentals
+          - power-bi | Power BI
+          - power-query | Power Query (data preparation)
+          - dax | DAX measures and filter context
+          - tableau | Tableau
+          - da-bi-modeling | Data modelling for BI | @dimensional-modeling
+  - slug: business-analytics
+    track: data-analyst
+    title: Business Analytics
+    icon: pie
+    description: The analyses businesses ask for most — KPIs and metric trees, cohorts and retention, funnels, customer segmentation, unit economics, forecasting and diagnosing why a metric moved.
+    chapters:
+      - title: Metrics
+        topics:
+          - kpis-metrics | KPIs and metric design
+          - unit-economics | Unit economics (CAC, LTV, margins)
+          - root-cause-analysis | Diagnosing metric changes
+      - title: Customer analytics
+        topics:
+          - cohort-retention-analysis | Cohort and retention analysis
+          - funnel-analysis | Funnel analysis
+          - rfm-segmentation | Customer segmentation (RFM)
+      - title: Planning
+        topics:
+          - forecasting-basics | Forecasting for business planning
+  - slug: data-management-analysts
+    track: data-analyst
+    title: Data Management for Analysts
+    icon: table
+    description: Where analysis data comes from and how to trust it — pipelines, data quality, analytics engineering with tested SQL models, and governance and privacy.
+    chapters:
+      - title: Reliable data
+        topics:
+          - da-etl-elt | ETL and ELT | @etl-elt
+          - da-data-validation | Data quality and validation | @data-validation
+          - analytics-engineering | Analytics engineering (dbt-style models)
+          - data-governance-privacy | Data governance and privacy
+          - da-data-lakes | Data lakes and lakehouses | @data-lakes
+  - slug: analyst-career
+    track: data-analyst
+    title: Analyst Career Skills
+    icon: briefcase
+    description: Working with stakeholders, solving analytics case questions, and building a portfolio that gets interviews.
+    chapters:
+      - title: Getting hired and being effective
+        topics:
+          - stakeholder-communication | Stakeholder communication
+          - analytics-case-studies | Analytics case studies
+          - analyst-portfolio | Building an analyst portfolio
+
+phases:
+  - slug: phase-1-programming
+    title: "Phase 1: Programming Foundations"
+    modules: [programming]
+    estimated: "4–6 weeks at 8 h/week"
+    prerequisites: ["None — this is the starting point"]
+    objectives:
+      - Write, run and debug Python programs confidently
+      - Use functions, collections, comprehensions and classes idiomatically
+      - Manipulate arrays with NumPy and tables with pandas
+    assignments:
+      - Solve 10 Python challenges in the Coding Lab
+      - Re-implement a small CSV report generator using only the standard library, then with pandas
+    mini_projects: ["Command-line expense tracker with file persistence", "Exploratory notebook on a public dataset"]
+    assessment: Pass every Programming lesson quiz at 70%+
+    completion_criteria: ["All Programming lessons proficient", "At least 10 Python/NumPy/Pandas challenges solved"]
+  - slug: phase-2-math
+    title: "Phase 2: Mathematics for AI"
+    modules: [mathematics]
+    estimated: "6–8 weeks at 8 h/week"
+    prerequisites: ["Phase 1 (to run the Python implementations)"]
+    objectives:
+      - Think of data as vectors and models as functions of matrices
+      - Compute derivatives and gradients by hand and in code
+      - Reason with probability, distributions and estimation
+      - Understand why optimisers and losses are designed the way they are
+    assignments:
+      - Implement gradient descent from scratch and plot convergence for three learning rates
+      - Derive the MLE for a Gaussian mean on paper
+    mini_projects: ["PCA image compression with NumPy SVD"]
+    assessment: Pass every Mathematics lesson quiz at 70%+
+    completion_criteria: ["All Mathematics lessons proficient"]
+  - slug: phase-3-data
+    title: "Phase 3: Data Science"
+    modules: [data]
+    estimated: "3–4 weeks"
+    prerequisites: ["Phase 1", "Basic statistics from Phase 2"]
+    objectives: ["Clean and explore real datasets", "Engineer and scale features without leakage", "Understand how data flows in production"]
+    assignments: ["Full EDA on a messy dataset with a written findings report"]
+    mini_projects: ["Exploratory Data Analysis Dashboard (Projects tab)"]
+    assessment: Pass Data lesson quizzes at 70%+
+    completion_criteria: ["All Data lessons proficient", "EDA project milestones complete"]
+  - slug: phase-4-ml
+    title: "Phase 4: Machine Learning"
+    modules: [machine-learning]
+    estimated: "8–10 weeks"
+    prerequisites: ["Phases 1–3"]
+    objectives: ["Implement core algorithms from scratch", "Select, tune and evaluate models honestly", "Diagnose bias, variance and leakage"]
+    assignments: ["Implement linear and logistic regression from scratch and match scikit-learn", "Cross-validated model comparison report"]
+    mini_projects: ["House Price Prediction", "Spam Email Detection", "Customer Churn Prediction"]
+    assessment: Pass ML quizzes at 70%+ and complete one beginner project
+    completion_criteria: ["All ML lessons proficient", "One beginner project complete"]
+  - slug: phase-5-dl
+    title: "Phase 5: Deep Learning"
+    modules: [deep-learning]
+    estimated: "6–8 weeks"
+    prerequisites: ["Phase 4", "Chain rule and gradients"]
+    objectives: ["Build and train networks in PyTorch", "Understand backpropagation numerically", "Know when to use CNNs, RNNs and Transformers"]
+    assignments: ["Train an MLP from scratch in NumPy on a toy dataset", "Train a CNN on CIFAR-10 in PyTorch"]
+    mini_projects: ["Image Classification project"]
+    assessment: Pass DL quizzes at 70%+
+    completion_criteria: ["All DL lessons proficient"]
+  - slug: phase-6-nlp-cv
+    title: "Phase 6: NLP and Computer Vision"
+    modules: [nlp, computer-vision]
+    estimated: "6–8 weeks"
+    prerequisites: ["Phase 5"]
+    objectives: ["Represent text and images numerically", "Fine-tune pretrained models for classification, NER and detection"]
+    assignments: ["TF-IDF vs embedding classifier comparison", "Fine-tune a pretrained CNN with augmentation"]
+    mini_projects: ["Fake News Detection", "Real-Time Object Detection"]
+    assessment: Pass NLP & CV quizzes at 70%+
+    completion_criteria: ["All NLP & CV lessons proficient"]
+  - slug: phase-7-genai
+    title: "Phase 7: Generative AI and LLMs"
+    modules: [genai]
+    estimated: "8–10 weeks"
+    prerequisites: ["Phase 6 (Transformers, embeddings)"]
+    objectives: ["Explain LLM internals", "Build and evaluate RAG systems", "Build tool-using agents", "Fine-tune with LoRA"]
+    assignments: ["Build a RAG pipeline and measure retrieval recall@k", "Build an agent with two tools and an evaluation set"]
+    mini_projects: ["RAG-Based PDF Question Answering", "AI Research Assistant"]
+    assessment: Pass GenAI quizzes at 70%+
+    completion_criteria: ["All GenAI lessons proficient", "One advanced GenAI project complete"]
+  - slug: phase-8-mlops
+    title: "Phase 8: MLOps and Deployment"
+    modules: [mlops]
+    estimated: "4–6 weeks"
+    prerequisites: ["Phase 4", "Linux and Git basics"]
+    objectives: ["Serve models behind APIs in containers", "Track experiments and versions", "Monitor drift in production"]
+    assignments: ["Containerise a model API and deploy it to a cloud service", "Add drift monitoring with alerts"]
+    mini_projects: ["AI Model Monitoring Platform"]
+    assessment: Pass MLOps quizzes at 70%+
+    completion_criteria: ["All MLOps lessons proficient"]
+  - slug: phase-9-advanced
+    title: "Phase 9: Advanced AI Engineering"
+    modules: [advanced]
+    estimated: "4–6 weeks"
+    prerequisites: ["Phases 4–8"]
+    objectives: ["Explain model decisions", "Design secure, responsible, scalable AI systems"]
+    assignments: ["SHAP analysis report for a tabular model", "Threat model for an LLM application"]
+    mini_projects: ["Scalable LLM Inference Service"]
+    assessment: Pass Advanced quizzes at 70%+
+    completion_criteria: ["All Advanced lessons proficient"]
+  - slug: phase-10-industry
+    title: "Phase 10: Industry Projects and Interview Preparation"
+    modules: []
+    extra_minutes: 2400
+    estimated: "6–8 weeks"
+    prerequisites: ["Phases 1–9"]
+    objectives: ["Ship two industry-level portfolio projects", "Pass mock interviews across all categories"]
+    assignments: ["Complete two industry-level projects with READMEs and deployments", "Finish 6 mock interviews scoring 70+"]
+    mini_projects: ["Production-Ready RAG Platform", "Real-Time Fraud Detection Pipeline"]
+    assessment: Mock interviews (AI Engineer and your target mode) averaging 70+
+    completion_criteria: ["Two industry projects complete", "Mock interview average ≥ 70"]
+
+  # ─────────────────────────── Data Analyst track ───────────────────────────
+  - slug: da-phase-1-foundations
+    track: data-analyst
+    title: "Phase 1: Analytics Foundations and Spreadsheets"
+    modules: [analytics-foundations, spreadsheets]
+    estimated: "3–4 weeks at 8 h/week"
+    prerequisites: ["None — this is the starting point"]
+    objectives:
+      - Explain what analysts do and run the ask → prepare → process → analyse → share → act cycle
+      - Turn a vague business request into precise, answerable questions
+      - Build formulas, lookups, pivot tables and a small dashboard in a spreadsheet
+    assignments:
+      - Clean a messy sales export in a spreadsheet and document every step
+      - Answer five business questions with pivot tables
+    mini_projects: ["Sales performance workbook with a one-page dashboard"]
+    assessment: Pass every Foundations and Spreadsheets lesson quiz at 70%+
+    completion_criteria: ["All lessons in both modules proficient", "Workbook mini-project complete"]
+  - slug: da-phase-2-sql
+    track: data-analyst
+    title: "Phase 2: SQL for Analysis"
+    modules: [sql-analytics]
+    estimated: "4–5 weeks at 8 h/week"
+    prerequisites: ["Phase 1"]
+    objectives:
+      - Write correct joins and aggregations without double counting
+      - Use CTEs and window functions for rankings, running totals and period-over-period change
+      - Model data as facts and dimensions
+    assignments:
+      - Solve the SQL analytics challenges in the Coding Lab
+      - Write a query pack answering ten questions about an e-commerce schema
+    mini_projects: ["E-commerce SQL analysis with a written findings memo"]
+    assessment: Pass every SQL lesson quiz at 70%+
+    completion_criteria: ["All SQL lessons proficient", "At least 8 SQL challenges solved"]
+  - slug: da-phase-3-statistics
+    track: data-analyst
+    title: "Phase 3: Statistics and Experimentation"
+    modules: [statistics-analysts]
+    estimated: "4 weeks at 8 h/week"
+    prerequisites: ["Phase 1 (spreadsheets) or basic Python"]
+    objectives:
+      - Summarise data honestly with the right statistics
+      - Quantify uncertainty with confidence intervals and choose the right test
+      - Design, size and analyse an A/B test
+    assignments:
+      - Analyse a provided A/B test result and write a launch recommendation
+    mini_projects: ["A/B test analysis report"]
+    assessment: Pass every Statistics lesson quiz at 70%+
+    completion_criteria: ["All Statistics lessons proficient"]
+  - slug: da-phase-4-python
+    track: data-analyst
+    title: "Phase 4: Python for Data Analysis"
+    modules: [python-analysis]
+    estimated: "4–5 weeks at 8 h/week"
+    prerequisites: ["Phase 2"]
+    objectives:
+      - Load, clean, merge, reshape and aggregate data with pandas
+      - Run a complete exploratory analysis in a notebook
+      - Analyse trends and seasonality in time series
+    assignments:
+      - Re-do the Phase 2 SQL analysis in pandas and compare results
+    mini_projects: ["Exploratory analysis notebook on a public dataset"]
+    assessment: Pass every Python for Data Analysis lesson quiz at 70%+
+    completion_criteria: ["All lessons in the module proficient", "pandas challenges solved"]
+  - slug: da-phase-5-visualization-bi
+    track: data-analyst
+    title: "Phase 5: Visualization, Storytelling and BI"
+    modules: [visualization-storytelling, bi-tools]
+    estimated: "4–5 weeks at 8 h/week"
+    prerequisites: ["Phases 2 and 4"]
+    objectives:
+      - Choose and design charts that answer the question at a glance
+      - Build a Power BI or Tableau dashboard on a star schema with correct measures
+      - Present findings as a story with a clear recommendation
+    assignments:
+      - Rebuild a cluttered chart following the design principles
+      - Build an executive KPI dashboard
+    mini_projects: ["Executive KPI dashboard in Power BI or Tableau"]
+    assessment: Pass every Visualization and BI lesson quiz at 70%+
+    completion_criteria: ["All lessons in both modules proficient", "Dashboard project milestones complete"]
+  - slug: da-phase-6-business
+    track: data-analyst
+    title: "Phase 6: Business Analytics and Data Management"
+    modules: [business-analytics, data-management-analysts]
+    estimated: "4 weeks at 8 h/week"
+    prerequisites: ["Phases 2–5"]
+    objectives:
+      - Define KPIs and analyse cohorts, funnels and customer segments
+      - Diagnose why a metric moved and forecast the next quarter
+      - Build tested, documented data models and handle personal data responsibly
+    assignments:
+      - Cohort retention and funnel analysis for a subscription product
+    mini_projects: ["Customer segmentation and retention study"]
+    assessment: Pass every Business Analytics and Data Management lesson quiz at 70%+
+    completion_criteria: ["All lessons in both modules proficient"]
+  - slug: da-phase-7-job-ready
+    track: data-analyst
+    title: "Phase 7: Portfolio and Job Readiness"
+    modules: [analyst-career]
+    extra_minutes: 900
+    estimated: "3–4 weeks at 8 h/week"
+    prerequisites: ["Phases 1–6"]
+    objectives:
+      - Finish two portfolio projects end to end and publish them
+      - Answer analytics case questions with a structured approach
+      - Pass mock interviews on the Data Analyst track
+    assignments:
+      - Complete two Data Analyst projects (Projects tab)
+      - Take three Data Analyst mock interviews and fix every weak area
+    mini_projects: ["Portfolio site linking your projects, dashboards and write-ups"]
+    assessment: Average 7/10 or better across three Data Analyst mock interviews
+    completion_criteria: ["Two projects complete", "Mock interview average ≥ 7/10"]

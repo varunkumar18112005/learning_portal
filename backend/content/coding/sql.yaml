@@ -1,0 +1,200 @@
+# SQL challenges run in SQLite (sql.js) in the browser. The result of the learner's
+# last statement is compared with expected_rows (order-sensitive when the reference
+# solution contains ORDER BY).
+
+- slug: sql-top-customers
+  tracks: [ai-engineer, data-analyst]
+  title: Top customers by paid revenue
+  category: SQL
+  difficulty: easy
+  language: sql
+  tags: [GROUP BY, ORDER BY, aggregation]
+  topic: sql
+  description: |
+    Return each customer's **name** and **total paid amount** (`total`), only for orders with `status = 'paid'`, highest total first. Show the top 3.
+  examples:
+    - input: "orders(customer_id, amount, status), customers(id, name)"
+      output: "name | total"
+  constraints: ["Ties are not present in the data"]
+  hints:
+    - "JOIN customers c ON c.id = o.customer_id"
+    - "WHERE o.status = 'paid' GROUP BY c.id, c.name ORDER BY total DESC LIMIT 3"
+  setup: |
+    CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, amount REAL, status TEXT);
+    INSERT INTO customers VALUES (1,'Asha'),(2,'Ben'),(3,'Chen'),(4,'Dara');
+    INSERT INTO orders VALUES (1,1,120,'paid'),(2,1,80,'paid'),(3,2,500,'refunded'),(4,2,60,'paid'),(5,3,300,'paid'),(6,4,20,'paid'),(7,3,15,'paid'),(8,4,400,'pending');
+  starter: |
+    -- Write your query
+    SELECT
+  tests: []
+  expected_rows: [["Chen", 315.0], ["Asha", 200.0], ["Ben", 60.0]]
+  solution: |
+    SELECT c.name, SUM(o.amount) AS total
+    FROM orders o
+    JOIN customers c ON c.id = o.customer_id
+    WHERE o.status = 'paid'
+    GROUP BY c.id, c.name
+    ORDER BY total DESC
+    LIMIT 3;
+  explanation: |
+    Filter rows with `WHERE` **before** grouping, aggregate with `SUM`, then sort the aggregated result. Dara's 400 is pending and Ben's 500 is refunded, so neither counts — a classic trap when people filter with `HAVING` or forget the status entirely.
+
+- slug: sql-missing-labels
+  tracks: [ai-engineer, data-analyst]
+  title: Find unlabeled training examples (anti-join)
+  category: SQL
+  difficulty: easy
+  language: sql
+  tags: [LEFT JOIN, "NULL", anti-join, data quality]
+  topic: sql
+  description: |
+    An annotation team labels images. Return the `id` and `path` of every image that has **no label yet**, ordered by `id`.
+  examples:
+    - input: "images(id, path), labels(image_id, label)"
+      output: "id | path"
+  constraints: []
+  hints:
+    - "LEFT JOIN keeps all images; unmatched rows have NULL label columns."
+    - "WHERE l.image_id IS NULL — or use NOT EXISTS."
+  setup: |
+    CREATE TABLE images (id INTEGER PRIMARY KEY, path TEXT);
+    CREATE TABLE labels (image_id INTEGER, label TEXT);
+    INSERT INTO images VALUES (1,'a.jpg'),(2,'b.jpg'),(3,'c.jpg'),(4,'d.jpg'),(5,'e.jpg');
+    INSERT INTO labels VALUES (1,'cat'),(3,'dog'),(3,'dog'),(5,'cat');
+  starter: |
+    SELECT
+  tests: []
+  expected_rows: [[2, "b.jpg"], [4, "d.jpg"]]
+  solution: |
+    SELECT i.id, i.path
+    FROM images i
+    LEFT JOIN labels l ON l.image_id = i.id
+    WHERE l.image_id IS NULL
+    ORDER BY i.id;
+  explanation: |
+    The anti-join pattern (`LEFT JOIN … WHERE right.key IS NULL`) finds rows with no match. `NOT IN (SELECT image_id FROM labels)` also works here but silently returns nothing if the subquery contains a NULL — `NOT EXISTS` or the LEFT JOIN form is safer.
+
+- slug: sql-running-total
+  tracks: [ai-engineer, data-analyst]
+  title: Daily active users with a 7-day running total
+  category: SQL
+  difficulty: medium
+  language: sql
+  tags: [window functions, time series]
+  topic: sql
+  description: |
+    `events(user_id, day)` logs one row per user action (`day` is an ISO date string). For each day, return `day`, the number of **distinct** users that day (`dau`), and the running sum of `dau` over the current and previous 6 rows (`dau_7`), ordered by day.
+  examples:
+    - input: "events(user_id, day)"
+      output: "day | dau | dau_7"
+  constraints: ["Every day in the range has at least one event"]
+  hints:
+    - "First aggregate in a CTE: SELECT day, COUNT(DISTINCT user_id) AS dau … GROUP BY day."
+    - "SUM(dau) OVER (ORDER BY day ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)"
+  setup: |
+    CREATE TABLE events (user_id INTEGER, day TEXT);
+    INSERT INTO events VALUES
+     (1,'2025-01-01'),(2,'2025-01-01'),(1,'2025-01-01'),
+     (1,'2025-01-02'),
+     (3,'2025-01-03'),(4,'2025-01-03'),(5,'2025-01-03'),
+     (1,'2025-01-04'),(2,'2025-01-04'),
+     (2,'2025-01-05'),
+     (6,'2025-01-06'),
+     (1,'2025-01-07'),(6,'2025-01-07'),
+     (7,'2025-01-08'),(8,'2025-01-08');
+  starter: |
+    WITH daily AS (
+      -- ...
+    )
+    SELECT
+  tests: []
+  expected_rows: [["2025-01-01", 2, 2], ["2025-01-02", 1, 3], ["2025-01-03", 3, 6], ["2025-01-04", 2, 8], ["2025-01-05", 1, 9], ["2025-01-06", 1, 10], ["2025-01-07", 2, 12], ["2025-01-08", 2, 12]]
+  solution: |
+    WITH daily AS (
+      SELECT day, COUNT(DISTINCT user_id) AS dau
+      FROM events
+      GROUP BY day
+    )
+    SELECT day, dau,
+           SUM(dau) OVER (ORDER BY day ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS dau_7
+    FROM daily
+    ORDER BY day;
+  explanation: |
+    Aggregate first, then apply the window: window functions run after `GROUP BY`. The frame `ROWS BETWEEN 6 PRECEDING AND CURRENT ROW` gives a 7-row trailing window; on day 8 the 1 January value drops out (12 = 1+3+2+1+1+2+2). Monitoring dashboards for ML products are built from exactly these queries.
+
+- slug: sql-rank-per-group
+  tracks: [ai-engineer, data-analyst]
+  title: Best model per experiment (ROW_NUMBER)
+  category: SQL
+  difficulty: medium
+  language: sql
+  tags: [window functions, ROW_NUMBER, PARTITION BY, MLOps]
+  topic: sql
+  description: |
+    `runs(experiment, model, val_auc, created_at)` stores training runs. For each experiment return the run with the **highest `val_auc`**; break ties by the **earliest** `created_at`. Output `experiment, model, val_auc` ordered by experiment.
+  examples:
+    - input: "runs table from an experiment tracker"
+      output: "experiment | model | val_auc"
+  constraints: []
+  hints:
+    - "ROW_NUMBER() OVER (PARTITION BY experiment ORDER BY val_auc DESC, created_at) AS rn"
+    - "Wrap it in a subquery/CTE and keep rn = 1."
+  setup: |
+    CREATE TABLE runs (experiment TEXT, model TEXT, val_auc REAL, created_at TEXT);
+    INSERT INTO runs VALUES
+     ('churn','logreg',0.81,'2025-03-01'),('churn','xgboost',0.87,'2025-03-02'),('churn','lightgbm',0.87,'2025-03-03'),
+     ('fraud','rf',0.93,'2025-03-01'),('fraud','xgboost',0.95,'2025-03-04'),
+     ('ranking','two-tower',0.72,'2025-03-02');
+  starter: |
+    SELECT
+  tests: []
+  expected_rows: [["churn", "xgboost", 0.87], ["fraud", "xgboost", 0.95], ["ranking", "two-tower", 0.72]]
+  solution: |
+    WITH ranked AS (
+      SELECT experiment, model, val_auc,
+             ROW_NUMBER() OVER (PARTITION BY experiment ORDER BY val_auc DESC, created_at) AS rn
+      FROM runs
+    )
+    SELECT experiment, model, val_auc
+    FROM ranked
+    WHERE rn = 1
+    ORDER BY experiment;
+  explanation: |
+    "Top-1 per group" is the canonical window-function problem. `PARTITION BY` restarts numbering per experiment and the `ORDER BY` inside the window defines "best", including the tie-breaker. `GROUP BY experiment` with `MAX(val_auc)` cannot return the matching `model` column reliably.
+
+- slug: sql-train-test-leak
+  title: Detect train/test leakage
+  category: SQL
+  difficulty: medium
+  language: sql
+  tags: [JOIN, data leakage, data quality]
+  topic: sql
+  description: |
+    Two tables hold the train and test splits of a dataset, keyed by `user_id`. Return the number of **distinct users that appear in both splits** (`leaked_users`) and the **percentage of test rows** belonging to them (`pct_test_rows`, rounded to 1 decimal).
+  examples:
+    - input: "train(user_id, …), test(user_id, …)"
+      output: "leaked_users | pct_test_rows"
+  constraints: []
+  hints:
+    - "A CTE of leaked user ids: SELECT DISTINCT user_id FROM test WHERE user_id IN (SELECT user_id FROM train)."
+    - "100.0 * SUM(CASE WHEN … THEN 1 ELSE 0 END) / COUNT(*) over the test table."
+  setup: |
+    CREATE TABLE train (user_id INTEGER, x REAL);
+    CREATE TABLE test (user_id INTEGER, x REAL);
+    INSERT INTO train VALUES (1,0.1),(2,0.2),(3,0.3),(4,0.4),(4,0.5);
+    INSERT INTO test VALUES (4,0.9),(4,0.8),(5,0.1),(6,0.2),(2,0.3),(7,0.4),(8,0.4),(9,0.1);
+  starter: |
+    SELECT
+  tests: []
+  expected_rows: [[2, 37.5]]
+  solution: |
+    WITH leaked AS (
+      SELECT DISTINCT user_id FROM test
+      WHERE user_id IN (SELECT user_id FROM train)
+    )
+    SELECT (SELECT COUNT(*) FROM leaked) AS leaked_users,
+           ROUND(100.0 * SUM(CASE WHEN user_id IN (SELECT user_id FROM leaked) THEN 1 ELSE 0 END) / COUNT(*), 1) AS pct_test_rows
+    FROM test;
+  explanation: |
+    Users 2 and 4 occur in both splits, covering 3 of 8 test rows (37.5%). When the same entity appears on both sides, the model can memorise entity-specific patterns and the test score overstates real-world performance. The fix is a **group split** (e.g. scikit-learn `GroupKFold`) by user.

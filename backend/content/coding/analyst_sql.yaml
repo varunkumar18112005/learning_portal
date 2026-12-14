@@ -1,0 +1,483 @@
+# Data Analyst track SQL challenges (SQLite in the browser). expected_rows were produced by running each solution.
+
+- slug: sql-da-monthly-revenue
+  title: Monthly paid revenue
+  category: SQL
+  difficulty: easy
+  language: sql
+  tags:
+  - GROUP BY
+  - dates
+  - strftime
+  topic: sql-dates-strings
+  tracks:
+  - data-analyst
+  description: |
+    Tables: `orders(id, customer_id, order_date, amount, status)` with ISO dates (`YYYY-MM-DD`).
+    Return `month` (format `YYYY-MM`) and `revenue` (sum of `amount` for **paid** orders), one row per month, oldest month first.
+  examples: []
+  constraints: []
+  hints:
+  - strftime('%Y-%m', order_date) truncates a date to its month in SQLite (DATE_TRUNC in PostgreSQL).
+  - Filter status before grouping.
+  setup: |
+    CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, signup_date TEXT, region TEXT);
+    CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, amount REAL, status TEXT);
+    INSERT INTO customers VALUES (1,'Asha','2024-01-05','North'),(2,'Ben','2024-01-20','South'),(3,'Chen','2024-02-02','North'),(4,'Dara','2024-02-14','West'),(5,'Eli','2024-03-01','South'),(6,'Fay','2024-03-09','West');
+    INSERT INTO orders VALUES
+     (1,1,'2024-01-06',120,'paid'),(2,2,'2024-01-21',80,'paid'),(3,1,'2024-02-10',60,'paid'),(4,3,'2024-02-03',200,'paid'),
+     (5,2,'2024-02-25',40,'refunded'),(6,4,'2024-02-15',150,'paid'),(7,1,'2024-03-02',90,'paid'),(8,3,'2024-03-15',110,'paid'),
+     (9,5,'2024-03-02',300,'paid'),(10,4,'2024-03-28',70,'pending'),(11,2,'2024-03-30',55,'paid'),(12,5,'2024-04-04',45,'paid');
+  starter: |
+    -- Write your query
+    SELECT
+  tests: []
+  expected_rows:
+  - - 2024-01
+    - 200.0
+  - - 2024-02
+    - 410.0
+  - - 2024-03
+    - 555.0
+  - - 2024-04
+    - 45.0
+  solution: |
+    SELECT strftime('%Y-%m', order_date) AS month, SUM(amount) AS revenue
+    FROM orders
+    WHERE status = 'paid'
+    GROUP BY month
+    ORDER BY month;
+  explanation: |
+    Truncate each date to its month, filter to paid orders, then aggregate. Grouping by the truncated month (not the raw date) is the core of every time-series report. In PostgreSQL you would write `DATE_TRUNC('month', order_date)`.
+- slug: sql-da-customers-zero-orders
+  title: Order counts including customers with none
+  category: SQL
+  difficulty: easy
+  language: sql
+  tags:
+  - LEFT JOIN
+  - COALESCE
+  - COUNT
+  topic: sql-joins
+  tracks:
+  - data-analyst
+  description: |
+    Return every customer's `name` and `paid_orders` (number of **paid** orders, 0 if none), ordered by `paid_orders` descending then `name`.
+  examples: []
+  constraints: []
+  hints:
+  - A LEFT JOIN keeps customers without matching orders.
+  - Put the status filter in the ON clause — in WHERE it would remove the unmatched (NULL) rows.
+  - COUNT(o.id) counts only non-NULL matches.
+  setup: |
+    CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, signup_date TEXT, region TEXT);
+    CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, amount REAL, status TEXT);
+    INSERT INTO customers VALUES (1,'Asha','2024-01-05','North'),(2,'Ben','2024-01-20','South'),(3,'Chen','2024-02-02','North'),(4,'Dara','2024-02-14','West'),(5,'Eli','2024-03-01','South'),(6,'Fay','2024-03-09','West');
+    INSERT INTO orders VALUES
+     (1,1,'2024-01-06',120,'paid'),(2,2,'2024-01-21',80,'paid'),(3,1,'2024-02-10',60,'paid'),(4,3,'2024-02-03',200,'paid'),
+     (5,2,'2024-02-25',40,'refunded'),(6,4,'2024-02-15',150,'paid'),(7,1,'2024-03-02',90,'paid'),(8,3,'2024-03-15',110,'paid'),
+     (9,5,'2024-03-02',300,'paid'),(10,4,'2024-03-28',70,'pending'),(11,2,'2024-03-30',55,'paid'),(12,5,'2024-04-04',45,'paid');
+  starter: |
+    -- Write your query
+    SELECT
+  tests: []
+  expected_rows:
+  - - Asha
+    - 3
+  - - Ben
+    - 2
+  - - Chen
+    - 2
+  - - Eli
+    - 2
+  - - Dara
+    - 1
+  - - Fay
+    - 0
+  solution: |
+    SELECT c.name, COUNT(o.id) AS paid_orders
+    FROM customers c
+    LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'
+    GROUP BY c.id, c.name
+    ORDER BY paid_orders DESC, c.name;
+  explanation: |
+    The trap: `LEFT JOIN … WHERE o.status = 'paid'` silently turns the LEFT JOIN into an INNER JOIN, because unmatched rows have `o.status = NULL` and fail the filter. Filtering inside `ON` keeps Fay (no paid orders) with a count of 0. `COUNT(o.id)` rather than `COUNT(*)` makes unmatched rows count as 0, not 1.
+- slug: sql-da-mom-growth
+  title: Month-over-month revenue growth
+  category: SQL
+  difficulty: medium
+  language: sql
+  tags:
+  - window functions
+  - LAG
+  - CTE
+  topic: sql-window-functions
+  tracks:
+  - data-analyst
+  description: |
+    Using paid orders, return `month`, `revenue` and `growth_pct` — the percentage change versus the previous month, rounded to 1 decimal (NULL for the first month). Oldest month first.
+  examples: []
+  constraints: []
+  hints:
+  - Aggregate to one row per month in a CTE first.
+  - LAG(revenue) OVER (ORDER BY month) gives the previous month's value.
+  - Multiply by 100.0 to force decimal division.
+  setup: |
+    CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, signup_date TEXT, region TEXT);
+    CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, amount REAL, status TEXT);
+    INSERT INTO customers VALUES (1,'Asha','2024-01-05','North'),(2,'Ben','2024-01-20','South'),(3,'Chen','2024-02-02','North'),(4,'Dara','2024-02-14','West'),(5,'Eli','2024-03-01','South'),(6,'Fay','2024-03-09','West');
+    INSERT INTO orders VALUES
+     (1,1,'2024-01-06',120,'paid'),(2,2,'2024-01-21',80,'paid'),(3,1,'2024-02-10',60,'paid'),(4,3,'2024-02-03',200,'paid'),
+     (5,2,'2024-02-25',40,'refunded'),(6,4,'2024-02-15',150,'paid'),(7,1,'2024-03-02',90,'paid'),(8,3,'2024-03-15',110,'paid'),
+     (9,5,'2024-03-02',300,'paid'),(10,4,'2024-03-28',70,'pending'),(11,2,'2024-03-30',55,'paid'),(12,5,'2024-04-04',45,'paid');
+  starter: |
+    -- Write your query
+    SELECT
+  tests: []
+  expected_rows:
+  - - 2024-01
+    - 200.0
+    - null
+  - - 2024-02
+    - 410.0
+    - 105.0
+  - - 2024-03
+    - 555.0
+    - 35.4
+  - - 2024-04
+    - 45.0
+    - -91.9
+  solution: |
+    WITH monthly AS (
+      SELECT strftime('%Y-%m', order_date) AS month, SUM(amount) AS revenue
+      FROM orders
+      WHERE status = 'paid'
+      GROUP BY month
+    )
+    SELECT month, revenue,
+           ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY month)) / LAG(revenue) OVER (ORDER BY month), 1) AS growth_pct
+    FROM monthly
+    ORDER BY month;
+  explanation: |
+    Window functions operate after aggregation, so build the monthly table in a CTE and apply `LAG` over it. Using `100.0` avoids integer division in databases where `amount` is an integer type. The first month has no predecessor, so `LAG` returns NULL and the growth is NULL — which is correct, not a bug to hide with 0.
+- slug: sql-da-top-customer-per-region
+  title: Top customer in each region
+  category: SQL
+  difficulty: medium
+  language: sql
+  tags:
+  - window functions
+  - ROW_NUMBER
+  - PARTITION BY
+  topic: sql-window-functions
+  tracks:
+  - data-analyst
+  description: |
+    Using paid orders, find each region's customer with the highest total paid amount. Return `region`, `name`, `total`, ordered by `region`. (There are no ties.)
+  examples: []
+  constraints: []
+  hints:
+  - Compute per-customer totals first.
+  - ROW_NUMBER() OVER (PARTITION BY region ORDER BY total DESC) numbers customers within each region.
+  - Window results can't be filtered in WHERE of the same SELECT — wrap in a CTE.
+  setup: |
+    CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, signup_date TEXT, region TEXT);
+    CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, amount REAL, status TEXT);
+    INSERT INTO customers VALUES (1,'Asha','2024-01-05','North'),(2,'Ben','2024-01-20','South'),(3,'Chen','2024-02-02','North'),(4,'Dara','2024-02-14','West'),(5,'Eli','2024-03-01','South'),(6,'Fay','2024-03-09','West');
+    INSERT INTO orders VALUES
+     (1,1,'2024-01-06',120,'paid'),(2,2,'2024-01-21',80,'paid'),(3,1,'2024-02-10',60,'paid'),(4,3,'2024-02-03',200,'paid'),
+     (5,2,'2024-02-25',40,'refunded'),(6,4,'2024-02-15',150,'paid'),(7,1,'2024-03-02',90,'paid'),(8,3,'2024-03-15',110,'paid'),
+     (9,5,'2024-03-02',300,'paid'),(10,4,'2024-03-28',70,'pending'),(11,2,'2024-03-30',55,'paid'),(12,5,'2024-04-04',45,'paid');
+  starter: |
+    -- Write your query
+    SELECT
+  tests: []
+  expected_rows:
+  - - North
+    - Chen
+    - 310.0
+  - - South
+    - Eli
+    - 345.0
+  - - West
+    - Dara
+    - 150.0
+  solution: |
+    WITH totals AS (
+      SELECT c.region, c.name, SUM(o.amount) AS total
+      FROM customers c
+      JOIN orders o ON o.customer_id = c.id
+      WHERE o.status = 'paid'
+      GROUP BY c.id, c.region, c.name
+    ), ranked AS (
+      SELECT *, ROW_NUMBER() OVER (PARTITION BY region ORDER BY total DESC) AS rn
+      FROM totals
+    )
+    SELECT region, name, total FROM ranked WHERE rn = 1 ORDER BY region;
+  explanation: |
+    'Top N per group' is the most common window-function question. `PARTITION BY` restarts the numbering for every region; filtering `rn = 1` keeps the leader. Use `RANK()` or `DENSE_RANK()` instead when ties should all be returned.
+- slug: sql-da-duplicate-emails
+  title: Find duplicate sign-ups
+  category: SQL
+  difficulty: easy
+  language: sql
+  tags:
+  - GROUP BY
+  - HAVING
+  - data quality
+  topic: sql-aggregation
+  tracks:
+  - data-analyst
+  description: |
+    The `signups(id, email, created_at)` table should have one row per person, but some emails were registered more than once (case differs sometimes). Return each duplicated email in **lower case** with its `n` occurrences, most duplicated first, then by email.
+  examples: []
+  constraints: []
+  hints:
+  - Normalise case with LOWER() before grouping.
+  - HAVING filters groups after aggregation.
+  setup: |
+    CREATE TABLE signups (id INTEGER PRIMARY KEY, email TEXT, created_at TEXT);
+    INSERT INTO signups VALUES (1,'ana@x.com','2024-01-01'),(2,'Ana@X.com','2024-01-03'),(3,'bo@y.com','2024-01-04'),(4,'cy@z.com','2024-01-05'),
+     (5,'bo@y.com','2024-01-09'),(6,'ANA@x.com','2024-02-01'),(7,'di@w.com','2024-02-02');
+  starter: |
+    -- Write your query
+    SELECT
+  tests: []
+  expected_rows:
+  - - ana@x.com
+    - 3
+  - - bo@y.com
+    - 2
+  solution: |
+    SELECT LOWER(email) AS email, COUNT(*) AS n
+    FROM signups
+    GROUP BY LOWER(email)
+    HAVING COUNT(*) > 1
+    ORDER BY n DESC, email;
+  explanation: |
+    `WHERE` filters rows before grouping; `HAVING` filters the groups. Normalising with `LOWER()` matters: without it `Ana@X.com` and `ana@x.com` look different and you under-count duplicates — exactly the kind of data-quality issue analysts are asked to find.
+- slug: sql-da-funnel
+  title: Signup-to-purchase funnel
+  category: SQL
+  difficulty: medium
+  language: sql
+  tags:
+  - conditional aggregation
+  - CASE
+  - funnel
+  topic: funnel-analysis
+  tracks:
+  - data-analyst
+  description: |
+    `events(user_id, event, ts)` records `visit`, `signup` and `purchase` events. Return one row with `visitors`, `signups`, `purchasers` (distinct users who did each event) and `visit_to_purchase_pct` (purchasers / visitors × 100, rounded to 1 decimal).
+  examples: []
+  constraints: []
+  hints:
+  - Count DISTINCT users, not events — user 5 purchased twice.
+  - COUNT(DISTINCT CASE WHEN event = 'x' THEN user_id END) counts users per step in one pass.
+  setup: |
+    CREATE TABLE events (user_id INTEGER, event TEXT, ts TEXT);
+    INSERT INTO events VALUES (1,'visit','2024-05-01'),(1,'signup','2024-05-01'),(1,'purchase','2024-05-02'),(2,'visit','2024-05-01'),(2,'visit','2024-05-03'),
+     (3,'visit','2024-05-02'),(3,'signup','2024-05-02'),(4,'visit','2024-05-02'),(5,'visit','2024-05-03'),(5,'signup','2024-05-03'),(5,'purchase','2024-05-03'),
+     (5,'purchase','2024-05-09'),(6,'visit','2024-05-04'),(7,'visit','2024-05-04'),(7,'signup','2024-05-05'),(8,'visit','2024-05-05');
+  starter: |
+    -- Write your query
+    SELECT
+  tests: []
+  expected_rows:
+  - - 8
+    - 4
+    - 2
+    - 25.0
+  solution: |
+    SELECT COUNT(DISTINCT CASE WHEN event = 'visit' THEN user_id END) AS visitors,
+           COUNT(DISTINCT CASE WHEN event = 'signup' THEN user_id END) AS signups,
+           COUNT(DISTINCT CASE WHEN event = 'purchase' THEN user_id END) AS purchasers,
+           ROUND(100.0 * COUNT(DISTINCT CASE WHEN event = 'purchase' THEN user_id END)
+                 / COUNT(DISTINCT CASE WHEN event = 'visit' THEN user_id END), 1) AS visit_to_purchase_pct
+    FROM events;
+  explanation: |
+    Conditional aggregation computes several counts in one scan. Counting distinct users (not rows) is essential: user 2 visited twice and user 5 purchased twice, and counting rows would inflate the funnel. A stricter funnel would also require steps to happen in order — see the Funnel analysis lesson.
+- slug: sql-da-revenue-pivot
+  title: Revenue by region and month (pivot)
+  category: SQL
+  difficulty: medium
+  language: sql
+  tags:
+  - CASE
+  - pivot
+  - conditional aggregation
+  topic: sql-conditional-logic
+  tracks:
+  - data-analyst
+  description: |
+    Pivot paid revenue into one row per `region` with columns `jan`, `feb`, `mar` (2024 months; 0 when there were no sales), ordered by `region`.
+  examples: []
+  constraints: []
+  hints:
+  - SUM(CASE WHEN month = '01' THEN amount ELSE 0 END) builds one column.
+  - ELSE 0 gives 0 instead of NULL for empty cells.
+  setup: |
+    CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, signup_date TEXT, region TEXT);
+    CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, amount REAL, status TEXT);
+    INSERT INTO customers VALUES (1,'Asha','2024-01-05','North'),(2,'Ben','2024-01-20','South'),(3,'Chen','2024-02-02','North'),(4,'Dara','2024-02-14','West'),(5,'Eli','2024-03-01','South'),(6,'Fay','2024-03-09','West');
+    INSERT INTO orders VALUES
+     (1,1,'2024-01-06',120,'paid'),(2,2,'2024-01-21',80,'paid'),(3,1,'2024-02-10',60,'paid'),(4,3,'2024-02-03',200,'paid'),
+     (5,2,'2024-02-25',40,'refunded'),(6,4,'2024-02-15',150,'paid'),(7,1,'2024-03-02',90,'paid'),(8,3,'2024-03-15',110,'paid'),
+     (9,5,'2024-03-02',300,'paid'),(10,4,'2024-03-28',70,'pending'),(11,2,'2024-03-30',55,'paid'),(12,5,'2024-04-04',45,'paid');
+  starter: |
+    -- Write your query
+    SELECT
+  tests: []
+  expected_rows:
+  - - North
+    - 120.0
+    - 260.0
+    - 200.0
+  - - South
+    - 80.0
+    - 0
+    - 355.0
+  - - West
+    - 0
+    - 150.0
+    - 0
+  solution: |
+    SELECT c.region,
+           SUM(CASE WHEN strftime('%m', o.order_date) = '01' THEN o.amount ELSE 0 END) AS jan,
+           SUM(CASE WHEN strftime('%m', o.order_date) = '02' THEN o.amount ELSE 0 END) AS feb,
+           SUM(CASE WHEN strftime('%m', o.order_date) = '03' THEN o.amount ELSE 0 END) AS mar
+    FROM orders o
+    JOIN customers c ON c.id = o.customer_id
+    WHERE o.status = 'paid'
+    GROUP BY c.region
+    ORDER BY c.region;
+  explanation: |
+    SQL has no portable PIVOT, so analysts pivot with conditional aggregation: one `SUM(CASE …)` per output column. `ELSE 0` matters — without it a region with no sales in a month shows NULL, which breaks downstream totals.
+- slug: sql-da-rolling-7day
+  title: 7-day rolling average of daily sales
+  category: SQL
+  difficulty: hard
+  language: sql
+  tags:
+  - window functions
+  - frames
+  - rolling average
+  topic: sql-window-functions
+  tracks:
+  - data-analyst
+  description: |
+    `daily_sales(day, sales)` has one row per day. Return `day`, `sales` and `avg_7d`: the average of the current and previous 6 rows' sales, rounded to 2 decimals, ordered by day.
+  examples: []
+  constraints: []
+  hints:
+  - 'A window frame limits which rows the aggregate sees: ROWS BETWEEN 6 PRECEDING AND CURRENT ROW.'
+  - The first six days average over fewer rows.
+  setup: |
+    CREATE TABLE daily_sales (day TEXT, sales REAL);
+    INSERT INTO daily_sales VALUES ('2024-06-01',100),('2024-06-02',120),('2024-06-03',90),('2024-06-04',130),('2024-06-05',150),('2024-06-06',80),
+     ('2024-06-07',110),('2024-06-08',160),('2024-06-09',140),('2024-06-10',100);
+  starter: |
+    -- Write your query
+    SELECT
+  tests: []
+  expected_rows:
+  - - '2024-06-01'
+    - 100.0
+    - 100.0
+  - - '2024-06-02'
+    - 120.0
+    - 110.0
+  - - '2024-06-03'
+    - 90.0
+    - 103.33
+  - - '2024-06-04'
+    - 130.0
+    - 110.0
+  - - '2024-06-05'
+    - 150.0
+    - 118.0
+  - - '2024-06-06'
+    - 80.0
+    - 111.67
+  - - '2024-06-07'
+    - 110.0
+    - 111.43
+  - - '2024-06-08'
+    - 160.0
+    - 120.0
+  - - '2024-06-09'
+    - 140.0
+    - 122.86
+  - - '2024-06-10'
+    - 100.0
+    - 124.29
+  solution: |
+    SELECT day, sales,
+           ROUND(AVG(sales) OVER (ORDER BY day ROWS BETWEEN 6 PRECEDING AND CURRENT ROW), 2) AS avg_7d
+    FROM daily_sales
+    ORDER BY day;
+  explanation: |
+    The frame clause turns `AVG` into a moving average. `ROWS` counts physical rows, so it assumes one row per day with no gaps; with missing days use a calendar table or `RANGE` with date arithmetic (supported in PostgreSQL). Early rows average fewer than 7 days — label them or exclude them in reports.
+- slug: sql-da-cohort-retention
+  title: Month-1 retention by signup cohort
+  category: SQL
+  difficulty: hard
+  language: sql
+  tags:
+  - CTE
+  - cohorts
+  - retention
+  - dates
+  topic: cohort-retention-analysis
+  tracks:
+  - data-analyst
+  description: |
+    Using `customers(signup_date)` and paid `orders`, compute for each signup month (`cohort`, `YYYY-MM`): `customers` (cohort size) and `retained_m1` — how many of them placed a paid order in the calendar month **after** their signup month. Order by cohort.
+  examples: []
+  constraints: []
+  hints:
+  - Give each customer a cohort month and the month after it.
+  - Build a distinct (customer, active month) table from paid orders.
+  - LEFT JOIN on customer and month = next_month, then count distinct matches.
+  setup: |
+    CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, signup_date TEXT, region TEXT);
+    CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, amount REAL, status TEXT);
+    INSERT INTO customers VALUES (1,'Asha','2024-01-05','North'),(2,'Ben','2024-01-20','South'),(3,'Chen','2024-02-02','North'),(4,'Dara','2024-02-14','West'),(5,'Eli','2024-03-01','South'),(6,'Fay','2024-03-09','West');
+    INSERT INTO orders VALUES
+     (1,1,'2024-01-06',120,'paid'),(2,2,'2024-01-21',80,'paid'),(3,1,'2024-02-10',60,'paid'),(4,3,'2024-02-03',200,'paid'),
+     (5,2,'2024-02-25',40,'refunded'),(6,4,'2024-02-15',150,'paid'),(7,1,'2024-03-02',90,'paid'),(8,3,'2024-03-15',110,'paid'),
+     (9,5,'2024-03-02',300,'paid'),(10,4,'2024-03-28',70,'pending'),(11,2,'2024-03-30',55,'paid'),(12,5,'2024-04-04',45,'paid');
+  starter: |
+    -- Write your query
+    SELECT
+  tests: []
+  expected_rows:
+  - - 2024-01
+    - 2
+    - 1
+  - - 2024-02
+    - 2
+    - 1
+  - - 2024-03
+    - 2
+    - 1
+  solution: |
+    WITH cohorts AS (
+      SELECT id, strftime('%Y-%m', signup_date) AS cohort,
+             strftime('%Y-%m', date(signup_date, 'start of month', '+1 month')) AS next_month
+      FROM customers
+    ), active AS (
+      SELECT DISTINCT customer_id, strftime('%Y-%m', order_date) AS month
+      FROM orders WHERE status = 'paid'
+    )
+    SELECT c.cohort,
+           COUNT(DISTINCT c.id) AS customers,
+           COUNT(DISTINCT a.customer_id) AS retained_m1
+    FROM cohorts c
+    LEFT JOIN active a ON a.customer_id = c.id AND a.month = c.next_month
+    GROUP BY c.cohort
+    ORDER BY c.cohort;
+  explanation: |
+    Cohort analysis compares customers who started at the same time. Computing the 'next month' with `date(signup_date, 'start of month', '+1 month')` avoids string arithmetic mistakes across year boundaries. The LEFT JOIN keeps cohorts with zero retained customers. Divide `retained_m1 / customers` for the retention rate.
+

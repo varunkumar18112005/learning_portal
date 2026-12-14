@@ -1,0 +1,163 @@
+category: sql_analytics
+questions:
+  - slug: da-sql-where-vs-having
+    subcategory: Aggregation
+    difficulty: beginner
+    roles: [junior_analyst, data_analyst]
+    topic: sql-aggregation
+    question: "What is the difference between WHERE and HAVING? Give an example where you need both."
+    answer: |
+      `WHERE` filters **rows before** grouping; `HAVING` filters **groups after** aggregation, so it can use aggregate functions.
+      Logical order: FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.
+      Example — customers with more than 3 *paid* orders:
+      `SELECT customer_id, COUNT(*) FROM orders WHERE status = 'paid' GROUP BY customer_id HAVING COUNT(*) > 3;`
+      `WHERE` removes unpaid orders first; `HAVING` keeps only groups whose count exceeds 3. Putting row filters in `WHERE` is also faster because fewer rows are grouped.
+    key_points:
+      - "WHERE filters rows before grouping :: before group, rows before, row-level, before aggregat"
+      - "HAVING filters groups after aggregation :: after group, after aggregat, groups"
+      - "HAVING can use aggregates :: aggregate, count(, sum("
+      - "Example using both :: example, status, > 3, both"
+      - "Logical query order :: order of execution, logical order, from, group by"
+
+  - slug: da-sql-join-types
+    subcategory: Joins
+    difficulty: beginner
+    roles: [junior_analyst, data_analyst]
+    topic: sql-joins
+    question: "Explain INNER, LEFT and FULL OUTER joins. When would a LEFT JOIN give a different count than an INNER JOIN?"
+    answer: |
+      - **INNER JOIN** returns only rows with a match on both sides.
+      - **LEFT JOIN** returns every row from the left table; unmatched right-side columns are NULL.
+      - **FULL OUTER JOIN** returns all rows from both sides, with NULLs where there's no match.
+      Counts differ whenever some left rows have **no match** — e.g. customers with no orders appear in a LEFT JOIN (with NULL order columns) but disappear in an INNER JOIN. Use `COUNT(o.id)` rather than `COUNT(*)` to count them as zero.
+      Two traps: a `WHERE` filter on the right table's columns turns a LEFT JOIN into an inner join (put it in `ON`), and duplicate keys on the right side multiply rows (fan-out).
+    key_points:
+      - "INNER returns matches only :: only match, both tables, matching rows"
+      - "LEFT keeps all left rows with NULLs :: all rows from the left, null, unmatched"
+      - "FULL OUTER keeps both sides :: full outer, both sides, all rows from both"
+      - "Counts differ when left rows have no match :: no match, without orders, no orders"
+      - "WHERE on right table converts LEFT to INNER :: where clause, on clause, turns, inner join"
+      - "Duplicate keys cause fan-out :: duplicate, fan-out, multipl, double count"
+
+  - slug: da-sql-window-vs-groupby
+    subcategory: Window functions
+    difficulty: intermediate
+    roles: [junior_analyst, data_analyst]
+    topic: sql-window-functions
+    question: "How do window functions differ from GROUP BY? Write a query to rank products by revenue within each category."
+    answer: |
+      `GROUP BY` collapses rows into one row per group. A **window function** computes a value across a set of related rows (the window) but **keeps every row**, so you can show detail next to group-level results.
+      ```sql
+      SELECT category, product, revenue,
+             RANK() OVER (PARTITION BY category ORDER BY revenue DESC) AS rnk
+      FROM product_revenue;
+      ```
+      `PARTITION BY` defines the groups, `ORDER BY` the order inside each. `ROW_NUMBER` gives unique numbers, `RANK` leaves gaps after ties, `DENSE_RANK` doesn't. To keep only the top N, filter in an outer query or CTE (window results can't be used in the same query's WHERE).
+      Other common uses: running totals (`SUM() OVER (ORDER BY date)`), moving averages with frames, and period-over-period change with `LAG`.
+    key_points:
+      - "Window functions keep all rows :: keep, every row, does not collapse, not collapse, each row"
+      - "GROUP BY collapses rows :: collapse, one row per group"
+      - "PARTITION BY and ORDER BY :: partition by"
+      - "RANK vs ROW_NUMBER vs DENSE_RANK :: row_number, dense_rank, ties"
+      - "Filter top N in outer query/CTE :: cte, subquery, outer query, rn = 1, top n"
+      - "Other uses: running totals, LAG :: lag, running total, moving average"
+
+  - slug: da-sql-second-highest
+    subcategory: Problem solving
+    difficulty: intermediate
+    roles: [junior_analyst, data_analyst]
+    topic: sql-subqueries-ctes
+    question: "Write a query to find the second-highest salary in each department. How do you handle ties?"
+    answer: |
+      ```sql
+      WITH ranked AS (
+        SELECT department, employee, salary,
+               DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS rnk
+        FROM employees
+      )
+      SELECT department, employee, salary FROM ranked WHERE rnk = 2;
+      ```
+      `DENSE_RANK` means "second-highest **salary value**": if two people share the top salary, the next distinct salary is rank 2. With `ROW_NUMBER` a tie at the top would return one of the tied top earners as "second"; with `RANK` there might be no rank 2 at all. Departments with a single distinct salary return no row — say whether a NULL row is wanted instead.
+    key_points:
+      - "Window function partitioned by department :: partition by department, partition"
+      - "DENSE_RANK for distinct values :: dense_rank"
+      - "Explains tie behaviour :: tie, rank, row_number"
+      - "Filter rank = 2 in CTE/subquery :: rnk = 2, rank = 2, cte, = 2"
+      - "Edge case: departments with one salary :: single, only one, no second, null"
+
+  - slug: da-sql-double-counting
+    subcategory: Data correctness
+    difficulty: intermediate
+    roles: [data_analyst]
+    topic: sql-joins
+    question: "Revenue in your report is higher than finance's number. You joined orders, order_items and payments. What went wrong and how do you fix it?"
+    answer: |
+      Probably **join fan-out**: `order_items` and `payments` both have many rows per order. Joining both to `orders` creates every combination (items × payments) per order, so `SUM(amount)` counts values multiple times.
+      Fix: identify each table's **grain**, aggregate child tables to the order level first (in CTEs), then join one-to-one. Verify by reconciling with an independent total (`SELECT SUM(price) FROM order_items`) and by checking row counts before and after joins. Also confirm definitions with finance — refunds, taxes, shipping, currency and which date is used (order vs payment date) often explain the rest.
+    key_points:
+      - "Fan-out from one-to-many joins :: fan-out, fan out, many rows, duplicat, multipl"
+      - "Identify table grain :: grain"
+      - "Aggregate before joining :: aggregate first, before join, cte, pre-aggregat"
+      - "Reconcile with independent total / row counts :: reconcil, row count, check"
+      - "Align metric definitions with finance :: definition, refund, tax, shipping, currency"
+
+  - slug: da-sql-retention-query
+    subcategory: Analytics SQL
+    difficulty: advanced
+    roles: [data_analyst]
+    topic: cohort-retention-analysis
+    question: "How would you compute month-1 retention by signup cohort in SQL?"
+    answer: |
+      1. Assign each user a **cohort** = month of signup (or first purchase).
+      2. Build a table of distinct `(user_id, activity_month)` from the activity/orders table.
+      3. Join users to activity where `activity_month = cohort_month + 1 month` (LEFT JOIN so empty cohorts stay).
+      4. `GROUP BY cohort`: `COUNT(DISTINCT u.user_id)` as cohort size, `COUNT(DISTINCT a.user_id)` as retained; the ratio is retention.
+      Generalise by computing `month_offset` between cohort and activity month, then pivot offsets into columns for the classic triangle. Decide what "active" means (any event, a purchase, a login) and whether retention is "in month N" or "in month N or later" — and state it. Exclude incomplete recent periods.
+    key_points:
+      - "Cohort assignment by first month :: cohort, first month, signup month"
+      - "Distinct user-month activity table :: distinct, activity, user-month"
+      - "Join on month offset :: offset, + 1 month, next month, month after"
+      - "Count distinct retained / cohort size :: count(distinct, divide, ratio, cohort size"
+      - "Define 'active' and retention type :: define, active, definition, rolling"
+      - "Handle incomplete periods :: incomplete, partial, recent cohort"
+
+  - slug: da-sql-slow-query
+    subcategory: Performance
+    difficulty: advanced
+    roles: [data_analyst]
+    topic: sql-query-performance
+    question: "Your query on a large table takes 10 minutes. How do you speed it up?"
+    answer: |
+      First **look at the plan** (`EXPLAIN` / `EXPLAIN ANALYZE`, or the warehouse's query profile) to find the expensive step instead of guessing. Common fixes:
+      - Filter early and **select only needed columns** (column stores charge by columns scanned; avoid `SELECT *`).
+      - Use **partition/cluster keys** in filters so the engine prunes data; avoid wrapping the filtered column in functions (use date ranges instead of `DATE(ts) = …`).
+      - Pre-aggregate before joining big tables; make join-key types match.
+      - Replace correlated subqueries with joins or window functions.
+      - In row stores (PostgreSQL), add **indexes** on filter/join columns.
+      - Materialise expensive intermediate results (tables, dbt models) or use summary tables for dashboards.
+      Check the result is unchanged after optimising.
+    key_points:
+      - "Read the execution plan :: explain, plan, profile"
+      - "Filter early and select fewer columns :: select *, columns, filter early"
+      - "Partition pruning / avoid functions on filter columns :: partition, prun, cluster"
+      - "Indexes on join/filter columns :: index"
+      - "Pre-aggregate / avoid correlated subqueries :: pre-aggregat, correlated, window"
+      - "Materialise or summary tables :: materializ, materialis, temp table, summary table"
+
+  - slug: da-sql-nulls
+    subcategory: Fundamentals
+    difficulty: beginner
+    roles: [junior_analyst, data_analyst]
+    topic: sql-filtering-sorting
+    question: "How do NULLs behave in comparisons and aggregates? What mistakes do they cause?"
+    answer: |
+      NULL means "unknown". Any comparison with NULL (`= NULL`, `<> 'x'`) is **unknown**, not true, so the row is filtered out — use `IS NULL` / `IS NOT NULL`. A common bug: `WHERE status <> 'cancelled'` silently drops rows whose status is NULL.
+      Aggregates **ignore NULLs**: `COUNT(col)` counts non-NULL values while `COUNT(*)` counts rows; `AVG(col)` averages only non-NULL values.
+      `NOT IN (subquery)` returns no rows if the subquery contains a NULL — prefer `NOT EXISTS`.
+      Use `COALESCE(col, default)` deliberately and document it; NULL in a LEFT JOIN result means "no match", which is information.
+    key_points:
+      - "Comparisons with NULL are unknown; use IS NULL :: is null, unknown, = null"
+      - "<> filters drop NULL rows :: <>, not equal, drops null, silently"
+      - "Aggregates ignore NULLs; COUNT(*) vs COUNT(col) :: count(*), count(col, ignore"
+      - "NOT IN with NULLs returns nothing :: not in, not exists"
+      - "COALESCE deliberately :: coalesce"

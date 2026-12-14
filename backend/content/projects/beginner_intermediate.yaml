@@ -1,0 +1,371 @@
+- slug: house-price-regression
+  title: House price prediction with a full ML workflow
+  tier: beginner
+  duration: "1–2 weeks"
+  summary: "Predict sale prices from tabular housing data, going properly through EDA, leakage-free preprocessing, baselines, regularised linear models and gradient boosting, and ending with an honest evaluation report."
+  problem: |
+    Given a property's characteristics (size, rooms, location, age, quality ratings), predict its sale price. Estate agents and lenders need fast, explainable price estimates; a good model should beat simple heuristics (the neighbourhood median) and explain which factors drive the prediction.
+  use_case: "Automated valuation models (AVMs) used by property portals, mortgage lenders for loan-to-value checks, and investors screening deals."
+  skills: ["pandas EDA", "Train/validation/test splitting", "Pipelines and ColumnTransformer", "Linear regression, Ridge/Lasso", "Gradient boosting", "Regression metrics (RMSE, MAE, R²)", "Error analysis"]
+  stack: [Python, pandas, scikit-learn, LightGBM, matplotlib, Jupyter]
+  dataset: |
+    Use the **Ames Housing** dataset (~2,900 houses, 79 features) — available via `sklearn.datasets.fetch_openml(name="house_prices", as_frame=True)` or the Kaggle "House Prices: Advanced Regression Techniques" competition. Alternative: `fetch_california_housing()` (smaller, all numeric).
+    Target: `SalePrice`. It is right-skewed, so model `log1p(SalePrice)`.
+  architecture: |
+    ```
+    raw CSV → EDA notebook → train/val/test split (stratified on price quantiles)
+            → Pipeline[ ColumnTransformer(num: impute+scale, cat: impute+one-hot) → model ]
+            → cross-validated model selection → final fit on train+val → test report
+    ```
+  folder_structure: |
+    house-price-regression/
+    ├── data/                 # raw/ and processed/ (git-ignored)
+    ├── notebooks/
+    │   └── 01_eda.ipynb
+    ├── src/
+    │   ├── data.py           # load + split
+    │   ├── features.py       # ColumnTransformer definition
+    │   ├── train.py          # CV, model selection, saves model.joblib
+    │   └── evaluate.py       # test metrics + plots
+    ├── reports/figures/
+    ├── tests/test_features.py
+    ├── requirements.txt
+    └── README.md
+  roadmap:
+    - "Day 1–2: EDA — distributions, missing values, correlations, outliers"
+    - "Day 3: split strategy and baseline (median price per neighbourhood)"
+    - "Day 4–5: preprocessing pipeline + linear / Ridge / Lasso"
+    - "Day 6–7: gradient boosting with tuned hyper-parameters"
+    - "Day 8: error analysis by segment; feature importance"
+    - "Day 9–10: final test evaluation, README, cleanup"
+  steps:
+    - title: "Load data and split first"
+      body: "Hold out 20% as a **test set** before looking closely at the data. Stratify on price quantiles (`pd.qcut(y, 10)`) so every price range is represented. Never touch the test set until the end."
+    - title: "Exploratory data analysis"
+      body: "Plot the target (raw and log). List the missing-value percentage per column, then decide: is 'missing' informative (e.g. `PoolQC` NaN means no pool)? Check correlations with the target and spot outliers (very large houses sold cheaply)."
+    - title: "Baseline"
+      body: "Predict the training-set median price per neighbourhood. Every model must beat this. Record RMSE on log price (RMSLE) with 5-fold CV."
+    - title: "Preprocessing pipeline"
+      body: "Build a `ColumnTransformer`: numeric → `SimpleImputer(strategy='median')` + `StandardScaler`; categorical → `SimpleImputer(strategy='constant', fill_value='None')` + `OneHotEncoder(handle_unknown='ignore')`. Wrap it with the model in a `Pipeline`, so every CV fold fits its own imputers — no leakage."
+    - title: "Linear models"
+      body: "Fit `LinearRegression`, `RidgeCV(alphas=np.logspace(-2, 3, 30))` and `LassoCV`. Compare CV RMSLE. Inspect the Lasso coefficients — which features went to exactly zero?"
+    - title: "Gradient boosting"
+      body: "Train `LGBMRegressor` (or `HistGradientBoostingRegressor`). Tune `learning_rate`, `num_leaves`, `min_child_samples`, `n_estimators` with early stopping on a validation fold. Compare against Ridge."
+    - title: "Error analysis"
+      body: "Plot residuals vs predicted value and per neighbourhood. Which houses have the biggest errors? Do you need new features (total square footage, house age at sale, quality × area)?"
+    - title: "Final evaluation"
+      body: "Refit the chosen pipeline on train+validation, evaluate **once** on the test set, and report RMSLE, MAE in dollars and R², with a predicted-vs-actual plot."
+  code: |
+    ```python
+    from sklearn.compose import ColumnTransformer
+    from sklearn.pipeline import Pipeline
+    from sklearn.impute import SimpleImputer
+    from sklearn.preprocessing import OneHotEncoder, StandardScaler
+    from sklearn.linear_model import RidgeCV
+    from sklearn.model_selection import cross_val_score
+    import numpy as np
+
+    num = X.select_dtypes("number").columns
+    cat = X.select_dtypes(exclude="number").columns
+    pre = ColumnTransformer([
+        ("num", Pipeline([("imp", SimpleImputer(strategy="median")), ("sc", StandardScaler())]), num),
+        ("cat", Pipeline([("imp", SimpleImputer(strategy="constant", fill_value="None")),
+                          ("oh", OneHotEncoder(handle_unknown="ignore"))]), cat),
+    ])
+    model = Pipeline([("pre", pre), ("reg", RidgeCV(alphas=np.logspace(-2, 3, 30)))])
+    scores = cross_val_score(model, X_train, np.log1p(y_train), cv=5, scoring="neg_root_mean_squared_error")
+    print(f"CV RMSLE: {-scores.mean():.4f} ± {scores.std():.4f}")
+    ```
+  testing:
+    - "Unit test: the feature pipeline output has no NaNs and a fixed column count on a small fixture"
+    - "Unit test: unseen categories at predict time don't crash (`handle_unknown='ignore'`)"
+    - "Sanity test: the model beats the neighbourhood-median baseline in CV"
+    - "Reproducibility: fixed random seeds; re-running train.py gives the same metrics"
+  metrics:
+    - "RMSE on log price (RMSLE) — primary, since errors should be relative"
+    - "MAE in dollars — interpretable for stakeholders"
+    - "R² — share of variance explained"
+    - "Error by segment (neighbourhood, price band)"
+  deployment: |
+    Save the full pipeline with `joblib.dump(model, "model.joblib")`. A minimal Streamlit or FastAPI app can load it and predict from a form. Because preprocessing lives inside the pipeline, serving code needs no feature re-implementation.
+  improvements:
+    - "Target encoding for high-cardinality neighbourhood (inside CV folds)"
+    - "Stacking Ridge + LightGBM"
+    - "Prediction intervals with quantile regression"
+    - "SHAP explanations per prediction"
+  readme: |
+    # House Price Prediction
+    Predicts house sale prices on the Ames dataset with a leakage-free scikit-learn pipeline.
+
+    ## Results (held-out test set)
+    | Model | RMSLE | MAE ($) | R² |
+    |---|---|---|---|
+    | Neighbourhood median | … | … | … |
+    | Ridge | … | … | … |
+    | LightGBM | … | … | … |
+
+    ## How to run
+    ```bash
+    pip install -r requirements.txt
+    python -m src.train && python -m src.evaluate
+    ```
+    ## Key decisions
+    - Log-transformed target because errors should be relative
+    - All preprocessing inside a Pipeline, fitted per CV fold
+    ## Error analysis
+    …
+  resume:
+    - "Built a leakage-free scikit-learn pipeline predicting house prices (RMSLE 0.12), beating a neighbourhood-median baseline by 45%"
+    - "Compared regularised linear models and LightGBM with 5-fold CV; performed residual analysis that guided 3 engineered features"
+  interview:
+    - q: "Why did you log-transform the target?"
+      a: "Prices are right-skewed and errors are proportional — a $20k error matters more on a $100k house than a $1M one. Modelling log price makes residuals more homoscedastic and the RMSE metric becomes relative error (RMSLE)."
+    - q: "How did you avoid data leakage?"
+      a: "I split the test set first, then put imputation, scaling and encoding inside a Pipeline, so each CV fold fits preprocessing only on its own training part. Test data was used exactly once."
+    - q: "Why might Lasso perform worse than Ridge here?"
+      a: "With many correlated one-hot features, Lasso arbitrarily picks one of a correlated group and zeroes the rest, which can be unstable; Ridge spreads weight across them. Elastic net is a middle ground."
+  showcase:
+    - "Put the results table and a predicted-vs-actual plot at the top of the README"
+    - "Keep notebooks for exploration but the training code in src/ with a one-command run"
+    - "Add a short 'What I'd do next' section — interviewers love seeing judgement"
+  milestones:
+    - key: eda
+      title: "EDA and split"
+      description: "Hold out the test set and document data quality issues."
+      checkpoints: ["Test set saved and untouched", "Missing-value table with a decision per column", "Target distribution plotted (raw & log)"]
+    - key: baseline
+      title: "Baseline and pipeline"
+      description: "Neighbourhood-median baseline and a leakage-free preprocessing pipeline."
+      checkpoints: ["Baseline CV RMSLE recorded", "ColumnTransformer + Pipeline runs in cross_val_score"]
+    - key: models
+      title: "Linear models and boosting"
+      description: "Ridge/Lasso and a tuned gradient-boosting model compared with CV."
+      checkpoints: ["Comparison table of CV scores", "Hyper-parameters chosen with validation only"]
+    - key: analysis
+      title: "Error analysis"
+      description: "Understand where the model fails and improve features."
+      checkpoints: ["Residual plots by segment", "At least one feature added or removed based on analysis"]
+    - key: report
+      title: "Final report & README"
+      description: "One-time test evaluation and a polished repository."
+      checkpoints: ["Test metrics reported once", "README with results table and run instructions", "requirements.txt pinned"]
+
+- slug: spam-classifier
+  title: SMS spam classifier with TF-IDF and threshold tuning
+  tier: beginner
+  duration: "1 week"
+  summary: "Classify text messages as spam or ham with TF-IDF features and linear models, focusing on imbalanced-class metrics, threshold choice and error analysis."
+  problem: "Detect spam SMS messages so they can be filtered, while almost never hiding a legitimate message (false positives are costly)."
+  use_case: "Email/SMS spam filters, comment moderation, support-ticket triage — any short-text classifier."
+  skills: ["Text preprocessing", "TF-IDF", "Logistic regression & Naive Bayes", "Precision/recall trade-off", "Confusion matrix analysis"]
+  stack: [Python, scikit-learn, pandas, matplotlib]
+  dataset: "UCI **SMS Spam Collection** (5,574 messages, ~13% spam). Download from the UCI Machine Learning Repository (`sms+spam+collection`)."
+  architecture: "Text → `TfidfVectorizer(ngram_range=(1,2), sublinear_tf=True)` → `LogisticRegression(class_weight='balanced')` → probability → threshold chosen for precision ≥ 0.99."
+  folder_structure: |
+    spam-classifier/
+    ├── data/
+    ├── src/{train.py, evaluate.py, predict.py}
+    ├── notebooks/error_analysis.ipynb
+    ├── tests/test_predict.py
+    └── README.md
+  roadmap: ["Load data, stratified split", "Baseline: keyword rule ('free', 'win', URLs)", "TF-IDF + Multinomial NB vs Logistic Regression", "Threshold tuning on validation PR curve", "Error analysis and final test report"]
+  steps:
+    - {title: "Stratified split", body: "Use `train_test_split(..., stratify=y)` so the 13% spam rate is preserved in each split."}
+    - {title: "Rule baseline", body: "Flag messages containing a URL, a phone number, or words like 'free'/'winner'. Measure precision and recall — this is what ML must beat."}
+    - {title: "TF-IDF + models", body: "Compare `MultinomialNB` and `LogisticRegression` with word 1–2-grams and character 3–5-grams. Use 5-fold stratified CV with average precision as the metric."}
+    - {title: "Threshold", body: "Plot the precision–recall curve on validation data. Choose the lowest threshold with precision ≥ 0.99 and report the recall you get there."}
+    - {title: "Error analysis", body: "Read every false positive and false negative. Are false negatives obfuscated ('fr33')? Add character n-grams if so."}
+  code: |
+    ```python
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.metrics import precision_recall_curve
+    import numpy as np
+
+    clf = make_pipeline(TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=2),
+                        LogisticRegression(C=10, class_weight="balanced", max_iter=1000))
+    clf.fit(X_train, y_train)
+    p = clf.predict_proba(X_val)[:, 1]
+    prec, rec, thr = precision_recall_curve(y_val, p)
+    ok = np.where(prec[:-1] >= 0.99)[0]
+    t = thr[ok[0]]
+    print(f"threshold={t:.3f} precision={prec[ok[0]]:.3f} recall={rec[ok[0]]:.3f}")
+    ```
+  testing: ["predict() returns a probability in [0,1] for an empty string", "Known spam fixtures are flagged; known ham fixtures are not", "The pipeline pickles and reloads to the same predictions"]
+  metrics: ["Precision at the chosen threshold (primary constraint)", "Recall at that threshold", "Average precision (PR-AUC)", "Confusion matrix"]
+  deployment: "Expose `predict(text) -> {spam_probability, is_spam}` via FastAPI; containerise with Docker; log predictions to monitor the spam rate over time."
+  improvements: ["Character n-grams for obfuscation", "Fine-tune a small transformer (DistilBERT) and compare", "Calibration with CalibratedClassifierCV"]
+  readme: |
+    # SMS Spam Classifier
+    TF-IDF + logistic regression with a threshold tuned for ≥ 99% precision.
+    ## Results
+    Precision … / Recall … at threshold … (test set). PR-AUC … .
+    ## Error analysis
+    Most missed spam uses …
+  resume: ["Built a TF-IDF + logistic regression spam filter reaching 99% precision at 90%+ recall; chose the threshold from the PR curve to meet a false-positive budget"]
+  interview:
+    - {q: "Why not accuracy?", a: "With 87% ham, predicting 'ham' always gives 87% accuracy. The business constraint is about false positives, so precision at a recall level is the right lens."}
+    - {q: "Why does Naive Bayes work well on text despite the independence assumption?", a: "Classification only needs the correct ranking of posteriors, not calibrated probabilities; the decision boundary is often good even when the independence assumption is violated, and NB is very data-efficient on sparse counts."}
+  showcase: ["Include the PR curve with the chosen operating point", "Show 5 misclassified examples and what you learned"]
+  milestones:
+    - {key: baseline, title: "Split and rule baseline", description: "Stratified split and keyword baseline metrics.", checkpoints: ["Spam rate equal across splits", "Baseline precision/recall recorded"]}
+    - {key: models, title: "TF-IDF models", description: "NB vs LR with CV.", checkpoints: ["CV average precision for both", "Best vectoriser settings chosen"]}
+    - {key: threshold, title: "Threshold and error analysis", description: "Choose the operating point and analyse mistakes.", checkpoints: ["Threshold meeting precision ≥ 0.99", "Error analysis notes"]}
+    - {key: ship, title: "API and README", description: "Serve the model and document.", checkpoints: ["FastAPI /predict endpoint", "README with results"]}
+
+- slug: churn-prediction-api
+  title: Customer churn model served with FastAPI and Docker
+  tier: intermediate
+  duration: "2–3 weeks"
+  summary: "Train a calibrated churn model on telecom data, explain it with SHAP, and ship it as a tested, containerised FastAPI service with input validation and monitoring hooks."
+  problem: "Predict which subscribers are likely to cancel next month so the retention team can target offers. The output must be a calibrated probability and the top reasons for each customer."
+  use_case: "Subscription businesses (telecom, SaaS, streaming) running retention campaigns with a limited budget."
+  skills: ["Feature engineering", "Gradient boosting", "Probability calibration", "SHAP", "FastAPI", "Pydantic validation", "Docker", "pytest", "Basic monitoring"]
+  stack: [Python, pandas, scikit-learn, XGBoost, SHAP, FastAPI, Pydantic, Docker, pytest]
+  dataset: "IBM **Telco Customer Churn** (7,043 customers, 21 columns; ~26.5% churn) — on Kaggle and in IBM's sample data repositories."
+  architecture: |
+    ```
+    training:  CSV → features.py → XGBoost → CalibratedClassifierCV(isotonic) → model.joblib + metadata.json
+    serving:   client → FastAPI /predict (Pydantic schema) → load pipeline once → probability + top-3 SHAP reasons
+               → structured JSON log (inputs, outputs, model_version) → stdout → log aggregator
+    ```
+  folder_structure: |
+    churn-api/
+    ├── training/
+    │   ├── features.py
+    │   ├── train.py
+    │   └── evaluate.py
+    ├── app/
+    │   ├── main.py          # FastAPI app
+    │   ├── schemas.py       # Pydantic request/response
+    │   └── model.py         # loading + explain
+    ├── models/              # model.joblib, metadata.json
+    ├── tests/{test_api.py, test_features.py}
+    ├── Dockerfile
+    ├── requirements.txt
+    └── README.md
+  roadmap: ["Week 1: EDA, features, XGBoost with CV, calibration", "Week 2: SHAP explanations, cost-based threshold, evaluation report", "Week 3: FastAPI service, tests, Dockerfile, CI workflow"]
+  steps:
+    - {title: "Feature engineering", body: "Convert `TotalCharges` to numeric (blank → NaN for new customers), derive `tenure_bucket`, `charges_per_month_of_tenure`, number of add-on services. Keep all transforms in one function used by both training and serving."}
+    - {title: "Model + calibration", body: "Train XGBoost with `scale_pos_weight` and early stopping. Wrap it in `CalibratedClassifierCV(method='isotonic', cv=5)` and compare the Brier score and reliability curve before and after calibration."}
+    - {title: "Business threshold", body: "Assume an offer costs $10 and saves a churner worth $200 with 30% success. Choose the threshold that maximises expected profit on validation data and report it alongside ROC-AUC."}
+    - {title: "Explanations", body: "Use `shap.TreeExplainer` on the underlying XGBoost to return the top 3 features pushing each prediction towards churn."}
+    - {title: "API", body: "Define a Pydantic `Customer` model with enums for categorical fields and ranges for numerics. Load the model once at start-up (lifespan). Implement `/predict`, `/health`, and `/metadata` (model version, training date, metrics)."}
+    - {title: "Tests and Docker", body: "pytest with `TestClient`: a valid request returns 200 with a probability in [0,1]; invalid input returns 422. A multi-stage Dockerfile, a non-root user, and `uvicorn --workers 2`."}
+  code: |
+    ```python
+    # app/main.py
+    from contextlib import asynccontextmanager
+    from fastapi import FastAPI
+    from .schemas import Customer, Prediction
+    from .model import ChurnModel
+
+    model: ChurnModel | None = None
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        global model
+        model = ChurnModel.load("models/model.joblib")
+        yield
+
+    app = FastAPI(title="Churn API", lifespan=lifespan)
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok", "model_version": model.version}
+
+    @app.post("/predict", response_model=Prediction)
+    def predict(c: Customer):
+        prob, reasons = model.predict_with_reasons(c.model_dump())
+        return Prediction(churn_probability=prob, top_reasons=reasons, model_version=model.version)
+    ```
+  testing: ["API contract tests (200 on valid, 422 on invalid enums/ranges)", "Training/serving parity test: the same row through training features and API features gives an identical vector", "Model quality gate in CI: AUC ≥ 0.83 on a frozen validation file", "Load test with locust: p95 latency < 50 ms"]
+  metrics: ["ROC-AUC and PR-AUC", "Brier score + reliability curve (calibration)", "Expected profit at the chosen threshold", "Lift in the top decile"]
+  deployment: |
+    `docker build -t churn-api . && docker run -p 8000:8000 churn-api`. Deploy to any container platform (Cloud Run, ECS, Azure Container Apps, Fly.io). Configure via environment variables (`MODEL_PATH`, `LOG_LEVEL`). Add GitHub Actions: lint → test → build image → push.
+  improvements: ["Model registry (MLflow)", "Drift monitoring with Evidently on logged requests", "Batch scoring job for the whole customer base", "Uplift modelling to target persuadable customers"]
+  readme: |
+    # Churn Prediction API
+    Calibrated XGBoost churn model with per-customer explanations, served by FastAPI.
+    ## Quickstart
+    ```bash
+    docker build -t churn-api .
+    docker run -p 8000:8000 churn-api
+    curl -X POST localhost:8000/predict -H 'content-type: application/json' -d @example.json
+    ```
+    ## Model card
+    Data, metrics, calibration plot, intended use, limitations.
+  resume:
+    - "Shipped a calibrated XGBoost churn model (ROC-AUC 0.85) as a Dockerised FastAPI service with SHAP reason codes, p95 latency under 40 ms"
+    - "Chose the decision threshold from an expected-profit analysis, projecting 22% higher campaign ROI than targeting by tenure"
+  interview:
+    - {q: "Why calibrate the model?", a: "Boosted trees with class weighting produce scores that aren't true probabilities. The retention team uses the probability for expected-value decisions, so I calibrated with isotonic regression and checked the reliability curve and Brier score."}
+    - {q: "How do you guarantee the API computes the same features as training?", a: "One shared feature module imported by both, the whole preprocessing saved inside the pipeline artefact, and a parity unit test that pushes the same raw row through both paths."}
+    - {q: "What would you monitor in production?", a: "Request volume and latency, input feature distributions vs training (PSI), the prediction distribution, and — once labels arrive a month later — AUC and calibration."}
+  showcase: ["Add an OpenAPI screenshot and a curl example", "Include a model card", "Show the CI badge"]
+  milestones:
+    - {key: model, title: "Model and calibration", description: "XGBoost with CV and calibrated probabilities.", checkpoints: ["CV ROC-AUC reported", "Reliability curve before/after calibration"]}
+    - {key: decision, title: "Threshold & explanations", description: "Profit-based threshold and SHAP reasons.", checkpoints: ["Profit curve with chosen threshold", "Top-3 reasons per customer"]}
+    - {key: api, title: "FastAPI service", description: "Validated endpoints and lifespan model loading.", checkpoints: ["/predict, /health, /metadata", "422 on invalid input"]}
+    - {key: tests, title: "Tests and CI", description: "Contract, parity and quality-gate tests.", checkpoints: ["pytest suite passes", "GitHub Actions workflow green"]}
+    - {key: docker, title: "Containerise and deploy", description: "Production image deployed somewhere public.", checkpoints: ["Multi-stage Dockerfile, non-root", "Public URL or recorded demo"]}
+
+- slug: image-classifier-transfer
+  title: Image classifier with transfer learning and Grad-CAM
+  tier: intermediate
+  duration: "2 weeks"
+  summary: "Fine-tune a pretrained CNN on a small image dataset, compare linear-probe vs fine-tuning, use augmentation and early stopping, and explain predictions with Grad-CAM."
+  problem: "Classify images into categories with only a few thousand labelled examples — the normal situation in industry."
+  use_case: "Product categorisation, defect inspection, medical-image triage, wildlife camera traps."
+  skills: ["PyTorch training loop", "Transfer learning", "Data augmentation", "Learning-rate schedules", "Confusion matrix & error analysis", "Grad-CAM"]
+  stack: [Python, PyTorch, torchvision, timm, matplotlib, Gradio]
+  dataset: "**Oxford-IIIT Pets** (37 breeds, ~7,400 images; `torchvision.datasets.OxfordIIITPet`) or **Food-101** subset. For a defect-inspection flavour use the MVTec AD dataset."
+  architecture: "Images → transforms (RandomResizedCrop, flip, ColorJitter) → pretrained ResNet-50/ConvNeXt-T backbone → new linear head → cross-entropy with label smoothing → AdamW + cosine schedule with warm-up."
+  folder_structure: |
+    image-classifier/
+    ├── src/{data.py, model.py, train.py, evaluate.py, gradcam.py}
+    ├── configs/default.yaml
+    ├── app.py                # Gradio demo
+    ├── tests/
+    └── README.md
+  roadmap: ["Data loaders and a linear probe on frozen features", "Full fine-tuning with augmentation & schedule", "Evaluation: per-class accuracy, confusion matrix", "Grad-CAM explanations and a Gradio demo"]
+  steps:
+    - {title: "Linear probe", body: "Freeze the backbone, train only the head for 5 epochs. This is your baseline and tells you how good the pretrained features already are."}
+    - {title: "Fine-tune", body: "Unfreeze everything, use a lower LR for the backbone (1e-4) than the head (1e-3), cosine decay with 1 epoch of warm-up, label smoothing 0.1, and early stopping on validation accuracy."}
+    - {title: "Augmentation ablation", body: "Train with and without augmentation and report the difference. Try mixup/cutmix."}
+    - {title: "Error analysis", body: "Plot the confusion matrix; show the top confused class pairs with example images. Are labels noisy?"}
+    - {title: "Grad-CAM", body: "Hook the last conv layer's activations and gradients; weight the activation maps by pooled gradients and overlay the heatmap. Check that the model looks at the animal, not the background."}
+  code: |
+    ```python
+    import torch, torch.nn as nn, timm
+    model = timm.create_model("convnext_tiny", pretrained=True, num_classes=37)
+    params = [
+        {"params": [p for n, p in model.named_parameters() if not n.startswith("head")], "lr": 1e-4},
+        {"params": model.get_classifier().parameters(), "lr": 1e-3},
+    ]
+    opt = torch.optim.AdamW(params, weight_decay=0.05)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=[1e-4, 1e-3], total_steps=epochs * len(train_dl), pct_start=0.1)
+    loss_fn = nn.CrossEntropyLoss(label_smoothing=0.1)
+    for epoch in range(epochs):
+        model.train()
+        for x, y in train_dl:
+            opt.zero_grad()
+            loss = loss_fn(model(x.to(dev)), y.to(dev))
+            loss.backward(); opt.step(); sched.step()
+    ```
+  testing: ["Overfit a single batch to ~100% to verify the training loop", "Shape tests for model output", "Deterministic evaluation with fixed seeds"]
+  metrics: ["Top-1 and top-5 accuracy", "Per-class accuracy / macro-F1", "Confusion matrix", "Calibration (ECE) optional"]
+  deployment: "Export to TorchScript or ONNX; a Gradio app on Hugging Face Spaces for a public demo; quantise to INT8 for CPU inference."
+  improvements: ["Try a ViT/DINOv2 linear probe", "Test-time augmentation", "Knowledge distillation into MobileNet for edge"]
+  readme: "# Pet Breed Classifier\nConvNeXt-T fine-tuned on Oxford Pets: … % top-1.\n## Linear probe vs fine-tune\n…\n## Grad-CAM examples\n…\n## Demo\nLink to the Space."
+  resume: ["Fine-tuned ConvNeXt on Oxford Pets to 93% top-1 with augmentation and discriminative learning rates; validated attention with Grad-CAM and deployed a Gradio demo"]
+  interview:
+    - {q: "Why use a lower learning rate for the backbone?", a: "Pretrained features are already good; large updates would destroy them (catastrophic forgetting). The new head is random and needs larger steps."}
+    - {q: "How did you check the model isn't using shortcuts?", a: "Grad-CAM heatmaps on correct and incorrect predictions, plus evaluation on images with different backgrounds."}
+  showcase: ["Include a Grad-CAM image grid", "Ablation table (probe, fine-tune, + augmentation)"]
+  milestones:
+    - {key: probe, title: "Linear probe baseline", description: "Frozen-backbone accuracy.", checkpoints: ["Data pipeline with augmentation", "Linear-probe accuracy recorded"]}
+    - {key: finetune, title: "Fine-tuning", description: "Full fine-tune with a schedule and early stopping.", checkpoints: ["Training curves plotted", "Beats probe by a measurable margin"]}
+    - {key: analysis, title: "Evaluation and Grad-CAM", description: "Confusion matrix and explanations.", checkpoints: ["Top confused pairs analysed", "Grad-CAM grid saved"]}
+    - {key: demo, title: "Demo", description: "Public Gradio demo.", checkpoints: ["App deployed", "README complete"]}

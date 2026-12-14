@@ -1,0 +1,86 @@
+category: behavioral
+kind: behavioral
+questions:
+  - slug: hr-tell-me-about-yourself
+    subcategory: Introduction
+    difficulty: beginner
+    roles: [fresher, junior_ml, ai_engineer, genai_engineer, ml_engineer, applied_scientist]
+    question: "Tell me about yourself."
+    answer: |
+      Use a 60–90 second **present → past → future** structure tailored to the role:
+      - **Present**: who you are professionally and your focus. "I'm an AI engineer focused on LLM applications; recently I built a RAG assistant over 4,000 internal documents."
+      - **Past**: 2–3 achievements with numbers that prove relevant skills. "Previously I deployed a churn model with FastAPI and Docker that cut monthly churn by 3%; I also fine-tuned a classifier with LoRA…"
+      - **Future**: why this role and company. "I want to work on production GenAI systems at scale, which is why your platform team excites me."
+      Avoid your life story, avoid reading your CV line by line, and end with a hook the interviewer can ask about.
+    key_points:
+      - "Clear structure (present, past, future) :: present, past, future, currently, recently"
+      - "Concrete achievements with numbers :: %, percent, reduced, increased, improved, built"
+      - "Relevant technical skills for the role :: model, deploy, rag, llm, pipeline, python"
+      - "Motivation for this role/company :: excit, why, this role, your team, interested"
+
+  - slug: hr-failure
+    subcategory: STAR
+    difficulty: intermediate
+    roles: [fresher, junior_ml, ai_engineer, genai_engineer, ml_engineer, applied_scientist]
+    question: "Tell me about a time a model or project you worked on failed. What did you learn?"
+    answer: |
+      Use **STAR** and own the failure:
+      - **Situation**: "Our demand-forecast model passed offline evaluation with 8% MAPE but performed badly in its first production month."
+      - **Task**: "I was responsible for the model and had to find the cause and fix it quickly."
+      - **Action**: "I compared served features with training features and found training–serving skew: the promo flag was joined using the actual promotion calendar offline, but was missing online. I added point-in-time feature joins, a schema check in the pipeline, and a shadow deployment step."
+      - **Result**: "Production MAPE dropped from 21% to 9%, and the validation checks caught two later pipeline bugs before release."
+      - **Lesson**: "Offline metrics aren't enough; I now design monitoring and data contracts from day one."
+      Interviewers look for ownership, a diagnosis method, concrete actions, measurable results, and a learning you actually apply.
+    key_points:
+      - "Situation and task described :: situation, task, responsible, project"
+      - "Specific actions you personally took :: i added, i built, i found, i investigated, action, i led, i analy"
+      - "Measurable result :: %, reduced, improved, result, dropped"
+      - "Ownership and lesson learned applied later :: learned, lesson, now i, since then, ownership"
+
+  - slug: hr-conflict
+    subcategory: STAR
+    difficulty: intermediate
+    roles: [junior_ml, ai_engineer, genai_engineer, ml_engineer, applied_scientist]
+    question: "Describe a disagreement with a teammate or stakeholder about a technical decision. How did you resolve it?"
+    answer: |
+      STAR, focusing on **data and empathy, not winning**:
+      - **Situation/Task**: "A product manager wanted to launch the LLM summariser to all users; I believed hallucination rates were too high for legal documents."
+      - **Action**: "I asked about the deadline pressure and goals behind the request. I built a 200-example evaluation set with legal reviewers, measured a 6% factual-error rate, and proposed a compromise: launch to internal users with citations and a feedback button, while we improved retrieval."
+      - **Result**: "We launched two weeks later with errors down to 1.5%, and the PM adopted the eval set as a launch gate for future features."
+      Show that you understand the other side, use evidence, propose options, commit once a decision is made ("disagree and commit"), and keep the relationship intact.
+    key_points:
+      - "Understood the other person's perspective :: perspective, understand, listened, goals, concern"
+      - "Used data/evidence or an experiment :: data, evidence, evaluat, measured, experiment, prototype"
+      - "Proposed a compromise or options :: compromise, option, proposed, alternative, middle ground"
+      - "Outcome and relationship maintained / disagree and commit :: result, outcome, commit, relationship, agreed"
+
+  - slug: hr-explain-to-nontechnical
+    subcategory: Communication
+    difficulty: beginner
+    roles: [fresher, junior_ml, ai_engineer, genai_engineer, ml_engineer, applied_scientist]
+    question: "How would you explain to a non-technical executive why the model's accuracy dropped last month?"
+    answer: |
+      Lead with **impact and action**, then the cause in plain language, and avoid jargon:
+      "Our recommendation model is making slightly worse suggestions: click-through fell from 4.1% to 3.6%, roughly $40k a week in lost revenue. The cause is that customer behaviour changed after the new pricing launch, so the patterns the model learned from last quarter are partly out of date — like a weather forecaster using last season's patterns. We have retrained it on the latest six weeks of data, and it is being tested on 5% of traffic now; we expect recovery within a week. We're also adding automatic alerts so we catch this kind of shift in days rather than a month."
+      Key elements: a business metric, a simple analogy, what is already being done, the timeline, and prevention.
+    key_points:
+      - "Business impact first :: revenue, impact, customers, business, $"
+      - "Plain-language cause / analogy :: like, analogy, changed, behaviour, behavior"
+      - "Action being taken and timeline :: retrain, fix, timeline, week, plan"
+      - "Prevention / monitoring :: alert, monitor, prevent"
+
+  - slug: hr-why-ai
+    subcategory: Motivation
+    difficulty: beginner
+    roles: [fresher, junior_ml, ai_engineer, genai_engineer]
+    question: "Why do you want to be an AI engineer, and how do you keep up with the field?"
+    answer: |
+      Give a **genuine, specific** motivation plus evidence of sustained learning:
+      "I like building systems that turn uncertain predictions into reliable products — the engineering around the model: data, evaluation, serving. When I deployed my first RAG assistant and saw support tickets drop, I was hooked.
+      To keep up, I read papers selectively — I follow arXiv summaries and pick 1–2 papers a week relevant to my work, such as recent work on long-context retrieval. I reproduce ideas in small projects (I implemented LoRA from scratch last month), read engineering blogs and official docs from model providers and PyTorch, and take part in an open-source project."
+      Interviewers want curiosity backed by action, and a learning *system* rather than "I read news".
+    key_points:
+      - "Specific, genuine motivation :: because, enjoy, love, motivat, passion, hooked"
+      - "Concrete examples of projects or impact :: built, project, deployed, implemented"
+      - "Learning system: papers, docs, hands-on reproduction :: paper, arxiv, docs, blog, course, reproduc"
+      - "Community or open source :: open source, open-source, github, community, kaggle"

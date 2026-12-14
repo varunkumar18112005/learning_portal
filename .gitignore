@@ -1,0 +1,14 @@
+node_modules/
+frontend/dist/
+.venv/
+__pycache__/
+*.pyc
+backend/data/
+backend/.env
+.env
+*.tsbuildinfo
+.pytest_cache/
+.claude/settings.local.json
+*.db
+*.sqlite3
+.DS_Store

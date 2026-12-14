@@ -1,0 +1,149 @@
+category: statistics
+questions:
+  - slug: da-stats-mean-median
+    subcategory: Descriptive statistics
+    difficulty: beginner
+    roles: [junior_analyst, data_analyst]
+    topic: descriptive-statistics
+    question: "When would you report the median instead of the mean? Give a business example."
+    answer: |
+      Report the **median** when the distribution is **skewed** or has **outliers**, because the mean is pulled toward extreme values while the median is the middle value.
+      Example: order values where most orders are $20–60 but a few corporate orders are $10,000 — the mean might be $95 and describe almost no real customer, while the median ($42) describes the typical order. Income, house prices, session duration and time-to-resolution behave similarly.
+      The mean is still right when you need **totals** (revenue = mean × count) or the data is roughly symmetric. Often report both plus percentiles (p25/p75/p90), and look at the distribution.
+    key_points:
+      - "Median robust to skew/outliers :: skew, outlier, robust, extreme"
+      - "Business example :: income, order value, house price, example, salary"
+      - "Mean needed for totals :: total, sum, revenue"
+      - "Report percentiles / look at the distribution :: percentile, distribution, histogram, quartile"
+
+  - slug: da-stats-p-value
+    subcategory: Hypothesis testing
+    difficulty: intermediate
+    roles: [junior_analyst, data_analyst]
+    topic: hypothesis-testing
+    question: "Explain a p-value to a non-technical stakeholder. What are common misinterpretations?"
+    answer: |
+      A p-value answers: "**If there were really no difference, how surprising would a result at least this extreme be?**" A p-value of 0.03 means that if the new page truly performed the same as the old one, we'd see a gap this big only about 3% of the time by chance — so chance alone is an unlikely explanation.
+      Misinterpretations:
+      - It is **not** the probability that the hypothesis is true.
+      - It does **not** measure the size or importance of the effect — report the effect with a confidence interval.
+      - "Not significant" does **not** prove no effect; the test may be underpowered.
+      - Running many tests or peeking repeatedly inflates false positives.
+    key_points:
+      - "Probability of data this extreme if null is true :: if there were no, assuming no difference, null hypothesis, this extreme, by chance"
+      - "Not probability the hypothesis is true :: not the probability, not probability"
+      - "Not effect size; report CI :: effect size, confidence interval, practical"
+      - "Not significant ≠ no effect (power) :: power, underpowered, not prove"
+      - "Multiple testing / peeking :: multiple, peeking, many tests"
+
+  - slug: da-stats-ab-design
+    subcategory: Experimentation
+    difficulty: intermediate
+    roles: [junior_analyst, data_analyst]
+    topic: ab-testing
+    question: "Walk me through designing an A/B test for a new checkout button."
+    answer: |
+      1. **Hypothesis and metric**: the new button increases checkout conversion; primary metric = orders / checkout sessions; guardrails = average order value, refund rate, page latency.
+      2. **Randomisation unit**: users (not sessions) so each person sees one version; 50/50 split.
+      3. **Sample size** from baseline conversion, minimum detectable effect, α = 0.05 and power = 80%; translate to duration and run whole weeks.
+      4. **Pre-checks**: instrumentation check or A/A test; write the analysis plan in advance.
+      5. **During**: monitor sample-ratio mismatch and guardrails; **don't stop early** when p dips below 0.05.
+      6. **Analysis**: difference with confidence interval, significance test, guardrails, pre-registered segments only.
+      7. **Decision**: ship if the effect is significant and practically meaningful and guardrails are fine; document learnings.
+    key_points:
+      - "Hypothesis and primary metric :: hypothesis, primary metric, conversion"
+      - "Guardrail metrics :: guardrail"
+      - "Randomisation unit (user) :: random, user level, unit"
+      - "Sample size from MDE, alpha, power :: sample size, power, mde, minimum detectable"
+      - "Run full weeks / don't peek :: week, peek, stop early"
+      - "Check SRM and analyse with CI :: sample ratio, srm, confidence interval"
+
+  - slug: da-stats-correlation-causation
+    subcategory: Causal thinking
+    difficulty: beginner
+    roles: [junior_analyst, data_analyst]
+    topic: covariance-correlation
+    question: "Customers who use feature X churn 40% less. Can we say feature X reduces churn?"
+    answer: |
+      Not from this alone — it's a **correlation**. Likely **confounders**: engaged customers both adopt more features and churn less (self-selection); larger accounts may have X enabled by default; tenure affects both. **Reverse causation** is possible too.
+      To get closer to causation: run an **experiment** (randomly prompt or enable X for some users), or use quasi-experimental methods — compare similar customers (matching on tenure, plan, prior usage), difference-in-differences around a rollout, or regression controlling for confounders — while being explicit that unobserved confounders remain. Report it as "associated with" until tested.
+    key_points:
+      - "Correlation not causation :: correlation, causation"
+      - "Confounders / self-selection :: confound, self-selection, engaged, selection bias"
+      - "Reverse causation :: reverse"
+      - "Run an experiment :: experiment, a/b, randomi"
+      - "Quasi-experimental / control for confounders :: matching, difference-in-differences, control for, regression"
+
+  - slug: da-stats-confidence-interval
+    subcategory: Inference
+    difficulty: intermediate
+    roles: [junior_analyst, data_analyst]
+    topic: confidence-intervals
+    question: "What does a 95% confidence interval mean? How does sample size affect it?"
+    answer: |
+      If we repeated the sampling process many times and built an interval each time, about **95% of those intervals would contain the true value**. In practice it's the range of values consistent with our data — "conversion is 4.2% (95% CI 3.9%–4.5%)".
+      Strictly it isn't "a 95% probability that the true value lies in this particular interval" (that's a Bayesian credible interval), though it's often read that way.
+      Width ≈ 2 × 1.96 × standard error, and the standard error shrinks with **√n**: quadrupling the sample halves the width. If an interval for a difference excludes 0, the difference is significant at 5%.
+    key_points:
+      - "95% of repeated intervals contain the true value :: repeated, 95% of, contain the true"
+      - "Range of plausible values :: plausible, range, consistent"
+      - "Not probability for this interval (frequentist) :: not the probability, credible, bayesian"
+      - "Width shrinks with square root of n :: square root, sqrt, √n, quadrupl"
+      - "Excluding 0 means significant :: exclude, zero"
+
+  - slug: da-stats-simpsons
+    subcategory: Pitfalls
+    difficulty: advanced
+    roles: [data_analyst]
+    topic: root-cause-analysis
+    question: "Overall conversion fell this month, yet it rose in every country. How is that possible?"
+    answer: |
+      That's **Simpson's paradox**, caused by a **mix shift**: the share of traffic moved toward segments with lower conversion. Example: a campaign brought many visitors from a low-converting country; every country converts better than before, but the weighted average falls because the weights changed.
+      Decompose the change into a **rate effect** (within-segment changes) and a **mix effect** (segment share changes), report segment-level rates alongside the total, and decide which view answers the business question — the product may be fine while acquisition quality changed.
+    key_points:
+      - "Simpson's paradox :: simpson"
+      - "Mix shift / changing segment weights :: mix, weight, share, composition"
+      - "Example with low-converting segment growing :: campaign, low-convert, segment grew, example"
+      - "Decompose into rate and mix effects :: decompos, rate effect, mix effect"
+      - "Report segment-level rates :: segment level, by segment, both"
+
+  - slug: da-stats-test-choice
+    subcategory: Hypothesis testing
+    difficulty: intermediate
+    roles: [data_analyst]
+    topic: statistical-tests
+    question: "Which statistical test would you use to compare (a) average order value between two groups, (b) conversion rates, (c) satisfaction across four regions, (d) whether device type and churn are related?"
+    answer: |
+      (a) **Welch's t-test** for means; with heavy skew consider a log transform, a bootstrap, or Mann-Whitney U (which compares distributions/ranks, not means).
+      (b) **Two-proportion z-test** (equivalently a chi-square test on the 2×2 table).
+      (c) **One-way ANOVA** (Welch's ANOVA for unequal variances) followed by post-hoc pairwise comparisons with correction; for ordinal survey scores, Kruskal-Wallis.
+      (d) **Chi-square test of independence** on the device × churned table (Fisher's exact test for small counts).
+      In every case check assumptions, report effect sizes with CIs, and correct for multiple comparisons.
+    key_points:
+      - "Welch t-test for means :: t-test, welch"
+      - "Mann-Whitney / bootstrap for skew :: mann-whitney, bootstrap, non-parametric, nonparametric"
+      - "z-test or chi-square for proportions :: z-test, two-proportion, proportion"
+      - "ANOVA (Kruskal-Wallis) for >2 groups :: anova, kruskal"
+      - "Chi-square test of independence :: chi-square, chi square, contingency"
+      - "Effect sizes and multiple comparisons :: effect size, multiple comparison, bonferroni"
+
+  - slug: da-stats-regression-interpret
+    subcategory: Regression
+    difficulty: advanced
+    roles: [data_analyst]
+    topic: regression-analysis
+    question: "You regress monthly spend on tenure, plan and marketing emails received. How do you interpret the coefficients and what could go wrong?"
+    answer: |
+      Each coefficient is the expected change in spend for a one-unit change in that variable **holding the others constant** — e.g. +$1.80 per extra month of tenure; plan coefficients are differences versus the reference plan. Use confidence intervals and p-values for uncertainty and R² for variance explained.
+      What can go wrong:
+      - **Causal reading**: emails may be targeted at high spenders (confounding/reverse causation).
+      - **Multicollinearity** between correlated predictors gives unstable coefficients — check VIFs.
+      - **Non-linearity and outliers** — inspect residual plots; log-transform skewed spend.
+      - **Omitted variables** bias coefficients; heteroscedasticity calls for robust standard errors.
+    key_points:
+      - "Holding other variables constant :: holding, constant, all else"
+      - "Categorical coefficients vs reference :: reference, baseline category, dummy"
+      - "Uncertainty: CI, p-values, R² :: confidence interval, p-value, r², r-squared, r2"
+      - "Not causal: targeting/confounding :: causal, confound, targeted, reverse"
+      - "Multicollinearity :: multicollinear, vif, correlated predictors"
+      - "Residuals / non-linearity / outliers :: residual, non-linear, outlier, log"

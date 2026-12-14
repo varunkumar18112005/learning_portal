@@ -1,0 +1,225 @@
+---
+slug: flask
+summary: Flask is a minimal, mature Python web framework still widely used for model demos, internal tools and legacy ML services. Learn routes, request handling, JSON responses, blueprints, the application factory pattern, testing and how it compares with FastAPI.
+difficulty: beginner
+minutes: 30
+prerequisites: [rest-apis]
+visualizations: []
+next: software-engineering
+tags: [flask, web framework, api, wsgi, routes, blueprints, gunicorn, model serving]
+practice:
+  - q: "Write a Flask route POST /predict that reads JSON {\"features\": [floats]}, returns 400 if the field is missing, and otherwise returns {\"prediction\": value}."
+    solution: "from flask import Flask, request, jsonify\napp = Flask(__name__)\n@app.post('/predict')\ndef predict():\n    data = request.get_json(silent=True) or {}\n    feats = data.get('features')\n    if not isinstance(feats, list):\n        return jsonify(error=\"'features' must be a list\"), 400\n    return jsonify(prediction=float(model.predict([feats])[0]))"
+  - q: "Why is Flask's built-in server (app.run / flask run) not suitable for production, and what do you use instead?"
+    solution: "It's a single-process development server without production hardening or performance tuning. Use a WSGI server such as gunicorn (gunicorn -w 4 -b 0.0.0.0:8000 'app:create_app()') or waitress on Windows, behind a reverse proxy/load balancer."
+  - q: "How do you test a Flask endpoint without starting a server?"
+    solution: "Use the test client: client = app.test_client(); r = client.post('/predict', json={...}); assert r.status_code == 200; r.get_json(). With an application factory you create a fresh app per test with test config."
+interview:
+  - q: "Compare Flask and FastAPI for serving ML models."
+    a: "Flask is a minimal synchronous WSGI framework: simple, mature, huge ecosystem (templates, extensions), but validation, docs and async are add-ons. FastAPI is ASGI-based with native async, pydantic validation, automatic OpenAPI docs and streaming built in, so it's usually preferred for new ML/LLM APIs, especially I/O-heavy ones calling LLM providers. Flask remains fine for simple demos, server-rendered tools and existing services; performance for CPU-bound inference is similar since the model dominates."
+  - q: "What is the application factory pattern?"
+    a: "Instead of creating a global app at import time, define create_app(config=None) that builds the Flask app, loads config, registers blueprints and extensions, and returns it. This allows multiple instances with different configs (testing vs production), avoids import-time side effects and circular imports, and is what servers call: gunicorn 'pkg:create_app()'."
+quiz:
+  - kind: mcq
+    prompt: "In Flask, request.get_json() returns:"
+    options: ["The raw bytes", "The parsed JSON body as Python objects", "Query parameters", "Headers"]
+    answer: 1
+    explanation: "Use silent=True to return None instead of raising on bad JSON."
+  - kind: mcq
+    prompt: "@app.route('/items/<int:item_id>') makes item_id:"
+    options: ["A query parameter", "A path parameter converted to int", "A header", "A form field"]
+    answer: 1
+    explanation: "URL converters: int, float, path, uuid."
+  - kind: mcq
+    prompt: "Flask's standard deployment interface is:"
+    options: ["ASGI", "WSGI", "CGI", "gRPC"]
+    answer: 1
+    explanation: "Served by gunicorn, uWSGI, waitress."
+  - kind: mcq
+    prompt: "Blueprints are used to:"
+    options: ["Draw diagrams", "Group related routes into modular components", "Validate JSON", "Run background jobs"]
+    answer: 1
+    explanation: "e.g. an /api/v1 blueprint and an /admin blueprint."
+---
+
+## [overview] What is Flask?
+
+**Flask** is a lightweight Python web framework ("micro-framework"): it gives you routing, request/response handling and a development server, and leaves everything else (database, validation, auth) to extensions or your own code.
+
+```pysnippet
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+@app.get("/health")
+def health():
+    return jsonify(status="ok")
+
+@app.post("/predict")
+def predict():
+    data = request.get_json(silent=True) or {}
+    text = data.get("text", "")
+    if not text:
+        return jsonify(error="'text' is required"), 400
+    return jsonify(label="positive" if "good" in text.lower() else "negative")
+```
+
+Run with `flask --app app run --debug` during development.
+
+## [why] Why this matters for AI engineers
+
+- **Many existing ML services and internal tools** are Flask apps; you'll maintain and extend them.
+- It's a quick way to build **demos and simple dashboards** (with HTML templates).
+- Its explicitness makes it a good way to **understand web fundamentals** (requests, responses, routing, status codes).
+- Knowing both Flask and FastAPI lets you choose the right tool and migrate when needed.
+
+## [intuition] The intuition
+
+Flask is a small, well-made toolkit rather than a full workshop. You get a hammer and screwdriver (routes and requests) that work beautifully; if you want a power drill (validation, ORM, auth), you pick an extension. Great flexibility, a bit more assembly.
+
+## [technical] How it works
+
+### Routes and methods
+
+```pysnippet
+@app.route("/models/<model_id>", methods=["GET"])
+def get_model(model_id): ...
+
+@app.post("/models/<model_id>/predict")          # shorthand decorators: get, post, put, delete
+def run(model_id): ...
+```
+
+URL converters: `<int:id>`, `<float:x>`, `<path:p>`, `<uuid:u>`.
+
+### The request object
+
+- `request.get_json(silent=True)` — parsed JSON body.
+- `request.args.get("page", 1, type=int)` — query parameters.
+- `request.form`, `request.files["image"]` — form data and uploads.
+- `request.headers.get("X-API-Key")`.
+
+### Responses
+
+Return a dict (auto-JSON), `jsonify(...)`, a string, or a tuple `(body, status, headers)`. Use `abort(404)` or custom error handlers (`@app.errorhandler(404)`) for consistent errors.
+
+### Validation
+
+Flask doesn't validate inputs for you: check manually, or use pydantic / marshmallow inside the view, returning 400/422 with details.
+
+### Application factory and blueprints
+
+```pysnippet
+from flask import Blueprint
+
+api = Blueprint("api", __name__, url_prefix="/api/v1")
+
+@api.post("/predict")
+def predict(): ...
+
+def create_app(config=None):
+    app = Flask(__name__)
+    app.config.update(config or {})
+    app.extensions["model"] = load_model(app.config.get("MODEL_PATH"))   # load once
+    app.register_blueprint(api)
+    return app
+```
+
+Access the app in views with `current_app`; per-request data with `g`.
+
+### Templates
+
+`render_template("index.html", results=results)` renders Jinja2 HTML — handy for internal tools and demos.
+
+### Deployment
+
+Flask apps are **WSGI** applications. Serve with `gunicorn -w 4 -b 0.0.0.0:8000 "mlapp:create_app()"` (or `waitress` on Windows), in Docker, behind a load balancer. Async views exist (`async def`) but Flask still runs under WSGI; for heavy async workloads FastAPI/Quart (ASGI) fit better.
+
+### Flask vs FastAPI
+
+| | Flask | FastAPI |
+|---|---|---|
+| Interface | WSGI (sync) | ASGI (async-native) |
+| Validation | manual / extensions | pydantic, automatic 422 |
+| API docs | extensions | automatic OpenAPI `/docs` |
+| Streaming / WebSockets | possible, less natural | built in |
+| Templates, ecosystem | mature, extensive | API-focused |
+| Best for | demos, server-rendered tools, legacy services | new ML/LLM APIs |
+
+## [example] Worked example: image classifier demo
+
+1. `create_app()` loads a small image model once and registers a blueprint.
+2. `GET /` renders an HTML upload form (Jinja2 template).
+3. `POST /classify` reads `request.files["image"]`, checks the extension and size (≤ 5 MB), preprocesses with PIL, runs the model, and renders the top-3 labels with probabilities.
+4. `POST /api/v1/classify` does the same but returns JSON for programmatic clients.
+5. Tests use `app.test_client()` with a tiny test image; production runs `gunicorn -w 2 "demo:create_app()"` in Docker.
+
+## [python] In code
+
+```python
+from flask import Blueprint, Flask, current_app, jsonify, request
+
+class TinyModel:
+    """Stand-in for a trained model: predicts the sum of the features > 1."""
+    version = "tiny-0.1"
+    def predict(self, rows):
+        return [int(sum(r) > 1.0) for r in rows]
+
+api = Blueprint("api", __name__, url_prefix="/api/v1")
+
+@api.get("/health")
+def health():
+    return jsonify(status="ok", model=current_app.extensions["model"].version)
+
+@api.post("/predict")
+def predict():
+    data = request.get_json(silent=True) or {}
+    feats = data.get("features")
+    if not isinstance(feats, list) or not all(isinstance(x, (int, float)) for x in feats):
+        return jsonify(error="'features' must be a list of numbers"), 400
+    if len(feats) > current_app.config["MAX_FEATURES"]:
+        return jsonify(error="too many features"), 413
+    pred = current_app.extensions["model"].predict([feats])[0]
+    return jsonify(prediction=pred, model_version=current_app.extensions["model"].version)
+
+@api.get("/models/<model_id>")
+def get_model(model_id):
+    page = request.args.get("page", 1, type=int)
+    return jsonify(model_id=model_id, page=page)
+
+def create_app(config=None):
+    app = Flask(__name__)
+    app.config.update({"MAX_FEATURES": 100, **(config or {})})
+    app.extensions["model"] = TinyModel()          # load once per process
+    app.register_blueprint(api)
+
+    @app.errorhandler(404)
+    def not_found(_):
+        return jsonify(error="not found"), 404
+    return app
+
+app = create_app({"TESTING": True})
+client = app.test_client()
+print(client.get("/api/v1/health").get_json())
+r = client.post("/api/v1/predict", json={"features": [0.4, 0.9]})
+print(r.status_code, r.get_json())
+r = client.post("/api/v1/predict", json={"features": "oops"})
+print(r.status_code, r.get_json())
+print(client.get("/api/v1/models/bert?page=3").get_json())
+print(client.get("/nope").status_code, client.get("/nope").get_json())
+```
+
+## [mistakes] Common mistakes
+
+- **Using the development server in production.**
+- **No input validation** — Flask won't reject bad payloads for you.
+- **Loading models per request** instead of once at app creation.
+- **Global mutable state** shared across threads/workers without care.
+- **Debug mode in production** (`debug=True` exposes an interactive debugger).
+- **Returning 200 with an error payload** instead of 4xx/5xx codes.
+
+## [summary] Key takeaways
+
+- Flask is a minimal WSGI framework: routes, request/response, templates, extensions.
+- Use `request.get_json`, `request.args`, `jsonify` and proper status codes; validate inputs yourself.
+- Structure apps with an application factory and blueprints; load models once.
+- Deploy with gunicorn/waitress; prefer FastAPI for new async, validated ML/LLM APIs.

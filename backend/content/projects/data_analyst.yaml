@@ -1,0 +1,628 @@
+# Data Analyst track portfolio projects.
+
+- slug: da-superstore-excel-dashboard
+  tracks: [data-analyst]
+  title: Retail sales performance workbook and dashboard (Excel / Google Sheets)
+  tier: beginner
+  duration: 1 week
+  summary: Clean a retail orders export, answer management's questions with formulas and pivot tables, and build a one-page interactive dashboard with slicers — entirely in a spreadsheet.
+  problem: |
+    A regional retailer's managers download order data every month and ask the same questions: which regions and categories drive revenue and profit, which products lose money, and how sales trend over time. Build a reusable workbook that turns the raw export into answers and a dashboard they can filter themselves.
+  use_case: Monthly business reviews in small and mid-sized companies, where Excel or Google Sheets is the reporting tool.
+  skills: [Data cleaning in spreadsheets, Tables and structured references, SUMIFS/COUNTIFS, XLOOKUP, Pivot tables and slicers, Charts and dashboard layout, Documenting assumptions]
+  stack: [Excel or Google Sheets]
+  dataset: |
+    **Sample – Superstore** (≈10,000 order lines, 2014–2017: order/ship dates, region, segment, category, sub-category, product, sales, quantity, discount, profit). It ships with Tableau and is mirrored on Kaggle as "Superstore Sales". Any order-level retail export with dates, product categories, revenue and cost works too.
+  architecture: |
+    ```
+    Raw (pasted export, untouched) → Clean (Excel Table: trimmed text, real dates, derived Month/Year, Margin %)
+        → Lookups (region managers, targets) → Analysis (pivot tables + formula checks)
+        → Dashboard (KPI cards, trend chart, category bar, top/bottom products, slicers)
+    ```
+  folder_structure: |
+    superstore-dashboard/
+    ├── superstore_dashboard.xlsx   # sheets: README, Raw, Clean, Lookups, Analysis, Dashboard
+    ├── screenshots/dashboard.png
+    └── README.md
+  roadmap:
+    - "Day 1: import, profile and clean the data; document issues"
+    - "Day 2: derived columns and lookups (manager, target)"
+    - "Day 3: pivot tables answering the business questions"
+    - "Day 4: formula cross-checks and KPI calculations"
+    - "Day 5: dashboard layout, slicers and formatting"
+    - "Day 6–7: write-up of findings and README"
+  steps:
+    - title: Keep raw data untouched
+      body: Paste the export into a **Raw** sheet and never edit it. All cleaning happens in a **Clean** sheet (or Power Query) so the workbook can be refreshed with next month's export.
+    - title: Profile and clean
+      body: Check row counts, blanks (`COUNTBLANK`), duplicates (Remove Duplicates on order line ID), text dates (`DATEVALUE`), stray spaces (`TRIM`) and inconsistent labels. Convert the range to an **Excel Table** (Ctrl+T) so formulas and pivots expand automatically.
+    - title: Add derived columns
+      body: "`Month = TEXT([@[Order Date]],\"yyyy-mm\")`, `Margin % = IFERROR([@Profit]/[@Sales],0)`, `Ship Days = [@[Ship Date]]-[@[Order Date]]`, and a region manager via `XLOOKUP([@Region], Lookups[Region], Lookups[Manager])`."
+    - title: Answer the questions with pivot tables
+      body: Revenue and profit by region × category; monthly sales trend; top 10 and bottom 10 products by profit; discount bands vs margin. Cross-check one pivot total with `SUMIFS` to prove the numbers agree.
+    - title: Build the dashboard
+      body: Four KPI cards (Revenue, Profit, Margin %, Orders) using `GETPIVOTDATA` or `SUMIFS`, a monthly line chart, a category bar chart, a loss-making products table, and slicers for Region, Segment and Year connected to all pivots.
+    - title: Write the findings
+      body: A short README sheet with 3–5 findings, each with the number and a recommendation (e.g. "Tables sub-category loses money at discounts above 20% — cap discounts").
+  code: |
+    ```text
+    Total revenue (filtered by slicer-driven cells):
+      =SUMIFS(Clean[Sales], Clean[Region], $B$2, Clean[Year], $B$3)
+    Profit margin:
+      =IFERROR(SUMIFS(Clean[Profit], Clean[Region], $B$2) / SUMIFS(Clean[Sales], Clean[Region], $B$2), 0)
+    Year-over-year growth:
+      =SUMIFS(Clean[Sales], Clean[Year], 2017) / SUMIFS(Clean[Sales], Clean[Year], 2016) - 1
+    Discount band:
+      =IFS([@Discount]=0,"0%", [@Discount]<=0.2,"1–20%", TRUE,">20%")
+    ```
+  testing:
+    - Pivot totals equal SUMIFS totals for the same filters
+    - Row count in Clean equals Raw minus documented duplicates
+    - Refresh test — paste a new month into Raw and confirm everything updates
+    - Slicers change every chart and KPI card consistently
+  metrics:
+    - Revenue, profit and margin % by region, segment and category
+    - Year-over-year and month-over-month growth
+    - Share of revenue from loss-making products
+  deployment: Share the workbook (OneDrive/SharePoint or Google Drive) with view access and a PDF snapshot of the dashboard. Protect formula sheets and leave slicers usable.
+  improvements:
+    - Load the data with Power Query so refreshes are one click
+    - Add targets vs actuals with conditional formatting
+    - Rebuild the dashboard in Power BI or Tableau (see the KPI dashboard project)
+  readme: |
+    # Retail Sales Performance Dashboard
+    Spreadsheet workbook that turns the Superstore order export into a filterable one-page dashboard.
+
+    ## Questions answered
+    1. Which regions and categories drive profit?  2. Which products lose money?  3. How does discounting affect margin?
+
+    ## Key findings
+    - …
+
+    ## How to refresh
+    Paste the new export into **Raw**, then Data → Refresh All.
+  resume:
+    - Built an Excel sales dashboard (pivot tables, slicers, XLOOKUP) over 10k order lines that cut monthly reporting from hours to minutes
+    - Identified loss-making product lines and showed discounts above 20% erased margin, recommending a discount cap
+  interview:
+    - q: How did you make sure your numbers were right?
+      a: I kept raw data untouched, documented every cleaning step, reconciled row counts, and cross-checked pivot totals with independent SUMIFS formulas. I also spot-checked individual orders against the source.
+    - q: Why pivot tables instead of formulas everywhere?
+      a: Pivots are fast and flexible for exploration and slicers make them interactive; I used formulas for KPI cards and checks where I needed fixed layouts and reconciliation.
+  showcase:
+    - Put a dashboard screenshot and the three key findings at the top of the README
+    - Include a "data issues found" list — it shows rigour
+  milestones:
+    - key: clean
+      title: Clean data
+      description: Raw and Clean sheets with documented cleaning steps.
+      checkpoints: [Raw sheet untouched, Clean data is an Excel Table, Data-issues list written]
+    - key: analysis
+      title: Analysis
+      description: Pivot tables answer the business questions and reconcile with formulas.
+      checkpoints: [Pivots for region × category and monthly trend, Top/bottom products table, SUMIFS cross-check matches]
+    - key: dashboard
+      title: Dashboard
+      description: One-page dashboard with KPI cards, charts and slicers.
+      checkpoints: [Four KPI cards, Slicers connected to all pivots, Screenshot saved]
+    - key: findings
+      title: Findings and README
+      description: Written recommendations backed by numbers.
+      checkpoints: [3–5 findings with numbers, README with refresh instructions]
+
+- slug: da-ecommerce-sql-analysis
+  tracks: [data-analyst]
+  title: E-commerce marketplace analysis in SQL
+  tier: intermediate
+  duration: 2 weeks
+  summary: Load a real multi-table e-commerce dataset into a database and answer growth, delivery, customer and seller questions with joins, CTEs and window functions — then write a findings memo.
+  problem: |
+    A marketplace's leadership wants to understand growth, delivery performance and customer satisfaction. The data lives in nine related tables. Write a clean, reviewable SQL analysis that answers their questions correctly — without double counting across joins.
+  use_case: Day-to-day analyst work in any company with a relational database or warehouse.
+  skills: [Relational data modelling, Joins without fan-out, Aggregation, CTEs, Window functions, Date logic, Writing a findings memo]
+  stack: [PostgreSQL or SQLite, DBeaver or psql, Python (optional, for charts)]
+  dataset: |
+    **Brazilian E-Commerce Public Dataset by Olist** (Kaggle): ~100k orders (2016–2018) across tables for orders, order items, payments, reviews, customers, sellers, products, geolocation and a category-name translation.
+  architecture: |
+    ```
+    CSV files → load into PostgreSQL/SQLite (one table per file, typed columns, primary keys)
+       → staging views (clean types, translated categories)
+       → analysis queries (one .sql file per question) → results CSVs → charts + memo
+    ```
+  folder_structure: |
+    olist-sql-analysis/
+    ├── sql/
+    │   ├── 00_schema.sql
+    │   ├── 01_monthly_growth.sql
+    │   ├── 02_delivery_performance.sql
+    │   ├── 03_reviews_vs_delay.sql
+    │   ├── 04_top_categories.sql
+    │   └── 05_repeat_customers.sql
+    ├── results/
+    ├── memo.md
+    └── README.md
+  roadmap:
+    - "Days 1–2: load data, keys, row counts, ER diagram"
+    - "Days 3–4: monthly orders/revenue growth and MoM change"
+    - "Days 5–6: delivery time vs estimate by state; late-delivery rate"
+    - "Day 7: review score vs lateness"
+    - "Days 8–9: categories, sellers, repeat-customer rate"
+    - "Day 10: memo with charts and recommendations"
+  steps:
+    - title: Understand the grain of each table
+      body: "`orders` has one row per order, `order_items` one row per item, `payments` can have several rows per order. Write down each table's grain and keys **before** joining — this is how you avoid double counting."
+    - title: Revenue without fan-out
+      body: Aggregate `order_items` to one row per order in a CTE first, then join to `orders`. Joining items and payments directly multiplies rows.
+    - title: Growth over time
+      body: Truncate purchase timestamps to months, compute orders and revenue, and use `LAG` for month-over-month growth. Exclude incomplete first/last months and say so.
+    - title: Delivery performance
+      body: "Delivered orders only: `delivered_customer_date - purchase_timestamp` and comparison with `estimated_delivery_date`. Late-delivery rate by customer state."
+    - title: Satisfaction
+      body: Average review score and share of 1-star reviews for on-time vs late orders — likely the strongest finding.
+    - title: Customers
+      body: "Use `customer_unique_id` (not `customer_id`, which is per order) to compute the repeat-purchase rate."
+  code: |
+    ```sql
+    WITH order_value AS (
+      SELECT order_id, SUM(price + freight_value) AS order_total
+      FROM order_items GROUP BY order_id
+    ), monthly AS (
+      SELECT DATE_TRUNC('month', o.order_purchase_timestamp) AS month,
+             COUNT(*) AS orders, SUM(v.order_total) AS revenue
+      FROM orders o JOIN order_value v USING (order_id)
+      WHERE o.order_status = 'delivered'
+      GROUP BY 1
+    )
+    SELECT month, orders, revenue,
+           ROUND(100.0 * (revenue / LAG(revenue) OVER (ORDER BY month) - 1), 1) AS mom_growth_pct
+    FROM monthly ORDER BY month;
+    ```
+  testing:
+    - Row counts per table match the CSVs
+    - Sum of order totals equals sum of item prices + freight (no fan-out)
+    - Each query has a comment stating its grain and filters
+    - Spot-check five orders by hand
+  metrics:
+    - Orders, revenue and average order value per month
+    - On-time delivery rate and average delay by state
+    - Average review score by delivery status
+    - Repeat-customer rate
+  deployment: Publish the repository with SQL files, result tables and the memo. Optionally connect the database to Metabase or Power BI for an interactive version.
+  improvements:
+    - Cohort retention by first-purchase month
+    - Seller performance league table with window-function ranks
+    - Move the queries into dbt models with tests
+  readme: |
+    # Olist Marketplace SQL Analysis
+    SQL analysis of ~100k orders answering growth, delivery and satisfaction questions.
+
+    ## Headline findings
+    - …
+
+    ## Repository
+    `sql/` one file per question · `results/` outputs · `memo.md` written findings
+  resume:
+    - Analysed 100k marketplace orders across 9 tables in PostgreSQL using CTEs and window functions; quantified the link between late delivery and 1-star reviews
+    - Wrote a findings memo with prioritised recommendations on delivery estimates and seller performance
+  interview:
+    - q: How did you avoid double counting?
+      a: I documented each table's grain and aggregated child tables (items, payments) to the order level in CTEs before joining. I verified totals against independent sums.
+    - q: What was your most important finding?
+      a: Late orders have much lower review scores; I quantified the gap and recommended more conservative delivery estimates in the worst states.
+  showcase:
+    - Include an ER diagram and the grain table in the README
+    - Show one chart per finding in the memo
+  milestones:
+    - key: load
+      title: Load and model
+      description: All tables loaded with keys and documented grain.
+      checkpoints: [Row counts verified, ER diagram, Grain table in README]
+    - key: growth
+      title: Growth analysis
+      description: Monthly orders and revenue with MoM change.
+      checkpoints: [No fan-out (totals reconcile), Incomplete months handled]
+    - key: delivery
+      title: Delivery and reviews
+      description: Delivery performance and its effect on satisfaction.
+      checkpoints: [Late rate by state, Review score on-time vs late]
+    - key: memo
+      title: Findings memo
+      description: Written memo with charts and recommendations.
+      checkpoints: [3+ findings with numbers, Recommendations, Limitations section]
+
+- slug: da-ab-test-analysis
+  tracks: [data-analyst]
+  title: A/B test analysis and launch recommendation
+  tier: intermediate
+  duration: 1 week
+  summary: Validate, analyse and report an A/B test of a new landing page — sample-ratio checks, conversion rates with confidence intervals, a significance test, segment checks and a clear ship/no-ship recommendation.
+  problem: |
+    The product team ran an experiment comparing an old and a new landing page and wants to know whether to launch the new one. Your job is to check that the experiment data is trustworthy, measure the effect with its uncertainty, and recommend a decision.
+  use_case: Experimentation analysis in product, growth and marketing teams.
+  skills: [Data validation, Sample ratio mismatch checks, Proportions and confidence intervals, Two-proportion z-test, Power and minimum detectable effect, Communicating uncertainty]
+  stack: [Python, pandas, NumPy, SciPy or statsmodels, matplotlib]
+  dataset: |
+    The widely used **A/B testing landing-page dataset** ("ab_data.csv", ~294k rows: user_id, timestamp, group, landing_page, converted) from Udacity's analytics course, mirrored on Kaggle. Any experiment log with user, variant and conversion works.
+  architecture: |
+    ```
+    raw log → validation (duplicates, group/page mismatches, SRM test)
+       → per-variant conversion + 95% CIs → z-test / bootstrap
+       → segment checks (day of week, new vs returning) → power check → recommendation memo
+    ```
+  folder_structure: |
+    ab-test-analysis/
+    ├── notebooks/ab_analysis.ipynb
+    ├── src/stats.py        # z-test, CI, power functions with tests
+    ├── tests/test_stats.py
+    └── report.md
+  roadmap:
+    - "Day 1: data validation and cleaning"
+    - "Day 2: conversion rates, CIs, significance test"
+    - "Day 3: segment and time checks; novelty effect"
+    - "Day 4: power / MDE analysis"
+    - "Day 5: report and recommendation"
+  steps:
+    - title: Validate before analysing
+      body: Remove rows where the group and page disagree, de-duplicate users, and run a **sample ratio mismatch** chi-square test on group sizes. An SRM means randomisation broke — stop and investigate.
+    - title: Measure the effect
+      body: Conversion rate per variant, absolute and relative difference, and a 95% confidence interval for the difference. Run a two-proportion z-test (and a bootstrap to confirm).
+    - title: Check stability
+      body: Plot cumulative conversion by day for both groups. Effects that shrink over time suggest novelty; segment checks (device, new users) look for opposite effects, but treat them as hypotheses, not conclusions.
+    - title: Was the test big enough?
+      body: Compute the minimum detectable effect for the sample size; a non-significant result with low power is "inconclusive", not "no effect".
+    - title: Recommend
+      body: One page — decision, effect size with CI, risks, and what to test next.
+  code: |
+    ```python
+    import numpy as np
+    from scipy import stats
+
+    def two_prop_test(c_a, n_a, c_b, n_b):
+        p_a, p_b = c_a / n_a, c_b / n_b
+        pool = (c_a + c_b) / (n_a + n_b)
+        z = (p_b - p_a) / np.sqrt(pool * (1 - pool) * (1 / n_a + 1 / n_b))
+        se = np.sqrt(p_a * (1 - p_a) / n_a + p_b * (1 - p_b) / n_b)
+        ci = (p_b - p_a - 1.96 * se, p_b - p_a + 1.96 * se)
+        return z, 2 * stats.norm.sf(abs(z)), ci
+    ```
+  testing:
+    - Unit tests for the z-test against a known worked example
+    - SRM test result recorded before any outcome analysis
+    - Bootstrap CI agrees with the analytic CI
+  metrics:
+    - Conversion rate per variant with 95% CI
+    - Absolute and relative lift with CI
+    - p-value and minimum detectable effect
+  deployment: Publish the notebook rendered to HTML plus the one-page report.
+  improvements:
+    - Bayesian analysis (probability that B beats A)
+    - CUPED variance reduction using pre-period behaviour
+    - Sequential testing to allow safe early stopping
+  readme: |
+    # Landing Page A/B Test
+    Decision: …  (lift … , 95% CI […, …], p = …)
+
+    ## Validity checks
+    SRM: …  Duplicates removed: …
+  resume:
+    - Analysed a 290k-user A/B test with SRM checks, confidence intervals and power analysis; recommended not launching a variant whose lift was statistically indistinguishable from zero
+  interview:
+    - q: The result isn't significant. What do you tell the product manager?
+      a: That we can't distinguish the effect from zero; the CI shows the plausible range, and with our sample we could only have detected lifts above the MDE. Depending on cost and risk we either stop, or rerun with more traffic if smaller effects matter.
+    - q: Why check sample ratio mismatch?
+      a: If group sizes deviate from the planned split beyond chance, assignment or logging is broken and the comparison is biased, so results can't be trusted.
+  showcase:
+    - Lead with the decision and the CI, not the p-value
+  milestones:
+    - key: validate
+      title: Validate data
+      description: Clean the log and check randomisation.
+      checkpoints: [Mismatched rows removed, Duplicates handled, SRM test run]
+    - key: analyse
+      title: Analyse
+      description: Effect size, CI and significance.
+      checkpoints: [Conversion rates with CIs, z-test and bootstrap agree]
+    - key: report
+      title: Report
+      description: Recommendation memo.
+      checkpoints: [Decision stated, Power/MDE discussed, Next test proposed]
+
+- slug: da-kpi-dashboard-bi
+  tracks: [data-analyst]
+  title: Executive KPI dashboard in Power BI or Tableau
+  tier: advanced
+  duration: 2–3 weeks
+  summary: Model a sales database as a star schema, write correct measures (time intelligence, ratios, targets), and design a multi-page executive dashboard with drill-through — published and documented.
+  problem: |
+    Executives want one trusted place to see sales, margin, customers and targets, with the ability to drill from company totals down to region, product and customer. Build the semantic model and dashboard, and make sure every number matches the source.
+  use_case: Company-wide BI reporting.
+  skills: [Star-schema modelling, Power Query / data prep, DAX or Tableau calculations, Time intelligence, Dashboard design, Row-level security, Documentation]
+  stack: [Power BI Desktop (or Tableau Public), SQL Server / CSV, DAX or Tableau calculated fields]
+  dataset: |
+    **AdventureWorks** sample data (Microsoft) — sales orders, products, customers, territories and dates. The "AdventureWorksDW" data-warehouse version is already a star schema. Alternative: the Superstore data, modelled into facts and dimensions yourself.
+  architecture: |
+    ```
+    Source tables → Power Query (types, cleaning, Date table)
+       → Star schema: FactSales ── DimDate, DimProduct, DimCustomer, DimTerritory (+ FactTargets)
+       → Measures (Revenue, Margin %, YoY, YTD, vs Target)
+       → Pages: Executive summary · Product · Customer · Drill-through detail
+    ```
+  folder_structure: |
+    kpi-dashboard/
+    ├── kpi_dashboard.pbix (or .twbx)
+    ├── docs/measures.md     # every measure: definition, DAX, owner
+    ├── docs/data_model.png
+    └── README.md
+  roadmap:
+    - "Days 1–3: requirements (KPIs, audiences) and star schema"
+    - "Days 4–6: Power Query and the Date table"
+    - "Days 7–9: measures and reconciliation"
+    - "Days 10–12: pages, layout and interactions"
+    - "Days 13–15: RLS, performance, documentation, publish"
+  steps:
+    - title: Agree the KPIs
+      body: Write a KPI glossary first (definition, formula, grain, owner). Disagreements about definitions are the most common reason dashboards aren't trusted.
+    - title: Build a star schema
+      body: One fact table at order-line grain, conformed dimensions, a dedicated Date table marked as such, single-direction one-to-many relationships.
+    - title: Write measures, not calculated columns
+      body: "Revenue, Margin %, YoY growth (`SAMEPERIODLASTYEAR`), YTD (`TOTALYTD`), % of target. Reconcile each with SQL for one month."
+    - title: Design the pages
+      body: "Executive summary: KPI cards with comparisons, trend, top movers. Then product and customer pages, plus a drill-through detail page."
+    - title: Secure and document
+      body: Row-level security by territory, measure documentation, data refresh schedule and a "last refreshed" stamp on every page.
+  code: |
+    ```text
+    Revenue      = SUM ( FactSales[SalesAmount] )
+    Margin %     = DIVIDE ( [Revenue] - SUM ( FactSales[TotalProductCost] ), [Revenue] )
+    Revenue PY   = CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+    YoY %        = DIVIDE ( [Revenue] - [Revenue PY], [Revenue PY] )
+    Revenue YTD  = TOTALYTD ( [Revenue], DimDate[Date] )
+    vs Target %  = DIVIDE ( [Revenue], SUM ( FactTargets[Target] ) ) - 1
+    ```
+  testing:
+    - Each measure reconciles with a SQL query for at least one month and one region
+    - Totals behave correctly (ratios recomputed, not summed)
+    - RLS tested with "View as role"
+    - Performance Analyzer shows no visual over 1 second
+  metrics:
+    - Revenue, margin %, orders, AOV, YoY and YTD
+    - Actual vs target by territory
+    - New vs returning customers
+  deployment: Publish to Power BI Service (or Tableau Public) with scheduled refresh; share the link and a PDF export.
+  improvements:
+    - Incremental refresh for large fact tables
+    - Forecast visual with clearly labelled uncertainty
+    - Usage metrics to see which pages people use
+  readme: |
+    # Executive KPI Dashboard
+    Star-schema Power BI model and four-page dashboard on AdventureWorks.
+
+    ## Pages
+    Executive summary · Products · Customers · Detail (drill-through)
+
+    ## Measures
+    See docs/measures.md
+  resume:
+    - Designed a star-schema Power BI model and executive dashboard with time-intelligence DAX measures reconciled to SQL, adopted for weekly leadership reviews
+    - Implemented row-level security and documented 15 KPI definitions with owners
+  interview:
+    - q: Why a star schema rather than one big table?
+      a: Smaller, faster models, simpler and correct filter propagation, reusable dimensions, and measures that behave predictably — especially time intelligence, which needs a proper Date table.
+    - q: Measure or calculated column?
+      a: Measures for aggregations evaluated in filter context (revenue, ratios); calculated columns only for row-level attributes used for slicing or relationships.
+  showcase:
+    - Publish publicly (Tableau Public / Power BI publish-to-web with sample data) and link it
+    - Include the data model diagram and KPI glossary
+  milestones:
+    - key: model
+      title: Data model
+      description: Star schema with a Date table.
+      checkpoints: [KPI glossary, Star schema diagram, Date table marked]
+    - key: measures
+      title: Measures
+      description: Core and time-intelligence measures reconciled.
+      checkpoints: [Revenue/Margin/YoY/YTD measures, Reconciled with SQL]
+    - key: pages
+      title: Dashboard pages
+      description: Executive, product, customer and detail pages.
+      checkpoints: [KPI cards with comparisons, Drill-through works, Consistent layout]
+    - key: publish
+      title: Publish
+      description: Secured, documented and published.
+      checkpoints: [RLS tested, Measures documented, Published link]
+
+- slug: da-retention-rfm-segmentation
+  tracks: [data-analyst]
+  title: Customer retention and RFM segmentation for an online retailer
+  tier: advanced
+  duration: 2 weeks
+  summary: Build monthly cohorts, retention curves and RFM segments from two years of transactions, size each segment's revenue, and recommend targeted actions.
+  problem: |
+    An online retailer acquires many customers who never return. Marketing wants to know how retention evolves by acquisition month, which customers are most valuable or at risk, and where to focus retention spend.
+  use_case: CRM and lifecycle marketing analytics in e-commerce and subscription businesses.
+  skills: [Data cleaning (returns, missing IDs), Cohort analysis, Retention curves, RFM scoring, Segment profiling, Visualising heatmaps, Recommendations]
+  stack: [Python, pandas, matplotlib, SQL (optional)]
+  dataset: |
+    **Online Retail II** (UCI Machine Learning Repository): ~1M invoice lines from a UK online retailer, Dec 2009–Dec 2011 (invoice, stock code, quantity, price, customer ID, country). Cancellations start with "C".
+  architecture: |
+    ```
+    raw invoices → cleaning (drop missing customer IDs, separate cancellations, revenue = qty × price)
+       → customer-month activity table → cohort matrix → retention heatmap and curves
+       → RFM table (as-of date) → quintile scores → segments → segment value and actions
+    ```
+  folder_structure: |
+    retention-rfm/
+    ├── notebooks/01_cleaning.ipynb
+    ├── notebooks/02_cohorts.ipynb
+    ├── notebooks/03_rfm.ipynb
+    ├── src/metrics.py
+    └── report.md
+  roadmap:
+    - "Days 1–2: cleaning and data-quality report"
+    - "Days 3–5: cohort matrix, heatmap, retention curves"
+    - "Days 6–8: RFM scores and segments"
+    - "Days 9–10: segment sizing, recommendations, report"
+  steps:
+    - title: Clean carefully
+      body: About a quarter of lines lack a customer ID — they can't be used for retention; report how much revenue that is. Treat cancellations separately and remove test/adjustment stock codes.
+    - title: Cohorts
+      body: Cohort = month of first purchase. For each cohort and month offset, count active customers; divide by cohort size for retention. Plot a heatmap and a few curves.
+    - title: RFM
+      body: Choose an as-of date one day after the last invoice. Recency (days since last purchase), frequency (distinct invoices), monetary (net revenue). Score each 1–5 by quintiles (recency reversed).
+    - title: Segments
+      body: Map score patterns to named segments (Champions, Loyal, At risk, Hibernating, New). Size each by customers and revenue share.
+    - title: Recommend
+      body: Concrete actions per segment with the expected size of impact, e.g. win-back offers for "At risk" customers who historically produced a large share of revenue.
+  code: |
+    ```python
+    first = tx.groupby("customer_id")["month"].min().rename("cohort")
+    act = tx[["customer_id", "month"]].drop_duplicates().join(first, on="customer_id")
+    act["offset"] = (act["month"] - act["cohort"]).apply(lambda d: d.n)
+    counts = act.pivot_table(index="cohort", columns="offset", values="customer_id", aggfunc="nunique")
+    retention = counts.div(counts[0], axis=0)
+    ```
+  testing:
+    - Cohort sizes sum to the number of identified customers
+    - Retention at offset 0 is exactly 100% for every cohort
+    - RFM scores are evenly distributed (quintiles)
+  metrics:
+    - Month-1, month-3 and month-12 retention by cohort
+    - Revenue share by segment
+    - Repeat-purchase rate
+  deployment: Publish notebooks and the report; optionally export segment lists for a CRM.
+  improvements:
+    - Predict churn probability and compare with the rule-based segments
+    - Customer lifetime value with a probabilistic model (BG/NBD)
+  readme: |
+    # Retention and RFM Segmentation
+    Cohort retention and RFM segments for ~5,900 customers of a UK online retailer.
+
+    ## Highlights
+    - …
+  resume:
+    - Built cohort retention analysis and RFM segmentation for 1M transactions; identified an "at risk" segment holding a large share of revenue and proposed a win-back campaign
+  interview:
+    - q: Why measure recency from a fixed date?
+      a: So results are reproducible and comparable; "today" changes every run and would shift every customer's recency.
+    - q: What would you do with customers lacking IDs?
+      a: Exclude them from customer-level analysis but report their revenue share, and push upstream for better capture — their absence can bias retention if it isn't random.
+  showcase:
+    - Retention heatmap and segment table in the README
+  milestones:
+    - key: clean
+      title: Clean
+      description: Clean transactions and data-quality report.
+      checkpoints: [Missing-ID revenue quantified, Cancellations handled]
+    - key: cohorts
+      title: Cohorts
+      description: Retention matrix and charts.
+      checkpoints: [Heatmap, Offset-0 = 100% check]
+    - key: rfm
+      title: RFM segments
+      description: Scores, segments and sizing.
+      checkpoints: [Quintile scores, Named segments with revenue share]
+    - key: report
+      title: Report
+      description: Recommendations per segment.
+      checkpoints: [Actions per segment, Limitations stated]
+
+- slug: da-product-funnel-ga4
+  tracks: [data-analyst]
+  title: Product funnel and marketing channel analysis on GA4 e-commerce data
+  tier: industry
+  duration: 2–3 weeks
+  summary: Query real Google Analytics 4 event data in BigQuery, build a session-based purchase funnel, compare channels and devices, and present a prioritised list of conversion improvements.
+  problem: |
+    An online store wants to know where visitors drop out between landing and purchase, which marketing channels bring buyers rather than browsers, and what to fix first.
+  use_case: Product and marketing analytics on event data — the core of many analyst roles in digital businesses.
+  skills: [Nested event data (UNNEST), Sessionisation, Funnel analysis, Channel attribution basics, Segmentation, Prioritising recommendations]
+  stack: [Google BigQuery (free sandbox), SQL, Looker Studio or Python for charts]
+  dataset: |
+    **GA4 obfuscated sample e-commerce dataset** in BigQuery: `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` — three months of event-level data from the Google Merchandise Store (page_view, view_item, add_to_cart, begin_checkout, purchase…).
+  architecture: |
+    ```
+    events_* (nested params) → flattened sessions (user_pseudo_id + ga_session_id)
+       → session flags per funnel step → funnel by device / channel / landing page
+       → conversion and revenue per channel → dashboard + recommendations
+    ```
+  folder_structure: |
+    ga4-funnel/
+    ├── sql/01_sessions.sql
+    ├── sql/02_funnel.sql
+    ├── sql/03_channels.sql
+    ├── dashboard_link.md
+    └── report.md
+  roadmap:
+    - "Days 1–3: explore the schema, UNNEST event params, define sessions"
+    - "Days 4–6: session funnel overall and by device"
+    - "Days 7–9: channel and landing-page analysis"
+    - "Days 10–12: dashboard and findings"
+    - "Days 13–15: prioritised recommendations and sizing"
+  steps:
+    - title: Understand the event schema
+      body: Each row is an event; parameters are nested in `event_params`. Extract `ga_session_id` with `(SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_id')`.
+    - title: Sessionise and flag steps
+      body: Session key = user_pseudo_id + ga_session_id. Use `MAX(IF(event_name = 'add_to_cart', 1, 0))` per session to flag each funnel step.
+    - title: Funnel and breakdowns
+      body: Count sessions reaching each step and step-to-step conversion overall, by device category and by traffic source/medium.
+    - title: Size the opportunities
+      body: For each drop-off, estimate the revenue impact of closing part of the gap (e.g. mobile checkout conversion up to desktop level), so recommendations are prioritised by value.
+  code: |
+    ```sql
+    WITH s AS (
+      SELECT user_pseudo_id,
+             (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_id') AS session_id,
+             device.category AS device,
+             MAX(IF(event_name = 'view_item', 1, 0)) AS viewed,
+             MAX(IF(event_name = 'add_to_cart', 1, 0)) AS carted,
+             MAX(IF(event_name = 'begin_checkout', 1, 0)) AS checkout,
+             MAX(IF(event_name = 'purchase', 1, 0)) AS purchased
+      FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+      GROUP BY 1, 2, 3
+    )
+    SELECT device, COUNT(*) AS sessions, SUM(viewed) AS viewed, SUM(carted) AS carted,
+           SUM(checkout) AS checkout, SUM(purchased) AS purchased,
+           ROUND(100 * SUM(purchased) / COUNT(*), 2) AS session_cvr_pct
+    FROM s GROUP BY device ORDER BY sessions DESC;
+    ```
+  testing:
+    - Purchase counts reconcile with the number of purchase events / transaction IDs
+    - Session counts are stable when re-run (deterministic definitions)
+    - Query cost checked with the dry-run estimate (stay in the free tier)
+  metrics:
+    - Step-to-step and overall session conversion
+    - Conversion and revenue per session by channel and device
+    - Estimated revenue impact per recommendation
+  deployment: Looker Studio dashboard connected to BigQuery (or exported CSVs), plus the report.
+  improvements:
+    - Strict ordered funnels (steps in sequence within a session)
+    - Time-to-purchase analysis across sessions
+    - Simple multi-touch attribution comparison
+  readme: |
+    # GA4 E-commerce Funnel Analysis
+    Session funnel, device and channel analysis on the Google Merchandise Store GA4 sample in BigQuery.
+
+    ## Top recommendations
+    1. …
+  resume:
+    - Built a session-level purchase funnel from GA4 event data in BigQuery and sized the revenue impact of mobile checkout drop-off, prioritising three conversion fixes
+  interview:
+    - q: How did you define a session and why?
+      a: user_pseudo_id plus ga_session_id, matching GA4's own definition, so numbers reconcile with the GA interface.
+    - q: How did you prioritise recommendations?
+      a: By estimated revenue impact — the drop-off size times a realistic improvement times value per conversion — and by effort.
+  showcase:
+    - Link the live dashboard and include the funnel chart in the README
+  milestones:
+    - key: sessions
+      title: Sessions
+      description: Flattened, sessionised events.
+      checkpoints: [UNNEST of params works, Session counts reconcile]
+    - key: funnel
+      title: Funnel
+      description: Funnel overall and by segment.
+      checkpoints: [Step conversion overall, By device and channel]
+    - key: recommend
+      title: Recommendations
+      description: Sized, prioritised recommendations.
+      checkpoints: [Impact estimate per recommendation, Dashboard published]

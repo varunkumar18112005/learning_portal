@@ -1,0 +1,155 @@
+category: ml
+questions:
+  - slug: ml-bias-variance
+    subcategory: Fundamentals
+    difficulty: beginner
+    roles: [fresher, junior_ml, ml_engineer, ai_engineer]
+    topic: bias-variance
+    question: "Explain the bias–variance trade-off. How do you diagnose and fix high bias vs high variance?"
+    answer: |
+      Expected test error decomposes into **bias² + variance + irreducible noise**.
+      - **Bias**: error from wrong assumptions; the model is too simple to capture the pattern (underfitting). Symptom: training error is high, and validation error is close to it.
+      - **Variance**: sensitivity to the particular training sample; the model fits noise (overfitting). Symptom: low training error, much higher validation error.
+      Increasing complexity lowers bias but raises variance.
+      Fixes for high bias: a more expressive model, more or better features, less regularisation, training longer.
+      Fixes for high variance: more data, regularisation (L1/L2, dropout), simpler models, early stopping, data augmentation, bagging/ensembles, feature selection.
+      Learning curves (error vs training-set size) tell you which regime you are in and whether more data will help.
+    key_points:
+      - "Error = bias² + variance + noise :: bias², bias^2, decompos, irreducible"
+      - "High bias = underfitting (high train error) :: underfit, training error is high, high training error, too simple"
+      - "High variance = overfitting (gap between train and validation) :: overfit, gap, validation error"
+      - "Fixes for bias (more complexity/features) :: more features, complex, less regular"
+      - "Fixes for variance (data, regularisation, ensembles) :: more data, regulari, dropout, ensemble, early stopping"
+      - "Learning curves for diagnosis :: learning curve"
+
+  - slug: ml-l1-l2
+    subcategory: Regularization
+    difficulty: intermediate
+    roles: [fresher, junior_ml, applied_scientist]
+    topic: regularization
+    question: "What is the difference between L1 and L2 regularisation? Why does L1 produce sparse weights?"
+    answer: |
+      Both add a penalty to the loss: **L2 (ridge)** adds λΣw², **L1 (lasso)** adds λΣ|w|.
+      - L2 shrinks all weights smoothly toward zero but rarely makes them exactly zero; its gradient 2λw gets smaller as w shrinks. It handles correlated features by spreading weight across them.
+      - L1's gradient has constant magnitude λ·sign(w), so it keeps pushing small weights all the way to **exactly zero**, which gives automatic feature selection.
+      - Geometrically, the L1 constraint region is a diamond with corners on the axes; the loss contours usually touch it at a corner, where some coordinates are 0. The L2 ball is round, so the touching point is generically non-sparse.
+      - Bayesian view: L2 corresponds to a Gaussian prior on the weights, L1 to a Laplace prior.
+      **Elastic net** combines both.
+    key_points:
+      - "L2 penalises squared weights, L1 absolute weights :: squared, absolute, σw², |w|"
+      - "L1 gives exactly-zero (sparse) weights / feature selection :: sparse, exactly zero, feature selection"
+      - "Geometric diamond vs circle argument or constant gradient :: diamond, corner, circle, constant gradient, sign"
+      - "Bayesian priors: Gaussian vs Laplace :: gaussian prior, laplace"
+      - "Elastic net or correlated features :: elastic net, correlated"
+
+  - slug: ml-imbalanced
+    subcategory: Evaluation
+    difficulty: intermediate
+    roles: [junior_ml, ml_engineer, ai_engineer]
+    topic: classification-metrics
+    question: "You're building a fraud model where 0.5% of transactions are fraud. How do you train and evaluate it?"
+    answer: |
+      **Evaluation**: accuracy is useless (predicting "not fraud" always gives 99.5%). Use **precision, recall, F1**, the **PR curve / average precision** (more informative than ROC-AUC under heavy imbalance) and, best of all, a **cost-based metric** — expected loss using the cost of a missed fraud vs a false alarm. Report recall at a fixed precision or alert budget. Use stratified, **time-based** splits.
+      **Training**: class weights (`class_weight='balanced'`, `scale_pos_weight` in XGBoost); resampling (undersample the majority, oversample the minority, or SMOTE — applied only inside training folds); focal loss for neural networks; anomaly-detection features.
+      **Threshold**: probabilities from a weighted model are distorted, so calibrate (Platt / isotonic) if you need true probabilities, then **tune the decision threshold** on validation data for the business trade-off rather than using 0.5.
+      Also watch for label delay (chargebacks arrive weeks later) and adversarial drift.
+    key_points:
+      - "Accuracy is misleading under imbalance :: accuracy is misleading, accuracy is useless, 99.5, accuracy paradox"
+      - "Use precision/recall, PR-AUC, or cost-based metrics :: precision, recall, pr-auc, pr curve, average precision, cost"
+      - "Class weights or resampling (SMOTE, undersampling) :: class weight, class_weight, smote, oversampl, undersampl, scale_pos_weight"
+      - "Tune the decision threshold / calibrate :: threshold, calibrat"
+      - "Stratified or time-based validation :: stratif, time-based, temporal"
+
+  - slug: ml-random-forest-vs-gbm
+    subcategory: Ensembles
+    difficulty: intermediate
+    roles: [junior_ml, ml_engineer, ai_engineer, fresher]
+    topic: gradient-boosting
+    question: "Compare random forests and gradient boosting. When would you pick each?"
+    answer: |
+      **Random forest (bagging)**: many deep trees trained **independently** in parallel on bootstrap samples with random feature subsets; predictions are averaged. Averaging de-correlated, low-bias, high-variance trees **reduces variance**. It is robust, needs little tuning, rarely overfits badly as trees are added, and gives out-of-bag error for free.
+      **Gradient boosting (XGBoost, LightGBM, CatBoost)**: shallow trees trained **sequentially**, each fitting the negative gradient (the residuals) of the loss of the current ensemble, scaled by a learning rate. It **reduces bias** and usually reaches higher accuracy on tabular data, but is more sensitive to hyper-parameters (learning rate, depth, number of trees, regularisation), can overfit noise, and needs early stopping.
+      Choose RF for a strong quick baseline, noisy data or little tuning time. Choose GBM when you want state-of-the-art tabular performance and can tune with a validation set. GBMs also support custom losses and monotonic constraints.
+    key_points:
+      - "RF: bagging of independent deep trees, averaging reduces variance :: bagging, bootstrap, independent, parallel, variance"
+      - "Random feature subsets de-correlate trees :: feature subset, random subset, de-correlat, decorrelat"
+      - "Boosting: sequential trees fitting residuals/gradients, reduces bias :: sequential, residual, gradient, bias"
+      - "Boosting is more sensitive to tuning, needs learning rate/early stopping :: learning rate, early stopping, tuning, overfit"
+      - "When to choose each :: baseline, tabular, choose"
+
+  - slug: ml-data-leakage
+    subcategory: Evaluation
+    difficulty: intermediate
+    roles: [junior_ml, ml_engineer, ai_engineer, applied_scientist]
+    topic: cross-validation
+    question: "What is data leakage? Give three real examples and how to prevent them."
+    answer: |
+      Leakage is when information that would not be available at prediction time influences training or validation, producing optimistic offline scores that collapse in production.
+      Examples:
+      1. **Preprocessing before splitting**: fitting a scaler, imputer, PCA or target encoder on the full dataset. Fix: fit inside a `Pipeline`, per CV fold.
+      2. **Target leakage features**: a feature recorded after the outcome (e.g. "refund_issued" when predicting fraud, or "discharge_date" when predicting readmission).
+      3. **Temporal leakage**: random splits on time-series data, so the model trains on the future. Fix: time-based splits, walk-forward validation.
+      4. **Entity / duplicate leakage**: the same user, patient or near-duplicate image in both train and test. Fix: group k-fold by entity, deduplicate.
+      5. Tuning hyper-parameters on the test set. Fix: keep a separate untouched test set.
+      Red flags: suspiciously high scores, or one feature dominating importance.
+    key_points:
+      - "Definition: information unavailable at prediction time used in training :: not available, prediction time, future information, optimistic"
+      - "Preprocessing fitted on all data before split :: before split, scaler, fit on the full, pipeline"
+      - "Target leakage features (post-outcome) :: target leak, after the outcome, post-, proxy"
+      - "Temporal leakage, use time-based split :: time-based, temporal, future, walk-forward"
+      - "Group / duplicate leakage :: group, duplicate, same user, same patient"
+
+  - slug: ml-cross-validation
+    subcategory: Evaluation
+    difficulty: beginner
+    roles: [fresher, junior_ml]
+    topic: cross-validation
+    question: "What is k-fold cross-validation and when should you not use plain k-fold?"
+    answer: |
+      Split the data into k folds; train on k−1 and validate on the remaining one, rotating k times; report the mean (and std) of the scores. It uses data efficiently and gives a lower-variance estimate than a single split, which helps model selection on small datasets.
+      Don't use plain shuffled k-fold when:
+      - **Classes are imbalanced** → use stratified k-fold.
+      - **Data is temporal** → use TimeSeriesSplit / walk-forward (never train on the future).
+      - **Samples are grouped** (several rows per user or patient) → GroupKFold.
+      - You **tune hyper-parameters** with CV and then report that score → use nested CV or a held-out test set.
+      - Data is huge or training is expensive (deep learning) → a single validation split is usually enough.
+    key_points:
+      - "Train on k−1 folds, validate on the held-out one, rotate and average :: k-1, k−1, rotate, average, each fold"
+      - "Stratified for imbalance :: stratif"
+      - "Time series split for temporal data :: time series, timeseriessplit, temporal, walk-forward"
+      - "Group k-fold for grouped data :: group"
+      - "Nested CV / held-out test when tuning :: nested, held-out, test set"
+
+  - slug: ml-logreg-vs-linear
+    subcategory: Models
+    difficulty: beginner
+    roles: [fresher, junior_ml]
+    topic: logistic-regression
+    question: "Why can't we use linear regression with MSE for binary classification? What does logistic regression do differently?"
+    answer: |
+      Linear regression outputs unbounded values, not probabilities in [0, 1]. Outliers far from the boundary pull the fitted line and shift the threshold, and MSE through a sigmoid gives a non-convex loss with vanishing gradients for confident mistakes.
+      Logistic regression models the **log-odds** as linear: p = σ(wᵀx + b). It is trained with **binary cross-entropy (log loss)**, the negative log-likelihood of a Bernoulli model, which is **convex** in w and strongly penalises confident wrong predictions. The gradient is simply Xᵀ(p − y)/n.
+      The decision boundary wᵀx + b = 0 is still linear. Coefficients are interpretable as log-odds changes per unit of a feature.
+    key_points:
+      - "Linear regression outputs aren't bounded probabilities :: unbounded, not probabilit, outside, [0, 1], 0 and 1"
+      - "Sigmoid of a linear function / log-odds :: sigmoid, log-odds, logit"
+      - "Trained with cross-entropy / log-likelihood, convex :: cross-entropy, log loss, likelihood, convex"
+      - "Linear decision boundary, interpretable coefficients :: linear decision boundary, boundary, interpret, odds"
+
+  - slug: ml-feature-importance
+    subcategory: Interpretability
+    difficulty: advanced
+    roles: [ml_engineer, applied_scientist, ai_engineer]
+    topic: shap
+    question: "How would you explain a gradient-boosted model's predictions to a business stakeholder? Compare impurity importance, permutation importance and SHAP."
+    answer: |
+      - **Impurity (gain) importance**: total split gain per feature, computed during training. Fast, but **biased toward high-cardinality / continuous features**, computed on training data, and only global.
+      - **Permutation importance**: shuffle one feature on validation data and measure the drop in the metric. Model-agnostic and reflects generalisation, but correlated features share or hide importance, and it is more expensive.
+      - **SHAP**: Shapley values from cooperative game theory attribute each prediction to features so that contributions sum to (prediction − baseline). TreeSHAP computes them exactly and fast for trees. It gives **local** explanations ("this loan was declined mainly because debt-to-income is 0.62") and global summaries (mean |SHAP|, beeswarm, dependence plots).
+      For stakeholders: show global drivers, a few local explanations of real cases, and partial-dependence-style plots. Stress that these are **associations learned by the model, not causal effects**, and check the explanations with domain experts.
+    key_points:
+      - "Impurity importance is biased toward high-cardinality features, training-only :: high-cardinality, cardinality, biased, gain, impurity"
+      - "Permutation importance: shuffle a feature and measure the metric drop :: shuffl, permut, drop in"
+      - "Correlated features distort importance :: correlat"
+      - "SHAP: Shapley values, additive local explanations :: shap, shapley, local, additive, sum to"
+      - "Not causal :: causal, causation"

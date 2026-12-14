@@ -1,0 +1,95 @@
+category: mlops
+questions:
+  - slug: mlops-drift
+    subcategory: Monitoring
+    difficulty: intermediate
+    roles: [ml_engineer, ai_engineer, junior_ml]
+    topic: model-drift
+    question: "What is the difference between data drift and concept drift, and how do you detect and respond to each?"
+    answer: |
+      - **Data (covariate) drift**: the input distribution P(X) changes — new user demographics, a sensor recalibration, a new product category.
+      - **Concept drift**: the relationship P(Y|X) changes — fraudsters adapt, customer preferences shift after a pandemic. The same inputs now map to different labels.
+      - **Label/prior drift**: P(Y) changes, e.g. the fraud rate doubles.
+      **Detection**: compare production feature distributions to a training reference with PSI, KL/JS divergence, the KS test (numeric) or chi-square (categorical); track embedding-distance drift for text and images; monitor prediction-distribution shifts. Concept drift needs **labels** — track live accuracy and calibration once ground truth arrives, or use proxy metrics (click-through, complaint rate) when labels are delayed.
+      **Response**: alert with thresholds; investigate whether it is a data pipeline bug or a real change; retrain on recent data (scheduled or triggered), with time-weighted training or online learning for fast concept drift; keep a fallback model and shadow-test new versions before promotion.
+    key_points:
+      - "Data drift: P(X) changes :: p(x), input distribution, covariate"
+      - "Concept drift: P(Y|X) changes :: p(y|x), relationship, concept"
+      - "Statistical tests like PSI/KS/KL to detect data drift :: psi, ks, kolmogorov, kl, chi-square, population stability, js"
+      - "Concept drift needs labels / performance monitoring :: label, ground truth, performance, accuracy"
+      - "Response: retraining, triggers, rollbacks, pipeline bug checks :: retrain, trigger, rollback, pipeline bug, shadow"
+
+  - slug: mlops-deploy-strategies
+    subcategory: Deployment
+    difficulty: intermediate
+    roles: [ml_engineer, ai_engineer]
+    question: "How would you safely roll out a new version of a production model?"
+    answer: |
+      1. **Offline gate**: the new model must beat the current one on a frozen evaluation set and on key slices (fairness, important segments), plus latency and size checks, all in CI.
+      2. **Shadow deployment**: run it on live traffic in parallel without serving its predictions; compare outputs, latency and errors.
+      3. **Canary release**: route a small share of traffic (1–5%), monitor technical metrics (errors, p99 latency) and business metrics, then ramp gradually.
+      4. **A/B test** for a statistically sound impact measurement, when the change matters.
+      5. **Blue/green** environments for instant switch-over and **automated rollback** on alert thresholds.
+      Supporting pieces: a model registry with versioned artefacts and lineage (data, code, hyper-parameters), immutable container images, feature parity between training and serving (a feature store), and feature flags.
+    key_points:
+      - "Offline evaluation gate before deployment :: offline, evaluation, gate, ci, benchmark"
+      - "Shadow deployment :: shadow"
+      - "Canary / gradual traffic ramp :: canary, gradual, percentage, ramp"
+      - "A/B testing for impact :: a/b, ab test, experiment"
+      - "Rollback, model registry, versioning :: rollback, roll back, registry, version, blue/green, blue-green"
+
+  - slug: mlops-training-serving-skew
+    subcategory: Data
+    difficulty: intermediate
+    roles: [ml_engineer, ai_engineer, junior_ml]
+    question: "What is training–serving skew and how do you prevent it?"
+    answer: |
+      Training–serving skew means the model sees features at inference that differ from what it saw during training, so production performance is worse than offline. Causes:
+      - **Different code paths**: feature logic implemented separately in a Python training notebook and a Java service.
+      - **Time-travel**: training features computed with data that wouldn't have existed at prediction time (wrong point-in-time joins).
+      - **Different preprocessing versions** or vocabularies, defaults for missing values, units or timezones.
+      - Data available in batch but stale online.
+      Prevention: one shared feature transformation library or a **feature store** with the same definitions for offline and online; **point-in-time-correct joins**; bundling preprocessing with the model artefact (sklearn Pipeline, TF Transform, ONNX); logging served features and comparing their distributions with training; and contract or schema tests (Great Expectations, pandera).
+    key_points:
+      - "Definition: features differ between training and serving :: differ, mismatch, inconsistent, training and serving"
+      - "Separate code paths for feature logic :: code path, reimplement, two implementations, different code"
+      - "Point-in-time correctness / time travel :: point-in-time, time travel, future data"
+      - "Feature store or shared transformations bundled with the model :: feature store, shared, pipeline, same code"
+      - "Log served features and validate schemas :: log, schema, validat, great expectations, monitor"
+
+  - slug: mlops-docker-model
+    subcategory: Deployment
+    difficulty: beginner
+    roles: [fresher, junior_ml, ml_engineer]
+    topic: docker
+    question: "Why do we containerise ML models with Docker, and what makes a good model-serving image?"
+    answer: |
+      Docker packages the code, runtime, system libraries and dependencies into an immutable image, so the model behaves identically on a laptop, in CI and in production ("works on my machine" goes away). It enables orchestration with Kubernetes, autoscaling, and rollback by image tag.
+      A good serving image:
+      - Uses a **slim base** (python:3.12-slim, or a CUDA runtime base for GPU) and a **multi-stage build** to keep build tools out.
+      - **Pins dependencies** in a lockfile, and orders layers for caching (copy requirements first, then code).
+      - Loads model artefacts from a registry or bucket at start-up, or bakes them in with a version tag.
+      - Runs as a **non-root user**, exposes a health/readiness endpoint, and logs to stdout.
+      - Serves with a production server (uvicorn/gunicorn workers, Triton, TorchServe, vLLM), configured by environment variables, with no secrets baked in.
+      - Is scanned for vulnerabilities.
+    key_points:
+      - "Reproducible environment: same behaviour everywhere :: reproducib, same environment, works on my machine, consistent"
+      - "Slim base / multi-stage build :: slim, multi-stage, small image"
+      - "Pinned dependencies and layer caching :: pin, lock, cache, layer"
+      - "Non-root, health checks, no secrets in the image :: non-root, health, secret, environment variable"
+      - "Orchestration/scaling via Kubernetes :: kubernetes, k8s, orchestrat, scal"
+
+  - slug: mlops-experiment-tracking
+    subcategory: Lifecycle
+    difficulty: beginner
+    roles: [junior_ml, ml_engineer]
+    question: "What should an ML experiment tracker record, and why?"
+    answer: |
+      For every run: the **code version** (git commit), **data version/snapshot** (DVC hash, table snapshot), **configuration and hyper-parameters**, the **environment** (package versions, hardware), random seeds, **metrics** (per-epoch curves and final validation/test metrics on defined slices), **artefacts** (model weights, plots, confusion matrices) and metadata (who, when, purpose).
+      Why: **reproducibility** (re-create any model), **comparison** across runs, **lineage and auditability** (which data trained the production model — required in regulated domains), and the link to a **model registry** where runs are promoted to staging and production. Tools: MLflow, Weights & Biases, Neptune; DVC for data.
+    key_points:
+      - "Code version, data version, config/hyper-parameters :: git, commit, data version, hyperparameter, hyper-parameter, config"
+      - "Metrics and artefacts :: metric, artifact, artefact, model weights"
+      - "Environment and seeds :: environment, seed, package"
+      - "Reproducibility and comparison :: reproducib, compar"
+      - "Lineage/registry/tools like MLflow :: lineage, registry, mlflow, weights & biases, wandb, dvc"

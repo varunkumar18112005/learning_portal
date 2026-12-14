@@ -1,0 +1,194 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+/* Design tokens. Light is the default; `.dark` on <html> switches. */
+:root {
+  --bg: #f7f8fa;
+  --bg-elev: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f2f4f7;
+  --border: #e4e7ec;
+  --border-strong: #d0d5dd;
+  --fg: #101828;
+  --fg-muted: #475467;
+  --fg-subtle: #8a94a6;
+  --primary: #2f6fed;
+  --primary-fg: #ffffff;
+  --primary-soft: rgba(47, 111, 237, 0.09);
+  --accent: #6d4ae0;
+  --accent-soft: rgba(109, 74, 224, 0.08);
+  --success: #12875d;
+  --success-soft: rgba(18, 135, 93, 0.1);
+  --warning: #b25e09;
+  --warning-soft: rgba(178, 94, 9, 0.1);
+  --danger: #d92d20;
+  --danger-soft: rgba(217, 45, 32, 0.08);
+  --chart-1: #2f6fed;
+  --chart-2: #6d4ae0;
+  --chart-3: #12875d;
+  --chart-4: #d97706;
+  --chart-5: #db2777;
+  --chart-6: #0891b2;
+  --code-bg: #111827;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0d1117;
+  --bg-elev: #11161d;
+  --surface: #151b23;
+  --surface-2: #1c232d;
+  --border: #262e3a;
+  --border-strong: #36404e;
+  --fg: #e6e9ef;
+  --fg-muted: #a3acb9;
+  --fg-subtle: #6f7a8a;
+  --primary: #6b9bff;
+  --primary-fg: #0d1117;
+  --primary-soft: rgba(107, 155, 255, 0.13);
+  --accent: #a78bfa;
+  --accent-soft: rgba(167, 139, 250, 0.13);
+  --success: #3ecf8e;
+  --success-soft: rgba(62, 207, 142, 0.13);
+  --warning: #f5b544;
+  --warning-soft: rgba(245, 181, 68, 0.13);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.13);
+  --chart-1: #6b9bff;
+  --chart-2: #a78bfa;
+  --chart-3: #3ecf8e;
+  --chart-4: #f5b544;
+  --chart-5: #f472b6;
+  --chart-6: #22d3ee;
+  --code-bg: #0a0e14;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elev: var(--bg-elev);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--fg-muted);
+  --color-subtle: var(--fg-subtle);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-code: var(--code-bg);
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+html, body, #root { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+
+* { border-color: var(--border); }
+::selection { background: var(--primary-soft); }
+
+/* Scrollbars */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+
+/* Lesson prose: comfortable long-form reading */
+.prose-lesson { line-height: 1.8; font-size: 1.02rem; color: var(--fg); }
+.prose-lesson > * + * { margin-top: 1em; }
+.prose-lesson h3 { font-size: 1.15rem; font-weight: 600; margin-top: 1.8em; letter-spacing: -0.01em; }
+.prose-lesson h4 { font-weight: 600; margin-top: 1.4em; }
+.prose-lesson p { color: var(--fg); }
+.prose-lesson strong { font-weight: 600; color: var(--fg); }
+.prose-lesson a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.prose-lesson ul { list-style: disc; padding-left: 1.4em; }
+.prose-lesson ol { list-style: decimal; padding-left: 1.4em; }
+.prose-lesson li + li { margin-top: 0.35em; }
+.prose-lesson li::marker { color: var(--fg-subtle); }
+.prose-lesson blockquote { border-left: 3px solid var(--primary); padding: 0.6em 1.1em; background: var(--primary-soft); border-radius: 0 10px 10px 0; color: var(--fg); }
+.prose-lesson :not(pre) > code { font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2); border: 1px solid var(--border); padding: 0.1em 0.35em; border-radius: 5px; }
+.prose-lesson table { width: 100%; border-collapse: collapse; font-size: 0.93rem; display: block; overflow-x: auto; }
+.prose-lesson th, .prose-lesson td { border: 1px solid var(--border); padding: 0.5em 0.8em; text-align: left; }
+.prose-lesson th { background: var(--surface-2); font-weight: 600; }
+.prose-lesson .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.6em 0; }
+.prose-lesson .katex { font-size: 1.06em; }
+
+/* CodeMirror */
+.cm-editor { font-size: 13px; }
+.cm-editor.cm-focused { outline: none !important; }
+
+
+/* ───────────── Motion ───────────── */
+/* Buttons: lift on hover, press on click, ripple, and a light sweep across primary buttons. */
+.btn-anim {
+  transition: transform 160ms cubic-bezier(.2,.8,.2,1), box-shadow 200ms ease, background-color 200ms ease,
+              border-color 200ms ease, color 200ms ease, opacity 200ms ease;
+  will-change: transform;
+}
+.btn-anim:hover:not(:disabled) { transform: translateY(-1px); }
+.btn-anim:active:not(:disabled) { transform: translateY(0) scale(0.96); transition-duration: 80ms; }
+.btn-anim > svg { transition: transform 200ms cubic-bezier(.2,.8,.2,1); }
+.btn-anim:hover:not(:disabled) > svg:last-child:not(:first-child) { transform: translateX(3px); }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 70%, var(--accent)));
+  background-size: 160% 160%;
+  background-position: 0% 50%;
+  transition: background-position 400ms ease, transform 160ms cubic-bezier(.2,.8,.2,1), box-shadow 200ms ease;
+}
+.btn-primary:hover:not(:disabled) {
+  background-position: 100% 50%;
+  box-shadow: 0 6px 20px -6px color-mix(in srgb, var(--primary) 70%, transparent);
+}
+.btn-primary::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+.btn-primary:hover:not(:disabled)::after { transform: translateX(120%); transition: transform 700ms ease; }
+
+.btn-ripple {
+  position: absolute; border-radius: 9999px; pointer-events: none; z-index: 0;
+  background: currentColor; opacity: .22; transform: scale(0);
+  animation: btn-ripple 550ms ease-out forwards;
+}
+@keyframes btn-ripple { to { transform: scale(1); opacity: 0; } }
+
+/* Plain <button>s and link-cards elsewhere get a gentle press. */
+button:not(.btn-anim):not(:disabled) { transition: transform 120ms ease, background-color 160ms ease, color 160ms ease; }
+button:not(.btn-anim):not(:disabled):active { transform: scale(0.97); }
+
+/* Cards that are links lift on hover. */
+a > .card-anim, a.card-anim, .card-anim.interactive { transition: transform 200ms cubic-bezier(.2,.8,.2,1), box-shadow 200ms ease, border-color 200ms ease; }
+a:hover > .card-anim, a.card-anim:hover, .card-anim.interactive:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--primary) 45%, transparent);
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+}
+
+/* Page content fades up on route change. */
+.page-enter { animation: page-enter 380ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Staggered entrance for grids of cards. */
+.stagger > * { animation: page-enter 420ms cubic-bezier(.2,.8,.2,1) both; }
+.stagger > *:nth-child(2) { animation-delay: 40ms; } .stagger > *:nth-child(3) { animation-delay: 80ms; }
+.stagger > *:nth-child(4) { animation-delay: 120ms; } .stagger > *:nth-child(5) { animation-delay: 160ms; }
+.stagger > *:nth-child(6) { animation-delay: 200ms; } .stagger > *:nth-child(n+7) { animation-delay: 240ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  .btn-anim:hover, .btn-anim:active, a:hover > .card-anim { transform: none !important; }
+}

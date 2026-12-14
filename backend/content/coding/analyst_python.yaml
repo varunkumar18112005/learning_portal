@@ -1,0 +1,224 @@
+# Data Analyst track Python challenges (pandas and statistics). Run in Pyodide in the browser.
+
+- slug: pandas-da-pivot-report
+  title: Region × month revenue report
+  category: pandas
+  difficulty: easy
+  language: python
+  tags: [pandas, pivot_table, reporting]
+  topic: pandas-merge-reshape
+  tracks: [data-analyst]
+  description: |
+    `sales` has columns `date` (string `YYYY-MM-DD`), `region` and `revenue`. Write `report(sales)` returning a DataFrame with one row per **region** (sorted A→Z, as the index) and one column per month (`"2024-01"`, `"2024-02"`, … in order) holding total revenue, with **0** where a region had no sales that month.
+  examples:
+    - input: "date=[2024-01-03, 2024-02-01], region=[N, S], revenue=[10, 5]"
+      output: "index N,S; columns 2024-01, 2024-02; [[10, 0], [0, 5]]"
+  constraints: ["Do not modify the input DataFrame"]
+  hints:
+    - "Create a month column: pd.to_datetime(df['date']).dt.strftime('%Y-%m')."
+    - "pd.pivot_table(df, index='region', columns='month', values='revenue', aggfunc='sum', fill_value=0)"
+  starter: |
+    import pandas as pd
+
+    def report(sales):
+        pass
+  setup: |
+    import pandas as pd
+    SALES = pd.DataFrame({
+        "date": ["2024-01-03", "2024-01-15", "2024-02-01", "2024-02-20", "2024-03-05", "2024-03-07", "2024-01-30"],
+        "region": ["North", "South", "North", "West", "South", "North", "West"],
+        "revenue": [100, 80, 60, 150, 90, 40, 20],
+    })
+  tests:
+    - {name: "regions as index", call: "report(SALES).index.tolist()", expected: ["North", "South", "West"]}
+    - {name: "month columns", call: "[str(c) for c in report(SALES).columns]", expected: ["2024-01", "2024-02", "2024-03"]}
+    - {name: "values with zero fill", call: "report(SALES).values.tolist()", expected: [[100, 60, 40], [80, 0, 90], [20, 150, 0]]}
+    - {name: "input unchanged", code: "before = SALES.copy(); report(SALES); assert SALES.equals(before)"}
+  solution: |
+    import pandas as pd
+
+    def report(sales):
+        df = sales.assign(month=pd.to_datetime(sales["date"]).dt.strftime("%Y-%m"))
+        out = pd.pivot_table(df, index="region", columns="month", values="revenue", aggfunc="sum", fill_value=0)
+        out.columns.name = None
+        return out.sort_index()
+  explanation: |
+    A pivot table is `GROUP BY region, month` followed by spreading months into columns. `fill_value=0` turns missing combinations into explicit zeros, which matters for totals and charts. `assign` adds the month column to a copy, leaving the caller's DataFrame untouched.
+
+- slug: pandas-da-merge-audit
+  title: Join orders to customers and audit the join
+  category: pandas
+  difficulty: medium
+  language: python
+  tags: [pandas, merge, data quality]
+  topic: pandas-merge-reshape
+  tracks: [data-analyst]
+  description: |
+    Write `audit_join(orders, customers)` returning a dict:
+    - `"matched"`: number of orders whose `customer_id` exists in `customers.id`,
+    - `"orphans"`: sorted list of order `id`s with no matching customer,
+    - `"duplicate_customer_ids"`: sorted list of customer ids that appear more than once in `customers` (these would duplicate orders in a join).
+  examples:
+    - input: "orders ids 1..4 with customer_id [10, 11, 99, 10]; customers id [10, 11, 11]"
+      output: "{'matched': 3, 'orphans': [3], 'duplicate_customer_ids': [11]}"
+  constraints: ["Return plain Python ints in the lists"]
+  hints:
+    - "orders.merge(customers.drop_duplicates('id'), left_on='customer_id', right_on='id', how='left', indicator=True)"
+    - "customers['id'].value_counts() finds duplicates."
+  starter: |
+    import pandas as pd
+
+    def audit_join(orders, customers):
+        pass
+  setup: |
+    import pandas as pd
+    ORDERS = pd.DataFrame({"id": [1, 2, 3, 4, 5, 6], "customer_id": [10, 11, 99, 10, 12, 98], "amount": [5, 6, 7, 8, 9, 10]})
+    CUSTOMERS = pd.DataFrame({"id": [10, 11, 11, 12], "name": ["a", "b", "b2", "c"]})
+  tests:
+    - {name: "matched", call: "audit_join(ORDERS, CUSTOMERS)['matched']", expected: 4}
+    - {name: "orphans", call: "audit_join(ORDERS, CUSTOMERS)['orphans']", expected: [3, 6]}
+    - {name: "duplicates", call: "audit_join(ORDERS, CUSTOMERS)['duplicate_customer_ids']", expected: [11]}
+  solution: |
+    import pandas as pd
+
+    def audit_join(orders, customers):
+        dup = customers["id"].value_counts()
+        dup_ids = sorted(int(i) for i in dup[dup > 1].index)
+        m = orders.merge(customers[["id"]].drop_duplicates(), left_on="customer_id", right_on="id",
+                         how="left", indicator=True, suffixes=("", "_cust"))
+        orphans = sorted(int(i) for i in m.loc[m["_merge"] == "left_only", "id"])
+        return {"matched": int((m["_merge"] == "both").sum()), "orphans": orphans, "duplicate_customer_ids": dup_ids}
+  explanation: |
+    Before trusting a join, check both failure modes: **orphans** (keys with no match, silently dropped by an inner join) and **duplicate keys** on the "one" side (which multiply rows and inflate sums). `indicator=True` labels every row as `both`, `left_only` or `right_only`; `validate="many_to_one"` in `merge` would raise on the duplicates.
+
+- slug: pandas-da-rfm
+  title: RFM scores for customers
+  category: pandas
+  difficulty: hard
+  language: python
+  tags: [pandas, segmentation, RFM, groupby]
+  topic: rfm-segmentation
+  tracks: [data-analyst]
+  description: |
+    `orders` has `customer`, `date` (string `YYYY-MM-DD`) and `amount`. Given an analysis date `as_of` (string), write `rfm(orders, as_of)` returning a DataFrame indexed by customer (sorted) with integer columns:
+    - `recency`: days from the customer's last order to `as_of`,
+    - `frequency`: number of orders,
+    - `monetary`: total amount.
+  examples:
+    - input: "a ordered 2024-03-01 (10) and 2024-03-20 (5); as_of 2024-03-31"
+      output: "a: recency 11, frequency 2, monetary 15"
+  constraints: ["Columns must be in the order recency, frequency, monetary"]
+  hints:
+    - "Convert dates with pd.to_datetime first."
+    - "groupby('customer').agg(last=('date','max'), frequency=('amount','size'), monetary=('amount','sum'))"
+    - "(as_of - last).dt.days gives recency."
+  starter: |
+    import pandas as pd
+
+    def rfm(orders, as_of):
+        pass
+  setup: |
+    import pandas as pd
+    ORD = pd.DataFrame({
+        "customer": ["a", "a", "b", "c", "c", "c", "b"],
+        "date": ["2024-03-01", "2024-03-20", "2024-01-15", "2024-03-25", "2024-02-10", "2024-03-30", "2024-02-01"],
+        "amount": [10, 5, 200, 20, 30, 25, 50],
+    })
+  tests:
+    - {name: "index", call: "rfm(ORD, '2024-03-31').index.tolist()", expected: ["a", "b", "c"]}
+    - {name: "columns", call: "rfm(ORD, '2024-03-31').columns.tolist()", expected: ["recency", "frequency", "monetary"]}
+    - {name: "values", call: "rfm(ORD, '2024-03-31').values.tolist()", expected: [[11, 2, 15], [59, 2, 250], [1, 3, 75]]}
+  solution: |
+    import pandas as pd
+
+    def rfm(orders, as_of):
+        df = orders.assign(date=pd.to_datetime(orders["date"]))
+        g = df.groupby("customer").agg(last=("date", "max"), frequency=("amount", "size"), monetary=("amount", "sum"))
+        g["recency"] = (pd.Timestamp(as_of) - g["last"]).dt.days
+        return g[["recency", "frequency", "monetary"]].astype(int).sort_index()
+  explanation: |
+    RFM summarises each customer by how recently, how often and how much they bought. Recency is measured from a fixed analysis date (not "today") so results are reproducible. Scores (1–5 quintiles per dimension) are usually built on top of these raw values — see the Customer segmentation lesson.
+
+- slug: pandas-da-yoy-growth
+  title: Year-over-year growth by month
+  category: pandas
+  difficulty: medium
+  language: python
+  tags: [pandas, time series, growth, shift]
+  topic: time-series-analysis
+  tracks: [data-analyst]
+  description: |
+    `monthly` is a DataFrame with columns `month` (string `YYYY-MM`, consecutive months, sorted) and `revenue`. Write `yoy(monthly)` that returns a list of `(month, growth_pct)` tuples for months that have a value 12 months earlier, where `growth_pct = round(100 * (revenue / revenue_12_months_ago - 1), 1)`.
+  examples:
+    - input: "24 consecutive months starting 2023-01"
+      output: "12 tuples, the first for 2024-01"
+  constraints: ["Return Python floats"]
+  hints:
+    - "monthly['revenue'].shift(12) aligns each month with the same month last year."
+    - "Drop rows where the shifted value is missing."
+  starter: |
+    import pandas as pd
+
+    def yoy(monthly):
+        pass
+  setup: |
+    import pandas as pd
+    months = pd.period_range("2023-01", periods=15, freq="M").astype(str).tolist()
+    REV = [100, 90, 110, 120, 130, 125, 140, 150, 135, 160, 170, 200, 120, 99, 132]
+    MONTHLY = pd.DataFrame({"month": months, "revenue": REV})
+  tests:
+    - {name: "three comparable months", call: "[m for m, _ in yoy(MONTHLY)]", expected: ["2024-01", "2024-02", "2024-03"]}
+    - {name: "growth values", call: "[g for _, g in yoy(MONTHLY)]", expected: [20.0, 10.0, 20.0]}
+  solution: |
+    import pandas as pd
+
+    def yoy(monthly):
+        prev = monthly["revenue"].shift(12)
+        g = (100 * (monthly["revenue"] / prev - 1)).round(1)
+        ok = prev.notna()
+        return [(m, float(v)) for m, v in zip(monthly.loc[ok, "month"], g[ok])]
+  explanation: |
+    Comparing each month with the same month a year earlier removes seasonality that month-over-month comparisons suffer from (December is always big). `shift(12)` works only when months are consecutive with no gaps — reindex to a full monthly range first in real data.
+
+- slug: stats-da-ab-test
+  title: Two-proportion z-test for an A/B test
+  category: Statistics
+  difficulty: medium
+  language: python
+  tags: [A/B testing, hypothesis testing, statistics]
+  topic: ab-testing
+  tracks: [data-analyst]
+  description: |
+    Write `ab_test(conv_a, n_a, conv_b, n_b)` returning `(lift_pct, z, p_value)` for a two-sided two-proportion z-test using the pooled proportion:
+    - `lift_pct = 100 * (p_b - p_a) / p_a`
+    - `z = (p_b - p_a) / sqrt(p_pool * (1 - p_pool) * (1/n_a + 1/n_b))`
+    - `p_value = 2 * (1 - Φ(|z|))` where Φ is the standard normal CDF (`0.5 * (1 + erf(x / sqrt(2)))`).
+    Round all three to 4 decimals.
+  examples:
+    - input: "ab_test(200, 4000, 250, 4000)"
+      output: "(25.0, 2.4262, 0.0153)"
+  constraints: ["Use only the standard library (math)"]
+  hints:
+    - "p_pool = (conv_a + conv_b) / (n_a + n_b)"
+    - "math.erf gives the error function."
+  starter: |
+    import math
+
+    def ab_test(conv_a, n_a, conv_b, n_b):
+        pass
+  tests:
+    - {name: "example", call: "ab_test(200, 4000, 250, 4000)", expected: [25.0, 2.4262, 0.0153], tol: 0.0001}
+    - {name: "no difference", call: "ab_test(100, 1000, 100, 1000)", expected: [0.0, 0.0, 1.0], tol: 0.0001}
+    - {name: "worse variant", call: "ab_test(300, 5000, 240, 5000)[1] < 0", expected: true}
+  solution: |
+    import math
+
+    def ab_test(conv_a, n_a, conv_b, n_b):
+        p_a, p_b = conv_a / n_a, conv_b / n_b
+        pool = (conv_a + conv_b) / (n_a + n_b)
+        se = math.sqrt(pool * (1 - pool) * (1 / n_a + 1 / n_b))
+        z = (p_b - p_a) / se
+        phi = 0.5 * (1 + math.erf(abs(z) / math.sqrt(2)))
+        return (round(100 * (p_b - p_a) / p_a, 4), round(z, 4), round(2 * (1 - phi), 4))
+  explanation: |
+    Under the null hypothesis both variants share one conversion rate, so the standard error uses the pooled proportion. A 25% relative lift (5.0% → 6.25%) on 4,000 users per arm gives z ≈ 2.43 and p ≈ 0.015 — significant at 5%. Always decide the sample size and significance level **before** the test and don't stop early when p dips below 0.05.

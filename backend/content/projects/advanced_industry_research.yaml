@@ -1,0 +1,369 @@
+- slug: rag-document-assistant
+  title: Production RAG assistant with evaluation
+  tier: advanced
+  duration: "3–4 weeks"
+  summary: "Build a document Q&A assistant with hybrid retrieval, re-ranking, cited answers and streaming, and — crucially — an evaluation harness that measures retrieval recall and answer faithfulness for every change."
+  problem: "Teams waste hours searching documentation. Build an assistant that answers questions from a document collection, cites its sources, says 'I don't know' when the answer isn't there, and can be measured objectively."
+  use_case: "Internal knowledge bases, customer-support deflection, legal/policy Q&A, developer documentation assistants."
+  skills: ["Document parsing & chunking", "Embeddings", "Vector search (pgvector/FAISS)", "BM25 + hybrid fusion", "Cross-encoder re-ranking", "Prompt design", "LLM APIs & streaming", "RAG evaluation", "FastAPI"]
+  stack: [Python, FastAPI, PostgreSQL + pgvector, sentence-transformers, rank-bm25, Claude API, React or Streamlit, pytest]
+  dataset: "Any document collection you can share: e.g. the FastAPI or Kubernetes documentation (Markdown in their GitHub repos), or public company 10-K filings. Create **50–100 evaluation questions** with reference answers and the source passage for each."
+  architecture: |
+    ```
+    ingest:  docs → parse (Markdown/PDF) → heading-aware chunks (~400 tokens, 15% overlap)
+             → embed (bge/e5) → Postgres: chunks(text, embedding vector, doc, heading, url)
+    query:   question → [BM25 top-30] + [vector top-30] → reciprocal rank fusion
+             → cross-encoder re-rank → top-6 → prompt (rules + numbered sources)
+             → LLM (streaming) → answer with [n] citations → verify citations → UI
+    eval:    golden set → recall@k, MRR (retrieval) + faithfulness/correctness (LLM judge) → report.md
+    ```
+  folder_structure: |
+    rag-assistant/
+    ├── ingest/{parse.py, chunk.py, embed.py, load.py}
+    ├── app/{main.py, retrieve.py, rerank.py, prompt.py, llm.py}
+    ├── eval/{golden.jsonl, run_eval.py, judge.py}
+    ├── ui/                    # React or Streamlit
+    ├── docker-compose.yml     # postgres+pgvector, api
+    ├── tests/
+    └── README.md
+  roadmap: ["Week 1: ingestion + vector search baseline + golden set", "Week 2: hybrid retrieval, re-ranking, measured improvements", "Week 3: generation with citations, abstention, streaming API & UI", "Week 4: LLM-judge evaluation, caching, cost/latency report, deploy"]
+  steps:
+    - {title: "Build the golden set first", body: "Write 50+ questions covering easy lookups, multi-hop questions, and unanswerable questions. Record the source chunk ids. Without this you cannot tell whether any change helps."}
+    - {title: "Chunking", body: "Split on headings, then pack paragraphs up to ~400 tokens with overlap. Prepend the heading path ('Deployment > Docker > Multi-stage') to each chunk — it greatly improves retrieval."}
+    - {title: "Dense baseline", body: "Embed chunks with a sentence-transformer and store them in pgvector with an HNSW index. Measure recall@5 and MRR on the golden set."}
+    - {title: "Hybrid + re-rank", body: "Add BM25; fuse with reciprocal rank fusion (score = Σ 1/(60 + rank)). Re-rank the top 30 with a cross-encoder (e.g. `ms-marco-MiniLM-L-6-v2`). Record the recall@5 improvement at each step in a table."}
+    - {title: "Generation", body: "Prompt: answer only from the numbered sources, cite them as [n], and say you don't know if they don't contain the answer. Stream tokens to the client. Post-check that every [n] refers to a provided source."}
+    - {title: "Evaluate answers", body: "LLM-as-judge with a rubric: correctness vs the reference, faithfulness (every claim supported by the cited source), and correct abstention on unanswerable questions. Calibrate the judge by labelling 30 answers yourself and checking agreement."}
+    - {title: "Operate", body: "Log traces (query, retrieved ids, latency per stage, tokens, cost). Add a cache for repeated questions. Report p50/p95 latency and cost per query."}
+  code: |
+    ```python
+    def rrf(rankings: list[list[int]], k: int = 60) -> list[int]:
+        scores: dict[int, float] = {}
+        for ranking in rankings:
+            for rank, doc_id in enumerate(ranking):
+                scores[doc_id] = scores.get(doc_id, 0) + 1 / (k + rank + 1)
+        return sorted(scores, key=scores.get, reverse=True)
+
+    SYSTEM = """Answer the question using ONLY the numbered sources.
+    Cite sources inline like [2]. If the sources do not contain the answer,
+    say "I couldn't find this in the documentation." Do not use outside knowledge."""
+
+    def build_prompt(question, chunks):
+        sources = "\n\n".join(f"[{i+1}] ({c.url})\n{c.text}" for i, c in enumerate(chunks))
+        return f"<sources>\n{sources}\n</sources>\n\nQuestion: {question}"
+    ```
+  testing: ["Unit tests for the chunker (no chunk exceeds the token limit, overlap correct)", "RRF unit test with hand-made rankings", "Retrieval regression test: recall@5 on the golden set must not drop below the last release", "Citation validator test (answers citing non-existent sources are flagged)"]
+  metrics: ["Retrieval: recall@k, MRR, nDCG", "Generation: correctness, faithfulness/groundedness, abstention accuracy on unanswerable questions", "Ops: p95 latency, time to first token, cost per query"]
+  deployment: "docker-compose for Postgres + API locally; deploy the API to a container platform with a managed Postgres that has pgvector. Keep the API key server-side in an environment variable; rate-limit per user."
+  improvements: ["Query rewriting for multi-turn conversations", "Metadata filters (version, product)", "Contextual chunk headers generated by an LLM", "Fine-tuned embeddings on your query logs", "Permission-aware retrieval"]
+  readme: |
+    # Docs RAG Assistant
+    Hybrid retrieval + re-ranking + cited answers, with an evaluation harness.
+    ## Results on 80-question golden set
+    | Variant | Recall@5 | MRR | Faithfulness | Correct |
+    |---|---|---|---|---|
+    | Dense only | … | … | … | … |
+    | + BM25 (RRF) | … | … | … | … |
+    | + Re-ranker | … | … | … | … |
+    ## Architecture
+    (diagram)
+    ## Cost & latency
+    p95 … ms, $… per query
+  resume:
+    - "Built a RAG assistant over 1,200 documentation pages with hybrid retrieval and cross-encoder re-ranking, raising recall@5 from 0.71 to 0.89 on an 80-question golden set"
+    - "Designed an LLM-as-judge evaluation (87% agreement with human labels) that gated every prompt and retrieval change in CI"
+  interview:
+    - {q: "Why hybrid retrieval?", a: "Dense embeddings capture paraphrases but miss exact tokens such as error codes, API names and version numbers; BM25 catches those. RRF fuses the two without needing calibrated scores."}
+    - {q: "How do you know the LLM judge is reliable?", a: "I hand-labelled a sample and measured agreement, used a rubric with explicit criteria, and checked for position/verbosity bias with swapped orders. The judge is a tool to scale review, not ground truth."}
+    - {q: "What are the main sources of wrong answers?", a: "Retrieval misses (the answer was in no retrieved chunk), chunking that splits the answer, and generation errors (unsupported claims). The eval breaks failures down by stage so I fix the right component."}
+  showcase: ["Lead the README with the ablation table", "Record a 60-second demo GIF showing citations", "Publish the golden set format so others can reproduce"]
+  milestones:
+    - {key: golden, title: "Golden set and ingestion", description: "Evaluation questions and indexed chunks.", checkpoints: ["50+ questions with source ids", "Chunks + embeddings in pgvector"]}
+    - {key: retrieval, title: "Hybrid retrieval & re-ranking", description: "Measured retrieval improvements.", checkpoints: ["Recall@5/MRR table for each variant", "Re-ranker integrated"]}
+    - {key: generation, title: "Cited generation & API", description: "Streaming answers with citations and abstention.", checkpoints: ["Citation validator", "Unanswerable questions handled", "Streaming endpoint"]}
+    - {key: eval, title: "Answer evaluation", description: "LLM judge calibrated against your labels.", checkpoints: ["Judge agreement measured", "Eval runs from one command"]}
+    - {key: deploy, title: "Deploy and report", description: "Live demo with cost and latency numbers.", checkpoints: ["Deployed with key server-side", "Latency/cost section in README"]}
+
+- slug: lora-finetune-classifier
+  title: LoRA fine-tuning an LLM for structured extraction
+  tier: advanced
+  duration: "3 weeks"
+  summary: "Fine-tune a small open LLM with LoRA/QLoRA to extract structured JSON from support tickets, and compare it against prompting a large model on quality, latency and cost."
+  problem: "Prompting a frontier model for every ticket is accurate but expensive at scale. Can a fine-tuned 1–8B model match its quality on a narrow extraction task at a fraction of the cost?"
+  use_case: "High-volume classification and extraction (tickets, invoices, logs) where cost and latency matter and the task is narrow."
+  skills: ["Dataset construction", "Hugging Face transformers & PEFT", "LoRA/QLoRA", "Chat templates", "Evaluation of structured outputs", "Cost/latency benchmarking"]
+  stack: [Python, PyTorch, transformers, peft, bitsandbytes, datasets, vLLM (optional)]
+  dataset: "Use a public support-ticket or customer-complaint dataset (e.g. the **CFPB consumer complaints** export), and define a JSON schema: product, issue, sentiment, urgency, requested_action. Label 1–3k examples (manually, or with a large LLM followed by human verification of a sample)."
+  architecture: "Ticket text → chat template (system: schema instructions) → base model (e.g. Qwen2.5-1.5B or Llama-3.2-3B in 4-bit) + LoRA adapters on all linear layers (r=16, α=32) → JSON → schema validation."
+  folder_structure: |
+    lora-extraction/
+    ├── data/{train.jsonl, val.jsonl, test.jsonl}
+    ├── src/{build_dataset.py, train_lora.py, infer.py, evaluate.py}
+    ├── configs/lora.yaml
+    └── README.md
+  roadmap: ["Define schema and build/verify dataset", "Zero-shot and few-shot baselines (small and large models)", "QLoRA training with validation loss tracking", "Evaluation: field-level F1, JSON validity, latency & cost", "Merge adapters and serve"]
+  steps:
+    - {title: "Dataset", body: "Format each example as chat messages: system (schema), user (ticket), assistant (gold JSON). Hold out a test set labelled by hand."}
+    - {title: "Baselines", body: "Measure zero-shot and few-shot accuracy of the small base model and of a frontier LLM via API. These numbers define success."}
+    - {title: "QLoRA training", body: "Load the base in 4-bit NF4, apply LoRA (r=16, α=32, dropout 0.05) to q,k,v,o and MLP projections, LR 2e-4 with cosine decay, 2–3 epochs, loss on assistant tokens only."}
+    - {title: "Evaluate", body: "Parse the JSON: report validity rate, exact match and per-field F1. Compare against the baselines on the same test set, with confidence intervals (bootstrap)."}
+    - {title: "Serve", body: "Merge the adapters into the base weights and serve with vLLM or transformers; benchmark tokens/s and cost per 1k tickets vs the API."}
+  code: |
+    ```python
+    from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+    from transformers import AutoModelForCausalLM, BitsAndBytesConfig
+    import torch
+
+    bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+                             bnb_4bit_compute_dtype=torch.bfloat16, bnb_4bit_use_double_quant=True)
+    model = AutoModelForCausalLM.from_pretrained(BASE, quantization_config=bnb, device_map="auto")
+    model = prepare_model_for_kbit_training(model)
+    cfg = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, task_type="CAUSAL_LM",
+                     target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"])
+    model = get_peft_model(model, cfg)
+    model.print_trainable_parameters()   # ~0.5% of parameters
+    ```
+  testing: ["JSON schema validation on every output", "Overfit 20 examples to verify the training setup", "A test set never seen during prompt iteration"]
+  metrics: ["JSON validity rate", "Per-field F1 / exact match", "Latency per ticket and throughput", "Cost per 1,000 tickets"]
+  deployment: "Merged model behind vLLM's OpenAI-compatible server in a GPU container, or a CPU quantised GGUF build for low volume. Keep the large-model API as a fallback for low-confidence cases."
+  improvements: ["Constrained decoding with a JSON grammar", "Distil from the large model's outputs on unlabelled tickets", "DPO on preference pairs for tone fields"]
+  readme: "# LoRA Ticket Extractor\n| Model | JSON valid | Field F1 | ms/ticket | $/1k |\n|---|---|---|---|---|\n| Small base (few-shot) | … | … | … | … |\n| Frontier API | … | … | … | … |\n| Small + QLoRA | … | … | … | … |"
+  resume: ["Fine-tuned a 3B LLM with QLoRA for ticket extraction, matching a frontier API's field F1 (0.91 vs 0.92) at 1/20th of the cost per 1,000 tickets"]
+  interview:
+    - {q: "Why compute the loss only on assistant tokens?", a: "We want to learn to produce the output, not to model the prompt/instructions. Masking prompt tokens focuses the gradient on the target and avoids wasting capacity."}
+    - {q: "How did you choose r and target modules?", a: "Started from common defaults (r=16 on all linear layers), then ran a small sweep (r=8/16/32, attention-only vs all) and picked the best validation F1 per GPU-hour."}
+  showcase: ["Cost/quality comparison table front and centre", "Publish the adapter on the Hugging Face Hub with a model card"]
+  milestones:
+    - {key: data, title: "Dataset and schema", description: "Labelled train/val/test in chat format.", checkpoints: ["Schema documented", "Hand-labelled test set"]}
+    - {key: baselines, title: "Baselines", description: "Zero/few-shot small and large models.", checkpoints: ["Baseline metrics table"]}
+    - {key: train, title: "QLoRA training", description: "Train adapters and track validation loss.", checkpoints: ["Training curves", "Trainable parameter count"]}
+    - {key: eval, title: "Evaluation and serving", description: "Compare quality, latency, cost.", checkpoints: ["Final comparison table", "Merged model served"]}
+
+- slug: realtime-fraud-pipeline
+  title: Real-time fraud scoring pipeline with monitoring
+  tier: industry
+  duration: "4–6 weeks"
+  summary: "An end-to-end, production-style system: streaming feature computation, a low-latency scoring service, a cost-based decision policy, MLflow tracking, drift monitoring and a retraining workflow."
+  problem: "Score card transactions in real time (< 50 ms) using behavioural features (velocity, deviation from the user's norm), decide approve/review/decline by expected cost, and keep the model healthy as fraud patterns change."
+  use_case: "Payments, e-commerce checkout risk, account-takeover detection."
+  skills: ["Streaming features", "Feature store concepts", "Imbalanced learning", "Low-latency serving", "MLflow", "Drift detection", "Docker Compose", "Load testing"]
+  stack: [Python, Redpanda/Kafka, Redis, LightGBM, FastAPI, MLflow, Evidently, Prometheus, Grafana, Docker Compose]
+  dataset: "**IEEE-CIS Fraud Detection** (Kaggle) or the synthetic **PaySim** dataset; replay transactions in time order through Kafka to simulate production traffic."
+  architecture: |
+    ```
+    replayer → Kafka(transactions) → feature worker (windows per card: count_1h, amount_mean_24h, distinct_merchants_24h)
+                                      → Redis (online features)
+    checkout → POST /score → fetch Redis features → LightGBM → policy(cost thresholds) → decision
+                           → Kafka(decisions) → lake (Parquet) → labels join → training (MLflow) → registry
+    Prometheus scrapes /metrics; Evidently drift job daily; Grafana dashboard
+    ```
+  folder_structure: |
+    fraud-platform/
+    ├── replayer/          # streams historical txns in event time
+    ├── features/          # stream worker + feature definitions (shared with training)
+    ├── serving/           # FastAPI scorer + policy
+    ├── training/          # point-in-time dataset builder, train.py, MLflow logging
+    ├── monitoring/        # evidently job, grafana dashboards
+    ├── docker-compose.yml
+    └── README.md
+  roadmap: ["Week 1: offline model with time-based split + feature definitions", "Week 2: streaming features into Redis + parity tests", "Week 3: scoring API, policy, load test", "Week 4: MLflow registry, monitoring, drift alerts", "Week 5–6: retraining workflow, shadow deploy, write-up"]
+  steps:
+    - {title: "Time-based offline model", body: "Split by time (train on months 1–4, validate 5, test 6). Build velocity features with point-in-time correctness (only past transactions). Train LightGBM with scale_pos_weight; record PR-AUC and recall at a 1% review rate."}
+    - {title: "Shared feature definitions", body: "Define each feature once (window, aggregation, key) and generate both the offline (pandas/DuckDB) and online (stream worker) computations from it. A parity test compares them on the same events."}
+    - {title: "Scoring service", body: "FastAPI endpoint that fetches all features in one Redis MGET, scores with the LightGBM booster (or Treelite-compiled), and applies the policy. Target p99 < 50 ms; load test with Locust."}
+    - {title: "Decision policy", body: "Expected cost = P(fraud)·amount·(1 − recovery) vs friction cost of review/decline. Output approve / review / decline and reason codes."}
+    - {title: "Monitoring", body: "Expose Prometheus metrics (latency histogram, decisions by type, score distribution). A daily Evidently job compares feature distributions with the training reference and alerts on PSI > 0.2."}
+    - {title: "Retraining", body: "Labels arrive with delay; a weekly job builds the point-in-time dataset, trains a challenger, logs it to MLflow, compares it to the champion on the latest labelled month, and registers it if better. Shadow-score before promotion."}
+  code: |
+    ```python
+    @app.post("/score")
+    async def score(txn: Transaction):
+        keys = [f"card:{txn.card_id}:{f}" for f in FEATURES]
+        vals = await redis.mget(keys)
+        x = build_vector(txn, vals)            # same code path as training
+        p = float(booster.predict(x[None, :])[0])
+        decision = policy.decide(p, txn.amount)
+        SCORE_HIST.observe(p); DECISIONS.labels(decision.action).inc()
+        await producer.send("decisions", decision.model_dump_json().encode())
+        return decision
+    ```
+  testing: ["Feature parity test (offline vs online on replayed events)", "Point-in-time correctness test (no feature uses a future event)", "Policy unit tests on boundary probabilities", "Load test report (RPS, p50/p99)", "Contract tests for the API"]
+  metrics: ["PR-AUC; recall at a fixed review budget", "Fraud $ caught vs friction cost (net savings)", "p99 latency", "Feature PSI and score drift"]
+  deployment: "Everything runs with `docker compose up`. For the cloud: managed Kafka + Redis, the scorer on Kubernetes with an HPA on CPU/latency, MLflow with an object-store backend."
+  improvements: ["Graph features for fraud rings", "Online learning for rapid adaptation", "Champion/challenger traffic split", "Feature store (Feast) instead of a hand-rolled one"]
+  readme: "# Real-time Fraud Platform\nArchitecture diagram, how to run the full stack with Docker Compose, model results on a time-based test month, latency benchmarks, Grafana screenshots, and design trade-offs."
+  resume:
+    - "Built a real-time fraud scoring platform (Kafka, Redis, LightGBM, FastAPI) with p99 latency of 31 ms at 800 RPS and point-in-time-correct streaming features"
+    - "Implemented MLflow-based champion/challenger retraining and Evidently drift monitoring with alerting"
+  interview:
+    - {q: "How do you guarantee point-in-time correctness?", a: "Training features are computed with windows that end strictly before each transaction's timestamp, using event time; a test asserts that no feature value depends on events after the label time."}
+    - {q: "Why not random train/test splits?", a: "Fraud patterns change over time and features are temporal; random splits leak future behaviour and overstate performance. A time split mimics deployment."}
+    - {q: "What happens if Redis is down?", a: "The scorer falls back to a degraded model that uses only request features plus rules, emits an alert, and the policy becomes more conservative (more reviews) — a documented fail-safe."}
+  showcase: ["Architecture diagram + Grafana screenshot", "A short Loom video replaying traffic and showing live decisions"]
+  milestones:
+    - {key: offline, title: "Offline model", description: "Time-split model with velocity features.", checkpoints: ["Point-in-time dataset builder", "PR-AUC & recall@budget on the test month"]}
+    - {key: streaming, title: "Streaming features", description: "Kafka → worker → Redis with parity.", checkpoints: ["Parity test passing"]}
+    - {key: serving, title: "Scoring API & policy", description: "Low-latency service with decisions.", checkpoints: ["p99 < 50 ms load test", "Reason codes"]}
+    - {key: mlops, title: "Tracking & monitoring", description: "MLflow, Prometheus, Evidently.", checkpoints: ["Runs logged in MLflow", "Dashboard + drift alert"]}
+    - {key: retrain, title: "Retraining workflow", description: "Champion/challenger with shadow scoring.", checkpoints: ["Automated weekly retrain job", "Promotion criteria documented"]}
+
+- slug: recommendation-engine
+  title: Two-stage recommendation engine
+  tier: industry
+  duration: "4 weeks"
+  summary: "Candidate generation with a two-tower model and ANN search, a learning-to-rank re-ranker, and proper offline evaluation (recall@k, NDCG) on a temporal split, served behind an API."
+  problem: "Recommend the next items a user will interact with, from a catalogue too large to score exhaustively, within a 100 ms budget."
+  use_case: "E-commerce 'recommended for you', streaming 'up next', news feeds, job recommendations."
+  skills: ["Implicit-feedback data", "Matrix factorisation / two-tower models", "ANN (FAISS)", "Learning to rank (LambdaMART)", "Ranking metrics", "Cold start"]
+  stack: [Python, PyTorch, FAISS, LightGBM, pandas, FastAPI]
+  dataset: "**MovieLens-25M** (ratings as implicit interactions), **H&M Personalized Fashion Recommendations** (Kaggle), or the **Amazon Reviews** datasets."
+  architecture: "Interactions → temporal split → (1) two-tower retrieval (user history → user embedding; item ID + genres → item embedding; in-batch negatives) → FAISS top-200; plus popularity and co-occurrence candidates → (2) LightGBM LambdaMART re-ranker with user/item/cross features → top-20."
+  folder_structure: |
+    recsys/
+    ├── data/prepare.py          # temporal split, negatives
+    ├── retrieval/{model.py, train.py, index.py}
+    ├── ranking/{features.py, train_ltr.py}
+    ├── eval/metrics.py          # recall@k, NDCG@k, coverage
+    ├── serve/app.py
+    └── README.md
+  roadmap: ["Temporal split and popularity/co-occurrence baselines", "Two-tower retrieval + FAISS, recall@200", "LTR re-ranker, NDCG@20", "Cold start, diversity, serving API"]
+  steps:
+    - {title: "Temporal split", body: "Hold out each user's last interactions after a cutoff date as the test set. Never use random splits for sequential behaviour."}
+    - {title: "Baselines", body: "Most-popular-in-last-7-days and item-to-item co-occurrence. Report recall@20 and NDCG@20 — they are surprisingly strong."}
+    - {title: "Two-tower retrieval", body: "Train with in-batch sampled softmax and a temperature; correct for popularity (logQ correction). Build a FAISS index of item embeddings and measure recall@200 of the candidate set."}
+    - {title: "Re-ranker", body: "For each user, label retrieved candidates (1 if interacted in the test window). Features: retrieval score, item popularity, recency, user–genre affinity, price band match. Train LambdaMART optimising NDCG."}
+    - {title: "Beyond accuracy", body: "Measure catalogue coverage and intra-list diversity; add an MMR re-rank to trade a little NDCG for diversity. Handle new items with content-only embeddings."}
+  code: |
+    ```python
+    class TwoTower(nn.Module):
+        def __init__(self, n_items, dim=64):
+            super().__init__()
+            self.item = nn.Embedding(n_items, dim)
+            self.user_gru = nn.GRU(dim, dim, batch_first=True)
+        def user_vec(self, hist):                    # hist: (B, L) item ids
+            _, h = self.user_gru(self.item(hist))
+            return F.normalize(h[-1], dim=-1)
+        def forward(self, hist, pos):
+            u = self.user_vec(hist); v = F.normalize(self.item(pos), dim=-1)
+            logits = u @ v.T / 0.05                  # in-batch negatives
+            return F.cross_entropy(logits, torch.arange(len(u), device=u.device))
+    ```
+  testing: ["Metric functions tested on hand-computed examples", "No test interactions leak into training (assertion on timestamps)", "Index recall vs brute-force on a sample"]
+  metrics: ["Recall@k of candidates", "NDCG@k / MAP@k of the final list", "Coverage and diversity", "Serving latency"]
+  deployment: "FastAPI loads the user encoder, FAISS index and LightGBM model; precomputes item features; returns top-20 in < 50 ms. Nightly batch rebuild of the index."
+  improvements: ["Sequential transformer (SASRec) retrieval", "Contextual bandits for exploration", "Multi-objective ranking (click + purchase)"]
+  readme: "# Two-Stage Recommender\n| Method | Recall@20 | NDCG@20 | Coverage |\n|---|---|---|---|\n| Popularity | … | … | … |\n| Co-occurrence | … | … | … |\n| Two-tower | … | … | … |\n| Two-tower + LTR | … | … | … |"
+  resume: ["Built a two-stage recommender (two-tower + FAISS retrieval, LambdaMART re-ranking) that improved NDCG@20 by 38% over a popularity baseline on a temporal split of MovieLens-25M"]
+  interview:
+    - {q: "Why two stages?", a: "Scoring millions of items with a rich model per request is too slow. A cheap retrieval stage narrows to hundreds with high recall; an expensive ranker orders them precisely using features that can't be precomputed."}
+    - {q: "What is position bias and how would you handle it?", a: "Items shown higher get more clicks regardless of relevance, so logged clicks are biased labels. Use position as a feature during training and set it to a constant at inference, inverse propensity weighting, or randomised experiments to estimate propensities."}
+  showcase: ["Metric table across stages", "Example recommendations for 3 users with explanations"]
+  milestones:
+    - {key: baselines, title: "Split and baselines", description: "Temporal split, popularity & co-occurrence.", checkpoints: ["Metrics implemented and tested", "Baseline table"]}
+    - {key: retrieval, title: "Two-tower retrieval", description: "Embeddings + FAISS.", checkpoints: ["Recall@200 reported", "Index vs brute-force check"]}
+    - {key: ranking, title: "Learning-to-rank", description: "LambdaMART re-ranker.", checkpoints: ["NDCG@20 improvement"]}
+    - {key: serve, title: "Serving & beyond-accuracy", description: "API, diversity, cold start.", checkpoints: ["< 50 ms API", "Coverage/diversity measured"]}
+
+- slug: mini-gpt-from-scratch
+  title: Train a small GPT from scratch and study scaling
+  tier: research
+  duration: "3–5 weeks"
+  summary: "Implement a decoder-only Transformer (tokenizer, causal self-attention, training loop), train it on a text corpus, and run controlled experiments on model size, context length and learning-rate schedules."
+  problem: "Understand LLMs from first principles by building one and measuring how design choices affect loss — the way research teams do."
+  use_case: "Research engineering skills: implementing architectures, running ablations, reading loss curves, reproducing papers."
+  skills: ["Transformer internals", "BPE tokenization", "Mixed precision", "Experiment design & ablations", "Reading papers", "Scientific write-up"]
+  stack: [Python, PyTorch, tiktoken or a custom BPE, Weights & Biases or TensorBoard]
+  dataset: "**TinyStories** (Hugging Face `roneneldan/TinyStories`) or **TinyShakespeare** for quick iteration; OpenWebText subset for larger runs."
+  architecture: "Token + learned positional (or RoPE) embeddings → N × [pre-LayerNorm → causal multi-head attention → residual → pre-LayerNorm → MLP (GELU, 4×) → residual] → final LayerNorm → tied output projection → cross-entropy on next token."
+  folder_structure: |
+    mini-gpt/
+    ├── tokenizer/bpe.py
+    ├── model.py              # GPT, CausalSelfAttention, Block
+    ├── train.py              # AdamW, cosine schedule, grad clipping, bf16
+    ├── sample.py             # temperature / top-k sampling
+    ├── experiments/          # configs + results
+    └── report.md             # findings with plots
+  roadmap: ["Implement the model; overfit a tiny batch", "Train a 10M-parameter baseline", "Ablations: depth vs width, context length, RoPE vs learned positions, LR schedules", "Scaling plot: loss vs parameters at fixed tokens", "Write-up"]
+  steps:
+    - {title: "Implement and verify", body: "Write causal self-attention with a mask (or `F.scaled_dot_product_attention(is_causal=True)`). Verify: the initial loss ≈ ln(vocab_size), a single batch can be overfit to near zero, and outputs don't depend on future tokens (a test that perturbs later tokens)."}
+    - {title: "Baseline training", body: "AdamW (β=0.9/0.95, wd 0.1), warm-up then cosine decay, gradient clipping at 1.0, bf16 autocast. Track train/val loss and tokens/s."}
+    - {title: "Ablations", body: "Change one factor at a time with the same token budget and seed: positional encoding, pre- vs post-norm, number of heads, context length. Report val loss with ±std over 2–3 seeds."}
+    - {title: "Scaling", body: "Train 4–5 model sizes for the same number of tokens; plot val loss vs parameters on log-log axes and fit a power law. Compare with the qualitative trend in the scaling-laws literature."}
+    - {title: "Write-up", body: "A short paper-style report: setup, results with plots and error bars, discussion, limitations."}
+  code: |
+    ```python
+    class CausalSelfAttention(nn.Module):
+        def __init__(self, d, h):
+            super().__init__()
+            self.h, self.qkv, self.proj = h, nn.Linear(d, 3 * d), nn.Linear(d, d)
+        def forward(self, x):
+            B, T, C = x.shape
+            q, k, v = self.qkv(x).split(C, dim=2)
+            q, k, v = (t.view(B, T, self.h, C // self.h).transpose(1, 2) for t in (q, k, v))
+            y = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+            return self.proj(y.transpose(1, 2).contiguous().view(B, T, C))
+    ```
+  testing: ["Causality test: changing token t+1 doesn't change logits at ≤ t", "Initial loss ≈ ln(V)", "Gradient check on a tiny model", "Tokenizer round-trip encode/decode"]
+  metrics: ["Validation loss / perplexity", "Tokens per second, GPU memory", "Loss vs compute plots"]
+  deployment: "Not the goal — publish code, configs, checkpoints and the report. Optionally a sampling demo on Hugging Face Spaces."
+  improvements: ["Implement KV caching for fast sampling", "Grouped-query attention", "SwiGLU MLP", "μP for hyper-parameter transfer across sizes"]
+  readme: "# mini-GPT\nFrom-scratch decoder-only Transformer. Results: val loss … on TinyStories with 25M params. See report.md for ablations and a scaling plot."
+  resume: ["Implemented and trained a GPT-style Transformer from scratch; ran controlled ablations (RoPE vs learned positions, pre-/post-norm) and a 5-point scaling study, documented in a paper-style report"]
+  interview:
+    - {q: "Why should the initial loss be ln(V)?", a: "With random initialisation the output distribution is roughly uniform over V tokens, so the cross-entropy is −ln(1/V) = ln V. A much higher value means a bug (e.g. bad init or wrong labels)."}
+    - {q: "Why pre-norm?", a: "Placing LayerNorm before each sub-layer keeps a clean residual path, so gradients flow through the identity; training is more stable and needs less warm-up, which matters for deep models."}
+  showcase: ["Loss curves and a scaling plot", "Generated samples at several checkpoints"]
+  milestones:
+    - {key: impl, title: "Implementation verified", description: "Model + tests.", checkpoints: ["Causality test passes", "Overfits one batch"]}
+    - {key: baseline, title: "Baseline run", description: "Train a small model end to end.", checkpoints: ["Train/val curves", "Coherent samples"]}
+    - {key: ablations, title: "Ablations", description: "Controlled experiments with seeds.", checkpoints: ["≥ 3 ablations with error bars"]}
+    - {key: report, title: "Scaling study and report", description: "Paper-style write-up.", checkpoints: ["Scaling plot", "report.md published"]}
+
+- slug: rag-chunking-study
+  title: "Research study: what actually improves RAG retrieval?"
+  tier: research
+  duration: "3 weeks"
+  summary: "A rigorous, reproducible benchmark of chunking strategies, embedding models, hybrid search and re-ranking on public QA datasets, with statistical significance testing."
+  problem: "RAG advice online is contradictory. Design experiments that isolate the effect of each design choice on retrieval quality and cost."
+  use_case: "Evidence-based design decisions for production RAG systems; publishable blog post or workshop paper."
+  skills: ["Experiment design", "Information retrieval metrics", "Statistical testing (paired bootstrap)", "Embeddings and re-rankers", "Technical writing"]
+  stack: [Python, sentence-transformers, FAISS, rank-bm25, pandas, scipy, matplotlib]
+  dataset: "BEIR benchmark subsets (e.g. **SciFact**, **FiQA**, **NFCorpus**) and **Natural Questions** — standard, public, with relevance judgements."
+  architecture: "Config grid → for each (chunker, embedder, retriever, re-ranker): index the corpus → run queries → compute nDCG@10 / recall@100 per query → paired bootstrap vs baseline → results table + plots."
+  folder_structure: |
+    rag-study/
+    ├── configs/grid.yaml
+    ├── src/{chunkers.py, retrievers.py, rerankers.py, metrics.py, run.py, stats.py}
+    ├── results/{raw/, tables/, figures/}
+    └── paper.md
+  roadmap: ["Reproduce published BM25 and dense baselines on 2 BEIR datasets", "Chunking experiments (fixed tokens, sentence, heading-aware, overlap)", "Hybrid fusion and re-ranker experiments", "Significance testing and cost analysis", "Write-up"]
+  steps:
+    - {title: "Reproduce baselines", body: "Match published BEIR numbers for BM25 and one dense model within a small tolerance. If you can't reproduce, your pipeline has a bug — fix it before experimenting."}
+    - {title: "One variable at a time", body: "Vary chunk size (128/256/512 tokens) and overlap (0/10/25%) with everything else fixed. Then embedder, then hybrid, then re-ranker."}
+    - {title: "Statistics", body: "Use per-query metrics and a paired bootstrap (10,000 resamples) to get confidence intervals on the difference vs baseline. Report effect sizes, not just p-values; correct for multiple comparisons."}
+    - {title: "Cost", body: "Measure index size, query latency and re-ranking cost; plot quality vs cost Pareto frontiers."}
+  code: |
+    ```python
+    def paired_bootstrap(a, b, n=10_000, seed=0):
+        """a, b: per-query scores of system A and B. Returns mean diff and 95% CI."""
+        rng = np.random.default_rng(seed)
+        d = np.asarray(b) - np.asarray(a)
+        idx = rng.integers(0, len(d), size=(n, len(d)))
+        boots = d[idx].mean(1)
+        return d.mean(), np.percentile(boots, [2.5, 97.5])
+    ```
+  testing: ["Metric implementations checked against pytrec_eval on sample runs", "Determinism: fixed seeds, logged versions of models and data"]
+  metrics: ["nDCG@10, recall@100, MRR", "95% CIs of differences", "Latency, index size, $ per 1k queries"]
+  deployment: "Publish code + results; a reproducible `make all`. Optionally a blog post with interactive plots."
+  improvements: ["LLM-generated contextual chunk headers", "Query expansion with an LLM (HyDE)", "Late-interaction models (ColBERT)"]
+  readme: "# What Improves RAG Retrieval? A Controlled Study\nKey findings (with CIs), how to reproduce, full results tables."
+  resume: ["Ran a controlled benchmark of 40+ RAG retrieval configurations on 3 BEIR datasets with paired-bootstrap significance testing; showed re-ranking gave the largest gain (+8.1 nDCG@10) per unit of latency"]
+  interview:
+    - {q: "Why a paired test?", a: "Both systems answer the same queries; per-query differences remove the large between-query variance, giving far more statistical power than comparing two independent means."}
+    - {q: "What did you do when results disagreed across datasets?", a: "Reported them per dataset rather than averaging the differences away, and analysed which dataset characteristics (document length, query type) explained the difference."}
+  showcase: ["Pareto plot of quality vs latency", "A 'practical recommendations' section backed by your data"]
+  milestones:
+    - {key: repro, title: "Reproduce baselines", description: "Match published numbers.", checkpoints: ["BM25 & dense within tolerance"]}
+    - {key: experiments, title: "Controlled experiments", description: "Chunking, embedders, hybrid, re-rankers.", checkpoints: ["Results tables for each factor"]}
+    - {key: stats, title: "Statistics and cost", description: "CIs and Pareto analysis.", checkpoints: ["Paired bootstrap CIs", "Cost plots"]}
+    - {key: writeup, title: "Write-up", description: "Paper-style report.", checkpoints: ["paper.md with figures", "Reproduction command"]}

@@ -1,0 +1,126 @@
+category: bi_viz
+questions:
+  - slug: da-bi-chart-choice
+    subcategory: Visualisation
+    difficulty: beginner
+    roles: [junior_analyst, data_analyst]
+    topic: chart-selection
+    question: "Which chart would you use to show (a) revenue trend over 24 months, (b) market share of 4 products, (c) the relationship between ad spend and sales, (d) the distribution of delivery times?"
+    answer: |
+      (a) **Line chart** — time on the x-axis; add a comparison line (last year or target).
+      (b) **Bar chart** sorted by value (or a 100% stacked bar to compare shares across periods). A pie works only for a few parts of one whole when precise comparison isn't needed.
+      (c) **Scatter plot**, optionally with a trend line; one point per week or campaign.
+      (d) **Histogram** or **box plot** (box plots compare distributions across groups); show percentiles like p90 because delivery times are skewed.
+      Principle: choose the chart by the question (trend, comparison, composition, relationship, distribution) and the data type.
+    key_points:
+      - "Line chart for trends :: line"
+      - "Bar chart for comparison/share :: bar"
+      - "Pie only for few parts of a whole :: pie"
+      - "Scatter for relationships :: scatter"
+      - "Histogram/box plot for distributions :: histogram, box"
+      - "Choose by the question type :: question, purpose, trend, comparison"
+
+  - slug: da-bi-misleading
+    subcategory: Visualisation
+    difficulty: intermediate
+    roles: [junior_analyst, data_analyst]
+    topic: visualization-design
+    question: "What makes a chart misleading? How do you design charts that are honest and clear?"
+    answer: |
+      Misleading practices: **truncated y-axis on bar charts**, dual axes with arbitrary scales, 3-D and area distortions, uneven time intervals, cherry-picked windows, cumulative charts that always rise, missing context (no comparison or denominator), too many colours.
+      Honest, clear design: bars start at zero (line charts may zoom, clearly labelled), one message per chart stated in the title ("Mobile conversion fell 12% after the March release"), direct labels instead of legends, sorted bars, one highlight colour with grey context, sensible precision, units and sources, and comparisons (target, prior period).
+    key_points:
+      - "Truncated axes on bars :: truncat, start at zero, y-axis, axis"
+      - "Dual axes / 3D / distortions :: dual axis, 3d, 3-d, distort"
+      - "Cherry-picked windows / missing context :: cherry, context, window, denominator"
+      - "Message-driven titles :: title, message, takeaway"
+      - "Highlight colour and declutter :: highlight, grey, gray, declutter, colour, color"
+      - "Comparisons and labels :: comparison, label, target"
+
+  - slug: da-bi-star-schema
+    subcategory: Data modelling
+    difficulty: intermediate
+    roles: [junior_analyst, data_analyst]
+    topic: dimensional-modeling
+    question: "What is a star schema and why do BI tools prefer it?"
+    answer: |
+      A **star schema** has a central **fact table** of measurable events at a defined **grain** (one row per order line) with foreign keys to **dimension tables** describing context (date, product, customer, store). Dimensions hold descriptive attributes used to filter and group.
+      BI tools prefer it because filters flow simply from dimensions to facts (one-to-many), models compress well and run fast, measures behave predictably, dimensions are reusable across facts, and time intelligence needs a proper Date dimension. It's also easier for business users than a normalised OLTP schema or one huge flat table, which duplicates attributes and makes measures error-prone.
+    key_points:
+      - "Fact table with measures at a grain :: fact, grain, measure"
+      - "Dimension tables with attributes :: dimension, attribute, descriptive"
+      - "One-to-many filter propagation :: one-to-many, filter, relationship"
+      - "Performance / compression :: performance, fast, compress"
+      - "Date dimension for time intelligence :: date table, date dimension, time intelligence"
+      - "Better than flat table / normalised :: flat, normalised, normalized, snowflake"
+
+  - slug: da-bi-measure-vs-column
+    subcategory: Power BI
+    difficulty: intermediate
+    roles: [data_analyst]
+    topic: dax
+    question: "In Power BI, what's the difference between a calculated column and a measure? Why is 'Margin %' a measure?"
+    answer: |
+      A **calculated column** is computed row by row at refresh time and stored in the model (**row context**); use it for attributes you slice or filter by (age band, product tier). A **measure** is computed at query time for each cell shown, in the current **filter context** (slicers, rows, columns), and isn't stored.
+      Margin % must be a measure: `DIVIDE(SUM(Sales[Profit]), SUM(Sales[Revenue]))` recomputes the ratio for every filter combination. A row-level margin column averaged in a visual gives the wrong total — an average of ratios isn't the ratio of totals.
+    key_points:
+      - "Calculated column computed per row at refresh, stored :: row by row, stored, refresh, row context"
+      - "Measure computed at query time in filter context :: query time, filter context, dynamic"
+      - "Use columns for slicing attributes :: slice, attribute, filter by"
+      - "Ratio of totals vs average of ratios :: average of ratios, ratio of totals, wrong total, total"
+      - "DIVIDE for safe division :: divide"
+
+  - slug: da-bi-calculate
+    subcategory: Power BI
+    difficulty: advanced
+    roles: [data_analyst]
+    topic: dax
+    question: "Explain CALCULATE and filter context with an example such as sales for the same period last year."
+    answer: |
+      Every measure is evaluated in a **filter context** — the filters from slicers, visual rows/columns and the page. `CALCULATE(<expression>, <filters>…)` evaluates the expression in a **modified** filter context: it can add, replace or remove filters, and it turns row context into filter context (context transition).
+      `Sales PY = CALCULATE([Sales], SAMEPERIODLASTYEAR('Date'[Date]))` takes the dates currently in context (say March 2025), replaces them with the same dates a year earlier, and evaluates `[Sales]`. `CALCULATE([Sales], ALL(Product))` removes product filters for a "% of total" denominator. Time-intelligence functions need a contiguous, marked Date table.
+    key_points:
+      - "Filter context from slicers/visuals :: filter context"
+      - "CALCULATE modifies filter context :: modif, override, replace, add"
+      - "Context transition :: context transition, row context"
+      - "SAMEPERIODLASTYEAR example :: sameperiodlastyear, last year"
+      - "ALL for % of total :: all(, removefilters, % of total"
+      - "Requires a marked Date table :: date table"
+
+  - slug: da-bi-tableau-lod
+    subcategory: Tableau
+    difficulty: advanced
+    roles: [data_analyst]
+    topic: tableau
+    question: "What are Tableau LOD expressions? Give an example where you need FIXED."
+    answer: |
+      **Level of Detail (LOD) expressions** compute an aggregate at a level of detail different from the view's. `{FIXED [Customer ID] : MIN([Order Date])}` gives each customer's first order date regardless of the dimensions in the view — the basis for cohort analysis. `INCLUDE` adds dimensions to the view's level (average per-customer sales by region); `EXCLUDE` removes them (region total next to sub-category rows).
+      Order of operations matters: FIXED is computed before dimension filters (unless they're context filters); INCLUDE/EXCLUDE after them. Table calculations (running totals, rank) are computed last, on the results in the view.
+    key_points:
+      - "Aggregate at a different level than the view :: level of detail, different level"
+      - "FIXED example (first order date / cohort) :: fixed, first order, cohort"
+      - "INCLUDE and EXCLUDE :: include, exclude"
+      - "Order of operations with filters / context filters :: context filter, order of operations, before"
+      - "Contrast with table calculations :: table calculation"
+
+  - slug: da-bi-dashboard-design
+    subcategory: Dashboards
+    difficulty: intermediate
+    roles: [junior_analyst, data_analyst]
+    topic: dashboard-design
+    question: "What principles do you follow when designing an executive dashboard?"
+    answer: |
+      - Start from the **audience and decisions**; limit to the 5–8 KPIs that matter, with agreed definitions.
+      - **Layout**: key KPIs top-left, KPI cards with **comparisons** (vs target, vs last period) and sparklines, detail below, drill-through instead of cramming.
+      - **Consistency**: same colour for the same meaning, consistent formats and time windows.
+      - **Context**: targets, prior period, thresholds with sparing conditional colour.
+      - **Trust**: last-refreshed time, definitions in tooltips, reconciled numbers.
+      - **Performance**: fast load, few visuals per page, pre-aggregated data.
+      - Validate with users, track usage, remove what isn't used.
+    key_points:
+      - "Audience and decisions first :: audience, decision"
+      - "Few KPIs with comparisons :: comparison, vs target, kpi, prior period"
+      - "Layout hierarchy / drill-through :: top-left, layout, hierarchy, drill"
+      - "Consistent design :: consistent"
+      - "Trust: refresh time and definitions :: refresh, definition, trust, reconcil"
+      - "Performance and iteration :: performance, usage, iterate, feedback"

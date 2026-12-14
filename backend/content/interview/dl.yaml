@@ -1,0 +1,108 @@
+category: dl
+questions:
+  - slug: dl-vanishing-gradients
+    subcategory: Training dynamics
+    difficulty: intermediate
+    roles: [junior_ml, ai_engineer, applied_scientist]
+    topic: backpropagation
+    question: "What causes vanishing and exploding gradients, and how do modern networks avoid them?"
+    answer: |
+      Backprop multiplies many per-layer Jacobians. If their typical scale is < 1 the gradient shrinks exponentially with depth (**vanishing**); if > 1 it grows (**exploding**). Saturating activations (sigmoid′ ≤ 0.25, tanh) and poorly scaled initial weights make this worse, and RNNs suffer it across time steps.
+      Remedies:
+      - **ReLU-family activations** (non-saturating for positive inputs).
+      - **Careful initialisation**: Xavier/Glorot for tanh, He/Kaiming for ReLU, which keep activation variance constant across layers.
+      - **Normalisation**: BatchNorm, LayerNorm.
+      - **Residual connections**: y = x + F(x) gives an identity path, so gradients flow directly (ResNets, Transformers).
+      - **Gated architectures**: LSTM/GRU for sequences.
+      - **Gradient clipping** for explosions, plus smaller learning rates and warm-up.
+    key_points:
+      - "Repeated multiplication of Jacobians/derivatives through depth :: multipl, product, chain rule, depth"
+      - "Saturating activations like sigmoid/tanh :: sigmoid, tanh, saturat"
+      - "ReLU and proper initialisation (He/Xavier) :: relu, he init, kaiming, xavier, glorot, initiali"
+      - "Residual connections and normalisation :: residual, skip connection, batchnorm, layernorm, normaliz, normalis"
+      - "Gradient clipping for exploding :: clipping, clip"
+
+  - slug: dl-batchnorm-layernorm
+    subcategory: Architecture
+    difficulty: intermediate
+    roles: [ai_engineer, genai_engineer, applied_scientist]
+    question: "BatchNorm vs LayerNorm — what does each normalise over and why do Transformers use LayerNorm?"
+    answer: |
+      **BatchNorm** normalises each feature/channel using the mean and variance **across the batch** (and spatial dimensions for CNNs), then applies a learned scale γ and shift β. At inference it uses running averages. It works well for CNNs with large batches but depends on batch size, behaves differently in training and inference, and is awkward with variable-length sequences.
+      **LayerNorm** normalises **across the features of each individual example** (each token's hidden vector), so it is independent of batch size and identical in training and inference.
+      Transformers use LayerNorm (or RMSNorm) because sequence lengths vary, batches can be small (or 1 at inference), and statistics should not mix tokens from different sequences. Modern LLMs use **pre-norm** (normalising before attention/MLP) for training stability, and often RMSNorm, which drops mean-centring for speed.
+    key_points:
+      - "BatchNorm uses statistics across the batch per feature :: across the batch, batch statistics, per channel, per feature"
+      - "LayerNorm normalises across features within one example :: each example, per token, across features, single example, per sample"
+      - "BatchNorm train/inference difference, batch-size dependence :: running, inference, batch size, small batch"
+      - "Transformers: variable sequence length / small batches :: sequence, variable length, batch of 1"
+      - "Mentions pre-norm or RMSNorm :: pre-norm, prenorm, rmsnorm"
+
+  - slug: dl-dropout
+    subcategory: Regularization
+    difficulty: beginner
+    roles: [fresher, junior_ml]
+    question: "How does dropout work and what changes at inference time?"
+    answer: |
+      During training, dropout zeroes each activation independently with probability p (e.g. 0.1–0.5). This prevents units from co-adapting and acts like training an ensemble of exponentially many thinned sub-networks that share weights, which reduces overfitting.
+      With **inverted dropout** (the standard implementation), the surviving activations are scaled by 1/(1−p) during training, so expected values match. At inference dropout is **turned off** and no rescaling is needed. That is why you must call `model.eval()` in PyTorch.
+      Monte-Carlo dropout (keeping it on at inference and averaging many passes) gives a rough uncertainty estimate.
+    key_points:
+      - "Randomly zeroes activations with probability p during training :: randomly, zero, probability p, drop"
+      - "Prevents co-adaptation / ensemble interpretation :: co-adapt, ensemble, sub-network"
+      - "Scaling by 1/(1−p) (inverted dropout) :: 1/(1-p), 1/(1−p), scale, inverted"
+      - "Disabled at inference, model.eval() :: inference, eval, turned off, disabled"
+
+  - slug: dl-cnn-params
+    subcategory: CNNs
+    difficulty: intermediate
+    roles: [junior_ml, ai_engineer]
+    topic: cnn
+    question: "A conv layer takes a 64×64×3 input with 32 filters of size 3×3, stride 1, padding 1. What is the output shape and parameter count? Why are CNNs efficient for images?"
+    answer: |
+      Output spatial size = (64 − 3 + 2·1)/1 + 1 = 64, so the output is **64×64×32**.
+      Parameters = (3·3·3 weights + 1 bias) × 32 = 28 × 32 = **896**.
+      A fully-connected layer from 64·64·3 = 12,288 inputs to the same 131,072 outputs would need ~1.6 billion weights.
+      CNNs are efficient because of **local connectivity** (each unit sees a small receptive field), **weight sharing** (the same filter slides over the whole image), and the resulting **translation equivariance**. Pooling and striding build up receptive fields hierarchically: edges → textures → parts → objects.
+    key_points:
+      - "Output 64×64×32 :: 64x64x32, 64×64×32, 64 x 64 x 32"
+      - "896 parameters :: 896"
+      - "Weight sharing :: weight sharing, shared weights, same filter"
+      - "Local connectivity / receptive field :: local, receptive field"
+      - "Translation equivariance / invariance :: translation, equivarian"
+
+  - slug: dl-overfit-small-data
+    subcategory: Training dynamics
+    difficulty: intermediate
+    roles: [ai_engineer, ml_engineer, junior_ml]
+    question: "You have 2,000 labelled images for a 5-class problem. How do you build a strong classifier?"
+    answer: |
+      Don't train from scratch — use **transfer learning**:
+      1. Start from a pretrained backbone (ResNet/EfficientNet/ConvNeXt, or a ViT/CLIP/DINOv2 encoder).
+      2. First train a linear head on frozen features (fast, strong baseline). Then **fine-tune** the top layers or the whole network with a small learning rate (e.g. 1e-4, discriminative learning rates, warm-up).
+      3. Use heavy **data augmentation**: random resized crop, flips, colour jitter, RandAugment, mixup/cutmix.
+      4. Regularise with weight decay, dropout, label smoothing, and **early stopping** on a stratified validation split; consider k-fold CV because the data is small.
+      5. Check class balance, look at the confusion matrix and misclassified examples, and fix label noise.
+      6. Optionally use semi-supervised learning or pseudo-labelling on unlabelled images, or a few-shot or zero-shot approach with CLIP embeddings.
+    key_points:
+      - "Transfer learning from a pretrained model :: transfer learning, pretrained, pre-trained, imagenet"
+      - "Freeze then fine-tune with small learning rate :: freeze, frozen, fine-tun, small learning rate, linear probe"
+      - "Data augmentation :: augment"
+      - "Regularisation and early stopping :: early stopping, weight decay, regulari, label smoothing"
+      - "Error analysis / confusion matrix / label noise :: confusion matrix, error analysis, label noise, misclassified"
+
+  - slug: dl-adam
+    subcategory: Optimization
+    difficulty: intermediate
+    roles: [applied_scientist, ai_engineer]
+    topic: optimizers
+    question: "How does Adam work and why is AdamW preferred for training Transformers?"
+    answer: |
+      Adam keeps an exponential moving average of gradients **m** (momentum, β₁ ≈ 0.9) and of squared gradients **v** (β₂ ≈ 0.999). It bias-corrects both for the zero initialisation, then updates θ ← θ − η·m̂/(√v̂ + ε). Each parameter gets an adaptive step size: parameters with consistently large gradients take smaller steps, rare or small-gradient parameters larger ones. It is robust to scaling and needs little tuning.
+      In plain Adam, L2 regularisation is added to the gradient, so it is also divided by √v̂ and becomes weaker for parameters with large gradients — not true weight decay. **AdamW** decouples weight decay, applying θ ← θ − ηλθ directly, which generalises better and is standard for Transformers and LLMs. These are typically combined with warm-up and cosine decay.
+    key_points:
+      - "First moment (momentum) and second moment (squared gradients) moving averages :: first moment, momentum, second moment, squared gradient, moving average"
+      - "Per-parameter adaptive learning rate m/(√v+ε) :: adaptive, per-parameter, √v, sqrt"
+      - "Bias correction :: bias correction, bias-correct"
+      - "AdamW decouples weight decay from the gradient update :: decoupl, weight decay"
+      - "Warm-up / schedules :: warm-up, warmup, cosine, schedule"

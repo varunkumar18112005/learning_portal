@@ -1,0 +1,925 @@
+# Coding Lab — Python, NumPy, pandas, DSA.
+# Tests: `call` is evaluated in the learner's namespace and compared to `expected`
+# (floats compared with tolerance `tol`, default 1e-6); `code` runs assertions.
+
+- slug: two-sum
+  title: Two Sum (hash map)
+  category: Data Structures & Algorithms
+  difficulty: easy
+  language: python
+  tags: [hash map, arrays]
+  description: |
+    Given a list of integers `nums` and an integer `target`, return the **indices** `[i, j]` (with `i < j`) of the two numbers that add up to `target`.
+    Exactly one solution exists. Aim for **O(n)** time.
+  examples:
+    - input: "nums = [2, 7, 11, 15], target = 9"
+      output: "[0, 1]"
+      explanation: "nums[0] + nums[1] = 9"
+    - input: "nums = [3, 2, 4], target = 6"
+      output: "[1, 2]"
+  constraints: ["2 ≤ len(nums) ≤ 10⁴", "Exactly one valid answer", "You may not use the same element twice"]
+  hints:
+    - "A brute-force double loop is O(n²). What could you remember about the numbers you've already seen?"
+    - "Store value → index in a dict. For each x, check whether target − x is already in the dict."
+  starter: |
+    def two_sum(nums, target):
+        # return [i, j]
+        pass
+  tests:
+    - {name: "example 1", call: "two_sum([2, 7, 11, 15], 9)", expected: [0, 1]}
+    - {name: "example 2", call: "two_sum([3, 2, 4], 6)", expected: [1, 2]}
+    - {name: "duplicates", call: "two_sum([3, 3], 6)", expected: [0, 1]}
+    - {name: "negatives", call: "two_sum([-4, 8, 1, 12], 8)", expected: [0, 3]}
+    - {name: "large input", call: "two_sum(list(range(100000)), 199997)", expected: [99998, 99999]}
+  solution: |
+    def two_sum(nums, target):
+        seen = {}
+        for j, x in enumerate(nums):
+            if target - x in seen:
+                return [seen[target - x], j]
+            seen[x] = j
+  explanation: |
+    One pass with a dictionary that maps each value to its index. When we reach `x`, the partner we need is `target − x`; if we have already seen it, we are done. Checking before inserting guarantees we never pair an element with itself.
+    **Complexity:** O(n) time, O(n) extra space. The large-input test fails with an O(n²) solution inside the time limit.
+
+- slug: word-frequency
+  title: Top-k word frequencies
+  category: Python
+  difficulty: easy
+  language: python
+  tags: [dict, sorting, strings, NLP preprocessing]
+  topic: python-collections
+  description: |
+    Write `top_k_words(text, k)` that lower-cases the text, extracts words made of letters a–z (and apostrophes), and returns the `k` most frequent as a list of `(word, count)` tuples.
+    Sort by **count descending**, breaking ties **alphabetically**.
+  examples:
+    - input: "text = 'The cat and the hat. The END', k = 2"
+      output: "[('the', 3), ('and', 1)]"
+      explanation: "'and', 'cat', 'end', 'hat' all have count 1; 'and' comes first alphabetically."
+  constraints: ["0 ≤ k", "If fewer than k distinct words exist, return all of them"]
+  hints:
+    - "re.findall(r\"[a-z']+\", text.lower()) extracts the tokens."
+    - "collections.Counter counts them; sort with key=lambda wc: (-wc[1], wc[0])."
+  starter: |
+    import re
+    from collections import Counter
+
+    def top_k_words(text, k):
+        pass
+  tests:
+    - {name: "example", call: "top_k_words('The cat and the hat. The END', 2)", expected: [["the", 3], ["and", 1]]}
+    - {name: "ties alphabetical", call: "top_k_words('b a c b a', 3)", expected: [["a", 2], ["b", 2], ["c", 1]]}
+    - {name: "apostrophes", call: "top_k_words(\"Don't stop. don't!\", 1)", expected: [["don't", 2]]}
+    - {name: "k larger than vocab", call: "top_k_words('one two', 5)", expected: [["one", 1], ["two", 1]]}
+    - {name: "empty", call: "top_k_words('', 3)", expected: []}
+  solution: |
+    import re
+    from collections import Counter
+
+    def top_k_words(text, k):
+        counts = Counter(re.findall(r"[a-z']+", text.lower()))
+        return sorted(counts.items(), key=lambda wc: (-wc[1], wc[0]))[:k]
+  explanation: |
+    Tokenise with a regular expression, count with `Counter`, then sort by a compound key: negative count gives descending frequency, and the word itself breaks ties alphabetically. `most_common` is not enough on its own because it does not define tie order.
+    This is the first step of bag-of-words and TF-IDF pipelines.
+
+- slug: flatten-nested
+  title: Flatten a nested list (recursion)
+  category: Python
+  difficulty: easy
+  language: python
+  tags: [recursion, generators]
+  topic: python-functions
+  description: |
+    Write `flatten(items)` that takes an arbitrarily nested list and returns a flat list of all non-list values, in order.
+  examples:
+    - input: "[1, [2, [3, 4]], 5]"
+      output: "[1, 2, 3, 4, 5]"
+  constraints: ["Nesting depth ≤ 100", "Elements that are not lists (ints, strings, None…) are leaves"]
+  hints:
+    - "If an element is a list, flatten it recursively and extend; otherwise append."
+    - "A generator with `yield from` gives an elegant version."
+  starter: |
+    def flatten(items):
+        pass
+  tests:
+    - {name: "example", call: "flatten([1, [2, [3, 4]], 5])", expected: [1, 2, 3, 4, 5]}
+    - {name: "empty lists", call: "flatten([[], [[]], 1])", expected: [1]}
+    - {name: "strings are leaves", call: "flatten(['ab', ['c']])", expected: ["ab", "c"]}
+    - {name: "deep", call: "flatten([[[[[[7]]]]]])", expected: [7]}
+  solution: |
+    def flatten(items):
+        def gen(xs):
+            for x in xs:
+                if isinstance(x, list):
+                    yield from gen(x)
+                else:
+                    yield x
+        return list(gen(items))
+  explanation: |
+    Recursion mirrors the structure: a list's flattening is the concatenation of its elements' flattenings. `yield from` delegates to the recursive generator without building intermediate lists. Strings must be treated as leaves — checking `isinstance(x, list)` (not "is iterable") avoids infinitely recursing into characters.
+
+- slug: moving-average
+  title: Moving average of a stream
+  category: Python
+  difficulty: medium
+  language: python
+  tags: [deque, sliding window, time series]
+  description: |
+    Implement `moving_average(values, window)` returning a list where element `i` is the mean of the last `min(i+1, window)` values up to and including `values[i]`.
+    It must run in **O(n)** — do not re-sum the window each time.
+  examples:
+    - input: "values = [1, 2, 3, 4, 5], window = 3"
+      output: "[1.0, 1.5, 2.0, 3.0, 4.0]"
+  constraints: ["1 ≤ window", "len(values) ≤ 10⁶"]
+  hints:
+    - "Keep a running sum. Add the new value; if the window is full, subtract the value that falls out."
+    - "collections.deque(maxlen=…) or index arithmetic both work."
+  starter: |
+    def moving_average(values, window):
+        pass
+  tests:
+    - {name: "example", call: "moving_average([1, 2, 3, 4, 5], 3)", expected: [1.0, 1.5, 2.0, 3.0, 4.0]}
+    - {name: "window 1", call: "moving_average([4, 8], 1)", expected: [4.0, 8.0]}
+    - {name: "window bigger than data", call: "moving_average([2, 4], 10)", expected: [2.0, 3.0]}
+    - {name: "large", call: "moving_average(list(range(1000000)), 1000)[-1]", expected: 999499.5}
+  solution: |
+    def moving_average(values, window):
+        out, s = [], 0.0
+        for i, v in enumerate(values):
+            s += v
+            if i >= window:
+                s -= values[i - window]
+            out.append(s / min(i + 1, window))
+        return out
+  explanation: |
+    A running sum turns each step into O(1): add the incoming value and subtract the one leaving the window. The divisor is the current window size, which is smaller than `window` at the start. This is the same idea behind streaming metrics in monitoring dashboards.
+
+- slug: lru-cache
+  title: Implement an LRU cache
+  category: Data Structures & Algorithms
+  difficulty: medium
+  language: python
+  tags: [OrderedDict, design, caching]
+  description: |
+    Implement class `LRUCache(capacity)` with methods `get(key)` (returns the value or `-1`) and `put(key, value)`. When inserting beyond capacity, evict the **least recently used** key. Both operations must be **O(1)**.
+    (LLM serving systems use exactly this policy for prompt/KV caches.)
+  examples:
+    - input: "c = LRUCache(2); c.put(1,1); c.put(2,2); c.get(1); c.put(3,3); c.get(2)"
+      output: "1, then -1"
+      explanation: "get(1) makes key 1 most recent, so put(3) evicts key 2."
+  constraints: ["1 ≤ capacity ≤ 10⁴", "Both get and put count as a 'use'"]
+  hints:
+    - "collections.OrderedDict keeps insertion order and has move_to_end and popitem(last=False)."
+    - "From scratch: a hash map pointing into a doubly-linked list."
+  starter: |
+    class LRUCache:
+        def __init__(self, capacity):
+            pass
+
+        def get(self, key):
+            pass
+
+        def put(self, key, value):
+            pass
+  tests:
+    - name: "example sequence"
+      code: |
+        c = LRUCache(2); c.put(1, 1); c.put(2, 2)
+        assert c.get(1) == 1
+        c.put(3, 3)
+        assert c.get(2) == -1, "key 2 should have been evicted"
+        assert c.get(3) == 3
+    - name: "update refreshes recency"
+      code: |
+        c = LRUCache(2); c.put(1, 1); c.put(2, 2); c.put(1, 10); c.put(3, 3)
+        assert c.get(1) == 10
+        assert c.get(2) == -1
+    - name: "capacity 1"
+      code: |
+        c = LRUCache(1); c.put(1, 1); c.put(2, 2)
+        assert c.get(1) == -1 and c.get(2) == 2
+  solution: |
+    from collections import OrderedDict
+
+    class LRUCache:
+        def __init__(self, capacity):
+            self.cap = capacity
+            self.d = OrderedDict()
+
+        def get(self, key):
+            if key not in self.d:
+                return -1
+            self.d.move_to_end(key)
+            return self.d[key]
+
+        def put(self, key, value):
+            self.d[key] = value
+            self.d.move_to_end(key)
+            if len(self.d) > self.cap:
+                self.d.popitem(last=False)
+  explanation: |
+    `OrderedDict` is a hash map plus a doubly-linked list, which is exactly the classic O(1) LRU design. The most recently used item lives at the end; on overflow we pop from the front. Updating an existing key must also refresh its recency — a common bug.
+
+- slug: binary-search-threshold
+  title: Binary search for the best threshold
+  category: Data Structures & Algorithms
+  difficulty: medium
+  language: python
+  tags: [binary search, classification threshold]
+  description: |
+    `scores` is a **sorted ascending** list of model scores. Write `first_at_least(scores, t)` returning the index of the first score `≥ t`, or `len(scores)` if none. Do it in **O(log n)** without `bisect`.
+    (This is how you count how many examples are predicted positive at threshold `t`.)
+  examples:
+    - input: "scores = [0.1, 0.3, 0.3, 0.8], t = 0.3"
+      output: "1"
+  constraints: ["0 ≤ len(scores) ≤ 10⁶"]
+  hints:
+    - "Maintain lo, hi with the invariant: answer is in [lo, hi]. Start hi = len(scores)."
+    - "If scores[mid] < t the answer is right of mid (lo = mid + 1), else hi = mid."
+  starter: |
+    def first_at_least(scores, t):
+        pass
+  tests:
+    - {name: "example", call: "first_at_least([0.1, 0.3, 0.3, 0.8], 0.3)", expected: 1}
+    - {name: "none", call: "first_at_least([0.1, 0.2], 0.9)", expected: 2}
+    - {name: "all", call: "first_at_least([0.5, 0.6], 0.0)", expected: 0}
+    - {name: "empty", call: "first_at_least([], 0.5)", expected: 0}
+    - name: "matches bisect on random data"
+      code: |
+        import random, bisect
+        random.seed(1)
+        xs = sorted(random.random() for _ in range(5000))
+        for t in [random.random() for _ in range(200)]:
+            assert first_at_least(xs, t) == bisect.bisect_left(xs, t)
+  solution: |
+    def first_at_least(scores, t):
+        lo, hi = 0, len(scores)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if scores[mid] < t:
+                lo = mid + 1
+            else:
+                hi = mid
+        return lo
+  explanation: |
+    This is `bisect_left`. The half-open search interval `[lo, hi)` shrinks by half each iteration, and the loop ends when `lo == hi`, which is the first position where `scores[i] ≥ t`. Getting the `<` vs `≤` and `mid + 1` details right is the whole problem.
+
+- slug: numpy-standardize
+  title: Standardise features with NumPy
+  category: NumPy
+  difficulty: easy
+  language: python
+  tags: [numpy, broadcasting, feature scaling]
+  topic: feature-scaling
+  description: |
+    Write `standardize(X)` for a 2-D NumPy array `X` (rows = samples, columns = features). Return a new array where each column has mean 0 and standard deviation 1 (population std, `ddof=0`).
+    Columns with zero variance must become all zeros (not NaN). **No Python loops.**
+  examples:
+    - input: "[[1, 10], [3, 10]]"
+      output: "[[-1, 0], [1, 0]]"
+  constraints: ["X has shape (n, d) with n ≥ 1"]
+  hints:
+    - "X.mean(axis=0) and X.std(axis=0) give per-column statistics of shape (d,)."
+    - "Broadcasting subtracts a (d,) vector from every row. Replace std == 0 with 1 before dividing."
+  starter: |
+    import numpy as np
+
+    def standardize(X):
+        X = np.asarray(X, dtype=float)
+        pass
+  tests:
+    - {name: "example", call: "standardize([[1, 10], [3, 10]])", expected: [[-1.0, 0.0], [1.0, 0.0]]}
+    - {name: "column means are 0", call: "np.round(standardize(np.arange(12).reshape(4, 3) ** 2).mean(axis=0), 9).tolist()", expected: [0.0, 0.0, 0.0]}
+    - {name: "column stds are 1", call: "np.round(standardize(np.arange(12).reshape(4, 3) ** 2).std(axis=0), 9).tolist()", expected: [1.0, 1.0, 1.0]}
+    - {name: "input not modified", code: "A = np.array([[1., 2.], [3., 4.]]); standardize(A); assert A[0, 0] == 1.0"}
+  solution: |
+    import numpy as np
+
+    def standardize(X):
+        X = np.asarray(X, dtype=float)
+        mu = X.mean(axis=0)
+        sd = X.std(axis=0)
+        sd[sd == 0] = 1.0
+        return (X - mu) / sd
+  explanation: |
+    `axis=0` reduces over rows, producing one statistic per column. Broadcasting stretches the `(d,)` vectors across all `n` rows. Constant columns have zero std; dividing by 1 instead leaves them at 0 after centering.
+    In production you compute `mu` and `sd` **on the training set only** and reuse them for validation and test data to avoid leakage.
+
+- slug: numpy-pairwise-distances
+  title: Pairwise Euclidean distances (vectorised)
+  category: NumPy
+  difficulty: medium
+  language: python
+  tags: [numpy, broadcasting, kNN, vectorisation]
+  topic: knn
+  description: |
+    Write `pairwise_dist(A, B)` returning the matrix `D` with `D[i, j] = ‖A[i] − B[j]‖₂` for `A` of shape (n, d) and `B` of shape (m, d). Use the identity
+    $\|a-b\|^2 = \|a\|^2 + \|b\|^2 - 2a\cdot b$ — **no Python loops**. Clamp tiny negative values (floating-point error) to 0 before the square root.
+  examples:
+    - input: "A = [[0, 0]], B = [[3, 4], [0, 1]]"
+      output: "[[5.0, 1.0]]"
+  constraints: ["n, m ≤ 2000", "d ≤ 512"]
+  hints:
+    - "(A**2).sum(1)[:, None] has shape (n, 1); (B**2).sum(1)[None, :] has shape (1, m)."
+    - "A @ B.T has shape (n, m)."
+  starter: |
+    import numpy as np
+
+    def pairwise_dist(A, B):
+        A = np.asarray(A, dtype=float); B = np.asarray(B, dtype=float)
+        pass
+  tests:
+    - {name: "example", call: "pairwise_dist([[0, 0]], [[3, 4], [0, 1]])", expected: [[5.0, 1.0]]}
+    - {name: "self distance is zero", call: "np.allclose(np.diag(pairwise_dist(np.eye(3), np.eye(3))), 0)", expected: true}
+    - name: "matches brute force"
+      code: |
+        rng = np.random.default_rng(0)
+        A, B = rng.normal(size=(50, 8)), rng.normal(size=(40, 8))
+        brute = np.array([[np.linalg.norm(a - b) for b in B] for a in A])
+        assert np.allclose(pairwise_dist(A, B), brute)
+    - {name: "shape", call: "list(pairwise_dist(np.zeros((5, 3)), np.zeros((7, 3))).shape)", expected: [5, 7]}
+  solution: |
+    import numpy as np
+
+    def pairwise_dist(A, B):
+        A = np.asarray(A, dtype=float); B = np.asarray(B, dtype=float)
+        sq = (A ** 2).sum(1)[:, None] + (B ** 2).sum(1)[None, :] - 2 * A @ B.T
+        return np.sqrt(np.maximum(sq, 0.0))
+  explanation: |
+    Expanding the squared norm turns an O(n·m·d) triple loop into one matrix multiplication plus two broadcast vectors — the computation runs in optimised BLAS code. This exact trick powers vectorised k-NN, k-means assignment, and embedding similarity search. The clamp matters: rounding can produce −1e-16, and `sqrt` of that is NaN.
+
+- slug: numpy-softmax
+  title: Numerically stable softmax
+  category: NumPy
+  difficulty: easy
+  language: python
+  tags: [numpy, softmax, numerical stability]
+  topic: cross-entropy
+  description: |
+    Write `softmax(z)` for a 2-D array of logits (one row per example) that returns row-wise probabilities. It must not overflow for logits like 1000.
+  examples:
+    - input: "[[1, 2, 3]]"
+      output: "[[0.0900, 0.2447, 0.6652]]"
+  constraints: ["Each output row sums to 1"]
+  hints:
+    - "softmax(z) = softmax(z − c) for any constant c."
+    - "Subtract the row max: z - z.max(axis=1, keepdims=True)."
+  starter: |
+    import numpy as np
+
+    def softmax(z):
+        z = np.asarray(z, dtype=float)
+        pass
+  tests:
+    - {name: "example", call: "softmax([[1, 2, 3]])", expected: [[0.09003057, 0.24472847, 0.66524096]], tol: 1.0e-6}
+    - {name: "large logits", call: "softmax([[1000, 1000]])", expected: [[0.5, 0.5]]}
+    - {name: "rows sum to 1", call: "np.allclose(softmax(np.random.default_rng(1).normal(size=(6, 9)) * 50).sum(1), 1)", expected: true}
+  solution: |
+    import numpy as np
+
+    def softmax(z):
+        z = np.asarray(z, dtype=float)
+        e = np.exp(z - z.max(axis=1, keepdims=True))
+        return e / e.sum(axis=1, keepdims=True)
+  explanation: |
+    `exp(1000)` overflows to `inf`, and `inf/inf` is NaN. Because softmax is invariant to adding a constant to every logit, subtracting the row max makes the largest exponent `exp(0) = 1` and all others ≤ 1 — no overflow, identical result. `keepdims=True` keeps shapes `(n, 1)` so broadcasting works row-wise.
+
+- slug: pandas-groupby
+  tracks: [ai-engineer, data-analyst]
+  title: Customer revenue summary with pandas
+  category: pandas
+  difficulty: medium
+  language: python
+  tags: [pandas, groupby, aggregation]
+  topic: pandas
+  description: |
+    `orders` is a DataFrame with columns `customer`, `amount`, `status`. Write `summarize(orders)` that:
+    1. keeps only rows with `status == "paid"`,
+    2. groups by `customer`, computing `total` (sum of amount) and `orders` (count),
+    3. returns a DataFrame with columns `customer, total, orders` sorted by `total` descending, index reset.
+  examples:
+    - input: "customer=[a,b,a,c], amount=[10,5,20,7], status=[paid,paid,paid,refunded]"
+      output: "a 30 2 / b 5 1"
+  constraints: ["Return a new DataFrame; do not modify the input"]
+  hints:
+    - "Boolean-mask first: orders[orders.status == 'paid']."
+    - ".groupby('customer').agg(total=('amount', 'sum'), orders=('amount', 'size')).reset_index()"
+  starter: |
+    import pandas as pd
+
+    def summarize(orders):
+        pass
+  setup: |
+    import pandas as pd
+    SAMPLE = pd.DataFrame({"customer": ["a", "b", "a", "c", "b", "d"], "amount": [10, 5, 20, 7, 15, 1], "status": ["paid", "paid", "paid", "refunded", "paid", "paid"]})
+  tests:
+    - {name: "columns", call: "list(summarize(SAMPLE).columns)", expected: ["customer", "total", "orders"]}
+    - {name: "values", call: "summarize(SAMPLE).values.tolist()", expected: [["a", 30, 2], ["b", 20, 2], ["d", 1, 1]]}
+    - {name: "refunds excluded", call: "'c' in summarize(SAMPLE).customer.tolist()", expected: false}
+    - {name: "index reset", call: "summarize(SAMPLE).index.tolist()", expected: [0, 1, 2]}
+  solution: |
+    import pandas as pd
+
+    def summarize(orders):
+        paid = orders[orders["status"] == "paid"]
+        out = (paid.groupby("customer")
+                   .agg(total=("amount", "sum"), orders=("amount", "size"))
+                   .reset_index()
+                   .sort_values("total", ascending=False, kind="stable")
+                   .reset_index(drop=True))
+        return out
+  explanation: |
+    Filter → group → aggregate → sort is the pandas equivalent of `SELECT customer, SUM(amount), COUNT(*) … WHERE status='paid' GROUP BY customer ORDER BY 2 DESC`. Named aggregation (`total=("amount", "sum")`) produces clean column names in one step. The final `reset_index(drop=True)` gives a 0..n-1 index after sorting.
+
+- slug: pandas-impute
+  tracks: [ai-engineer, data-analyst]
+  title: Impute missing values without leakage
+  category: pandas
+  difficulty: medium
+  language: python
+  tags: [pandas, missing values, data leakage]
+  topic: missing-values
+  description: |
+    Write `impute(train, test)` that fills missing values in both DataFrames using statistics **computed from `train` only**:
+    - numeric columns → train **median**
+    - object (string) columns → train **mode** (most frequent; ties → smallest value)
+
+    Return `(train_filled, test_filled)` without modifying the inputs.
+  examples:
+    - input: "train age=[20, NaN, 40], test age=[NaN]"
+      output: "train age=[20, 30, 40], test age=[30]"
+  constraints: ["Every column has at least one non-missing value in train"]
+  hints:
+    - "df.select_dtypes('number').columns gives numeric columns."
+    - "Series.mode() returns sorted modes; take .iloc[0]."
+    - "Build a dict {column: fill_value} from train, then call .fillna(dict) on both."
+  starter: |
+    import pandas as pd
+
+    def impute(train, test):
+        pass
+  setup: |
+    import pandas as pd, numpy as np
+    TR = pd.DataFrame({"age": [20, np.nan, 40, 50], "city": ["x", "y", None, "y"]})
+    TE = pd.DataFrame({"age": [np.nan, 1.0], "city": [None, "z"]})
+  tests:
+    - {name: "train numeric median", call: "impute(TR, TE)[0].age.tolist()", expected: [20.0, 40.0, 40.0, 50.0]}
+    - {name: "test uses train median", call: "impute(TR, TE)[1].age.tolist()", expected: [40.0, 1.0]}
+    - {name: "categorical mode", call: "impute(TR, TE)[1].city.tolist()", expected: ["y", "z"]}
+    - {name: "inputs unchanged", code: "impute(TR, TE); assert TR.age.isna().sum() == 1 and TE.city.isna().sum() == 1"}
+  solution: |
+    import pandas as pd
+
+    def impute(train, test):
+        fills = {}
+        for col in train.columns:
+            if pd.api.types.is_numeric_dtype(train[col]):
+                fills[col] = train[col].median()
+            else:
+                fills[col] = train[col].mode().iloc[0]
+        return train.fillna(fills), test.fillna(fills)
+  explanation: |
+    The fill values are **parameters learned from data**, exactly like model weights, so they must come from the training split. Computing the median on train+test leaks test-set information into training and inflates validation scores. `fillna(dict)` returns new frames, leaving the inputs untouched. In scikit-learn this is `SimpleImputer` inside a `Pipeline`.
+
+- slug: linear-regression-normal-eq
+  title: Linear regression from scratch (normal equation)
+  category: ML from scratch
+  difficulty: medium
+  language: python
+  tags: [linear regression, numpy, least squares]
+  topic: linear-regression
+  description: |
+    Implement `fit_linear(X, y)` returning the weight vector `w` (length d+1, **intercept first**) that minimises squared error. Add a column of ones for the intercept and solve the least-squares problem with `np.linalg.lstsq` (more stable than inverting XᵀX).
+    Then implement `predict(X, w)`.
+  examples:
+    - input: "X = [[1], [2], [3]], y = [3, 5, 7]"
+      output: "w ≈ [1, 2]  (y = 1 + 2x)"
+  constraints: ["X shape (n, d), y shape (n,)"]
+  hints:
+    - "Xb = np.column_stack([np.ones(len(X)), X])"
+    - "w = np.linalg.lstsq(Xb, y, rcond=None)[0]"
+  starter: |
+    import numpy as np
+
+    def fit_linear(X, y):
+        pass
+
+    def predict(X, w):
+        pass
+  tests:
+    - {name: "perfect line", call: "np.round(fit_linear([[1], [2], [3]], [3, 5, 7]), 6).tolist()", expected: [1.0, 2.0]}
+    - name: "recovers noisy coefficients"
+      code: |
+        rng = np.random.default_rng(0)
+        X = rng.normal(size=(500, 3)); y = 4 + X @ np.array([1.5, -2.0, 0.5]) + rng.normal(0, 0.1, 500)
+        w = fit_linear(X, y)
+        assert np.allclose(w, [4, 1.5, -2, 0.5], atol=0.05), w
+    - {name: "predict", call: "predict([[0], [10]], np.array([1.0, 2.0])).tolist()", expected: [1.0, 21.0]}
+    - name: "matches scikit-learn"
+      code: |
+        from sklearn.linear_model import LinearRegression
+        rng = np.random.default_rng(3); X = rng.normal(size=(80, 4)); y = rng.normal(size=80)
+        m = LinearRegression().fit(X, y)
+        assert np.allclose(fit_linear(X, y), np.r_[m.intercept_, m.coef_])
+  solution: |
+    import numpy as np
+
+    def fit_linear(X, y):
+        X = np.asarray(X, dtype=float); y = np.asarray(y, dtype=float)
+        Xb = np.column_stack([np.ones(len(X)), X])
+        return np.linalg.lstsq(Xb, y, rcond=None)[0]
+
+    def predict(X, w):
+        X = np.asarray(X, dtype=float)
+        return w[0] + X @ w[1:]
+  explanation: |
+    The minimiser of ‖Xw − y‖² satisfies the normal equations XᵀXw = Xᵀy. Explicitly inverting XᵀX squares the condition number and fails for collinear features; `lstsq` uses an SVD-based solver instead. The ones column turns the intercept into an ordinary weight.
+
+- slug: logistic-regression-gd
+  title: Logistic regression with gradient descent
+  category: ML from scratch
+  difficulty: hard
+  language: python
+  tags: [logistic regression, gradient descent, cross-entropy]
+  topic: logistic-regression
+  description: |
+    Implement `train_logreg(X, y, lr=0.1, epochs=2000)` with **full-batch gradient descent** on the mean binary cross-entropy. Return `(w, b)`.
+    The gradient is $\nabla_w = \frac{1}{n}X^\top(\sigma(Xw+b) - y)$ and $\partial_b = \text{mean}(\sigma(Xw+b) - y)$.
+    Also write `predict_proba(X, w, b)`.
+  examples:
+    - input: "Two well-separated Gaussian blobs"
+      output: "training accuracy > 0.95"
+  constraints: ["Use a numerically stable sigmoid (clip the logits to [-500, 500] or use np.where)"]
+  hints:
+    - "Start with w = zeros(d), b = 0."
+    - "p = sigmoid(X @ w + b); err = p - y; w -= lr * X.T @ err / n; b -= lr * err.mean()"
+  starter: |
+    import numpy as np
+
+    def sigmoid(z):
+        pass
+
+    def train_logreg(X, y, lr=0.1, epochs=2000):
+        pass
+
+    def predict_proba(X, w, b):
+        pass
+  setup: |
+    import numpy as np
+    _rng = np.random.default_rng(42)
+    XS = np.vstack([_rng.normal(-2, 1, (100, 2)), _rng.normal(2, 1, (100, 2))])
+    YS = np.r_[np.zeros(100), np.ones(100)]
+  tests:
+    - {name: "sigmoid(0)", call: "float(sigmoid(np.array([0.0]))[0])", expected: 0.5}
+    - {name: "stable for large inputs", call: "bool(np.all(np.isfinite(sigmoid(np.array([-1000.0, 1000.0])))))", expected: true}
+    - name: "accuracy > 0.95"
+      code: |
+        w, b = train_logreg(XS, YS)
+        acc = ((predict_proba(XS, w, b) > 0.5) == YS).mean()
+        assert acc > 0.95, f"accuracy {acc}"
+    - name: "loss decreases vs. initial"
+      code: |
+        w, b = train_logreg(XS, YS, epochs=200)
+        p = np.clip(predict_proba(XS, w, b), 1e-12, 1 - 1e-12)
+        loss = -np.mean(YS * np.log(p) + (1 - YS) * np.log(1 - p))
+        assert loss < np.log(2) * 0.5, loss
+  solution: |
+    import numpy as np
+
+    def sigmoid(z):
+        return 1.0 / (1.0 + np.exp(-np.clip(z, -500, 500)))
+
+    def train_logreg(X, y, lr=0.1, epochs=2000):
+        X = np.asarray(X, float); y = np.asarray(y, float)
+        n, d = X.shape
+        w, b = np.zeros(d), 0.0
+        for _ in range(epochs):
+            err = sigmoid(X @ w + b) - y
+            w -= lr * X.T @ err / n
+            b -= lr * err.mean()
+        return w, b
+
+    def predict_proba(X, w, b):
+        return sigmoid(np.asarray(X, float) @ w + b)
+  explanation: |
+    The elegant gradient `Xᵀ(p − y)/n` comes from the derivative of cross-entropy through the sigmoid: the σ'(z) terms cancel. Initial loss with w = 0 is log 2 ≈ 0.693 (p = 0.5 everywhere); a separable problem drives it well below half of that. Clipping the logits avoids overflow warnings in `exp`.
+
+- slug: kmeans-scratch
+  title: K-Means from scratch
+  category: ML from scratch
+  difficulty: hard
+  language: python
+  tags: [k-means, clustering, numpy]
+  topic: kmeans
+  description: |
+    Implement `kmeans(X, k, iters=100, seed=0)` returning `(centroids, labels)`:
+    1. initialise centroids as `k` distinct rows chosen with `np.random.default_rng(seed).choice(n, k, replace=False)`,
+    2. **assign** each point to its nearest centroid,
+    3. **update** each centroid to the mean of its points (keep the old centroid if a cluster is empty),
+    4. stop when assignments no longer change or after `iters` iterations.
+
+    The tests use `seed=5`. Try other seeds on the same data afterwards: with plain random initialisation fewer than half of them find the three true clusters — which is exactly why k-means++ initialisation and multiple restarts (`n_init`) exist.
+  examples:
+    - input: "three well separated blobs, k = 3"
+      output: "each blob gets its own label"
+  constraints: ["Vectorise the assignment step (no loop over points)"]
+  hints:
+    - "Distances: ((X[:, None, :] - C[None, :, :])**2).sum(-1) has shape (n, k)."
+    - "labels = d.argmin(1); for j in range(k): C[j] = X[labels == j].mean(0) if any."
+  starter: |
+    import numpy as np
+
+    def kmeans(X, k, iters=100, seed=0):
+        X = np.asarray(X, float)
+        pass
+  setup: |
+    import numpy as np
+    _r = np.random.default_rng(7)
+    BLOBS = np.vstack([_r.normal(c, 0.3, (60, 2)) for c in [(0, 0), (5, 5), (0, 6)]])
+  tests:
+    - name: "finds the three blobs"
+      code: |
+        C, lab = kmeans(BLOBS, 3, seed=5)
+        groups = [set(lab[i*60:(i+1)*60]) for i in range(3)]
+        assert all(len(g) == 1 for g in groups), groups
+        assert len(set.union(*groups)) == 3
+    - name: "centroids near true centres"
+      code: |
+        C, _ = kmeans(BLOBS, 3, seed=5)
+        for c in [(0, 0), (5, 5), (0, 6)]:
+            assert np.min(np.linalg.norm(C - np.array(c), axis=1)) < 0.2
+    - {name: "label shape", call: "kmeans(BLOBS, 2)[1].shape[0]", expected: 180}
+  solution: |
+    import numpy as np
+
+    def kmeans(X, k, iters=100, seed=0):
+        X = np.asarray(X, float)
+        rng = np.random.default_rng(seed)
+        C = X[rng.choice(len(X), k, replace=False)].copy()
+        labels = None
+        for _ in range(iters):
+            d = ((X[:, None, :] - C[None, :, :]) ** 2).sum(-1)
+            new = d.argmin(1)
+            if labels is not None and np.array_equal(new, labels):
+                break
+            labels = new
+            for j in range(k):
+                if np.any(labels == j):
+                    C[j] = X[labels == j].mean(0)
+        return C, labels
+  explanation: |
+    Lloyd's algorithm alternates two steps that each can only decrease the within-cluster sum of squares, so it always converges — but to a local optimum that depends on initialisation (hence k-means++ and multiple restarts in practice). Broadcasting `(n,1,d) − (1,k,d)` computes all n·k distances at once.
+
+- slug: knn-classifier
+  title: k-NN classifier
+  category: ML from scratch
+  difficulty: medium
+  language: python
+  tags: [knn, classification, numpy]
+  topic: knn
+  description: |
+    Implement `knn_predict(X_train, y_train, X_test, k)` that predicts each test point's label by **majority vote** of its `k` nearest training points (Euclidean). Break vote ties by choosing the **smallest label**.
+  examples:
+    - input: "train: (0,0)→0, (1,0)→0, (5,5)→1; test (0.5, 0), k=1"
+      output: "[0]"
+  constraints: ["Labels are non-negative integers"]
+  hints:
+    - "Compute an (m, n) distance matrix, then np.argsort(d, axis=1)[:, :k]."
+    - "np.bincount(labels).argmax() returns the smallest label among ties."
+  starter: |
+    import numpy as np
+
+    def knn_predict(X_train, y_train, X_test, k):
+        pass
+  tests:
+    - {name: "k=1", call: "knn_predict(np.array([[0, 0], [1, 0], [5, 5]]), np.array([0, 0, 1]), np.array([[0.5, 0], [4, 4]]), 1).tolist()", expected: [0, 1]}
+    - {name: "tie → smallest label", call: "knn_predict(np.array([[0.], [2.]]), np.array([1, 0]), np.array([[1.]]), 2).tolist()", expected: [0]}
+    - name: "matches scikit-learn"
+      code: |
+        from sklearn.neighbors import KNeighborsClassifier
+        rng = np.random.default_rng(0)
+        Xtr = rng.normal(size=(200, 4)); ytr = (Xtr[:, 0] + Xtr[:, 1] > 0).astype(int); Xte = rng.normal(size=(50, 4))
+        sk = KNeighborsClassifier(5).fit(Xtr, ytr).predict(Xte)
+        assert (knn_predict(Xtr, ytr, Xte, 5) == sk).mean() > 0.97
+  solution: |
+    import numpy as np
+
+    def knn_predict(X_train, y_train, X_test, k):
+        Xtr, Xte = np.asarray(X_train, float), np.asarray(X_test, float)
+        d = ((Xte[:, None, :] - Xtr[None, :, :]) ** 2).sum(-1)
+        idx = np.argsort(d, axis=1, kind="stable")[:, :k]
+        return np.array([np.bincount(y_train[row]).argmax() for row in idx])
+  explanation: |
+    k-NN has no training step — the cost is at prediction time: O(m·n·d) distances. `argsort` along each row gives neighbours in distance order; `bincount(...).argmax()` counts votes and returns the first (smallest) label on ties. Feature scaling matters a lot because Euclidean distance mixes units.
+
+- slug: confusion-metrics
+  title: Precision, recall and F1 from predictions
+  category: ML from scratch
+  difficulty: easy
+  language: python
+  tags: [metrics, classification, confusion matrix]
+  topic: classification-metrics
+  description: |
+    Write `metrics(y_true, y_pred)` for binary labels (0/1) returning a dict with keys `tp, fp, fn, tn, precision, recall, f1, accuracy`.
+    If a denominator is 0, the metric is 0.0.
+  examples:
+    - input: "y_true = [1, 0, 1, 1], y_pred = [1, 1, 0, 1]"
+      output: "tp=2 fp=1 fn=1 tn=0 precision=0.667 recall=0.667 f1=0.667 accuracy=0.5"
+  constraints: []
+  hints:
+    - "tp = sum(t == 1 and p == 1) etc."
+    - "f1 = 2PR / (P + R)"
+  starter: |
+    def metrics(y_true, y_pred):
+        pass
+  tests:
+    - {name: "example", call: "metrics([1, 0, 1, 1], [1, 1, 0, 1])", expected: {tp: 2, fp: 1, fn: 1, tn: 0, precision: 0.6666666667, recall: 0.6666666667, f1: 0.6666666667, accuracy: 0.5}, tol: 1.0e-6}
+    - {name: "no positives predicted", call: "metrics([1, 0], [0, 0])['precision']", expected: 0.0}
+    - {name: "perfect", call: "metrics([0, 1, 1], [0, 1, 1])['f1']", expected: 1.0}
+  solution: |
+    def metrics(y_true, y_pred):
+        pairs = list(zip(y_true, y_pred))
+        tp = sum(t == 1 and p == 1 for t, p in pairs)
+        fp = sum(t == 0 and p == 1 for t, p in pairs)
+        fn = sum(t == 1 and p == 0 for t, p in pairs)
+        tn = sum(t == 0 and p == 0 for t, p in pairs)
+        div = lambda a, b: a / b if b else 0.0
+        precision, recall = div(tp, tp + fp), div(tp, tp + fn)
+        return {"tp": tp, "fp": fp, "fn": fn, "tn": tn, "precision": precision, "recall": recall,
+                "f1": div(2 * precision * recall, precision + recall), "accuracy": div(tp + tn, len(pairs))}
+  explanation: |
+    Precision answers "of what I flagged, how much was right?", recall "of what was really positive, how much did I catch?". F1 is their harmonic mean — it is low if either is low. Guarding zero denominators matches scikit-learn's `zero_division=0` behaviour.
+
+- slug: gradient-descent-1d
+  title: Gradient descent with a stopping rule
+  category: ML from scratch
+  difficulty: easy
+  language: python
+  tags: [optimization, gradient descent]
+  topic: gradient-descent
+  description: |
+    Write `minimize(grad, x0, lr, tol=1e-8, max_iter=10000)` that runs gradient descent `x ← x − lr·grad(x)` on a scalar function and stops when `|grad(x)| < tol` or after `max_iter` steps. Return `(x, steps)`.
+    If `x` becomes `inf` or NaN (divergence), raise `ValueError("diverged")`.
+  examples:
+    - input: "grad = lambda x: 2*(x-3), x0 = 0, lr = 0.1"
+      output: "(≈3.0, ~80)"
+  constraints: []
+  hints:
+    - "Use math.isfinite(x) to detect divergence."
+  starter: |
+    import math
+
+    def minimize(grad, x0, lr, tol=1e-8, max_iter=10000):
+        pass
+  tests:
+    - {name: "converges to 3", call: "round(minimize(lambda x: 2*(x-3), 0.0, 0.1)[0], 6)", expected: 3.0}
+    - {name: "one step with lr=0.5", call: "minimize(lambda x: 2*(x-3), 0.0, 0.5)[1]", expected: 1}
+    - name: "diverges with lr=1.5"
+      code: |
+        try:
+            minimize(lambda x: 2*(x-3), 0.0, 1.5)
+            assert False, "should raise"
+        except ValueError as e:
+            assert "diverged" in str(e)
+  solution: |
+    import math
+
+    def minimize(grad, x0, lr, tol=1e-8, max_iter=10000):
+        x = x0
+        for step in range(max_iter + 1):
+            g = grad(x)
+            if not math.isfinite(x) or not math.isfinite(g):
+                raise ValueError("diverged")
+            if abs(g) < tol:
+                return x, step
+            x -= lr * g
+        return x, max_iter
+  explanation: |
+    For f(x) = (x−3)², the error is multiplied by (1 − 2·lr) each step: lr = 0.5 lands exactly on the minimum, lr = 0.1 shrinks the error by 0.8 per step, and lr > 1 grows it — divergence. Always guard training loops against NaN/inf.
+
+- slug: tokenizer-bpe-merge
+  title: One step of Byte-Pair Encoding
+  category: NLP
+  difficulty: medium
+  language: python
+  tags: [tokenization, BPE, LLM]
+  topic: tokenization
+  description: |
+    BPE tokenizers (used by GPT-style models) learn merges by repeatedly fusing the most frequent adjacent symbol pair.
+    Write `most_frequent_pair(words)` where `words` maps a tuple of symbols to its corpus count, e.g. `{('l','o','w'): 5}`, returning the pair with the highest total count (ties → lexicographically smallest pair). Then write `merge(words, pair)` returning a new dict where every occurrence of that pair is fused into one symbol.
+  examples:
+    - input: "{('l','o','w'): 5, ('l','o','t'): 2}"
+      output: "most frequent pair ('l','o') with count 7 → merge gives {('lo','w'): 5, ('lo','t'): 2}"
+  constraints: []
+  hints:
+    - "Count pairs with zip(sym, sym[1:]), weighted by the word count."
+    - "When merging, scan left to right; if (s[i], s[i+1]) == pair, emit s[i]+s[i+1] and skip 2."
+  starter: |
+    from collections import Counter
+
+    def most_frequent_pair(words):
+        pass
+
+    def merge(words, pair):
+        pass
+  tests:
+    - {name: "pair", call: "most_frequent_pair({('l','o','w'): 5, ('l','o','t'): 2})", expected: ["l", "o"]}
+    - {name: "merge", call: "sorted(merge({('l','o','w'): 5, ('l','o','t'): 2}, ('l','o')).items())", expected: [[["lo", "t"], 2], [["lo", "w"], 5]]}
+    - {name: "repeated pair", call: "list(merge({('a','a','a','a'): 1}, ('a','a')).keys())[0]", expected: ["aa", "aa"]}
+    - {name: "tie → smallest", call: "most_frequent_pair({('b','a'): 1, ('a','b'): 1})", expected: ["a", "b"]}
+  solution: |
+    from collections import Counter
+
+    def most_frequent_pair(words):
+        c = Counter()
+        for sym, n in words.items():
+            for p in zip(sym, sym[1:]):
+                c[p] += n
+        return min(c, key=lambda p: (-c[p], p))
+
+    def merge(words, pair):
+        out = {}
+        for sym, n in words.items():
+            new, i = [], 0
+            while i < len(sym):
+                if i + 1 < len(sym) and (sym[i], sym[i + 1]) == pair:
+                    new.append(sym[i] + sym[i + 1]); i += 2
+                else:
+                    new.append(sym[i]); i += 1
+            out[tuple(new)] = out.get(tuple(new), 0) + n
+        return out
+  explanation: |
+    Training a BPE tokenizer is just this loop repeated tens of thousands of times: count pairs, merge the most frequent, record the merge. Frequent character sequences ("ing", "the") become single tokens, rare words split into pieces — which is why LLMs never hit an out-of-vocabulary word.
+
+- slug: cosine-top-k
+  title: Semantic search — cosine top-k
+  category: NLP
+  difficulty: medium
+  language: python
+  tags: [embeddings, cosine similarity, RAG, numpy]
+  topic: rag
+  description: |
+    Write `top_k(query, docs, k)` where `query` is a vector (d,) and `docs` a matrix (n, d) of embeddings. Return the indices of the `k` documents with highest **cosine similarity**, best first. Zero vectors have similarity 0.
+    This is the retrieval step of a RAG pipeline.
+  examples:
+    - input: "query = [1, 0], docs = [[0, 1], [2, 0.1], [1, 1]], k = 2"
+      output: "[1, 2]"
+  constraints: ["Use vectorised NumPy"]
+  hints:
+    - "Normalise rows: docs / np.linalg.norm(docs, axis=1, keepdims=True) — guard against 0 norms."
+    - "np.argsort(-sims)[:k]"
+  starter: |
+    import numpy as np
+
+    def top_k(query, docs, k):
+        pass
+  tests:
+    - {name: "example", call: "list(top_k(np.array([1., 0.]), np.array([[0., 1.], [2., 0.1], [1., 1.]]), 2))", expected: [1, 2]}
+    - {name: "scale invariant", call: "list(top_k(np.array([3., 3.]), np.array([[100., 100.], [1., 0.]]), 1))", expected: [0]}
+    - {name: "zero vector safe", call: "list(top_k(np.array([1., 0.]), np.array([[0., 0.], [1., 0.]]), 2))", expected: [1, 0]}
+  solution: |
+    import numpy as np
+
+    def top_k(query, docs, k):
+        q = np.asarray(query, float); D = np.asarray(docs, float)
+        dn = np.linalg.norm(D, axis=1); qn = np.linalg.norm(q)
+        sims = (D @ q) / np.where(dn * qn == 0, 1, dn * qn)
+        return np.argsort(-sims, kind="stable")[:k]
+  explanation: |
+    Cosine similarity ignores vector length and compares direction — appropriate for embeddings, whose norms often carry little meaning. Vector databases precompute normalised vectors so similarity becomes a single dot product, then use approximate nearest-neighbour indexes (HNSW, IVF) instead of a full sort when n is in the millions.
+
+- slug: chunk-text
+  title: Overlapping text chunker for RAG
+  category: NLP
+  difficulty: easy
+  language: python
+  tags: [RAG, chunking, strings]
+  topic: rag
+  description: |
+    Write `chunk(words, size, overlap)` that splits a list of words into chunks of `size` words where consecutive chunks share `overlap` words. The last chunk may be shorter; do not emit a chunk that is entirely contained in the previous one.
+  examples:
+    - input: "words = list('abcdefg'), size = 3, overlap = 1"
+      output: "[['a','b','c'], ['c','d','e'], ['e','f','g']]"
+  constraints: ["0 ≤ overlap < size"]
+  hints:
+    - "The step between chunk starts is size − overlap."
+    - "Stop once a chunk reaches the end of the list."
+  starter: |
+    def chunk(words, size, overlap):
+        pass
+  tests:
+    - {name: "example", call: "chunk(list('abcdefg'), 3, 1)", expected: [["a", "b", "c"], ["c", "d", "e"], ["e", "f", "g"]]}
+    - {name: "no overlap", call: "chunk(list('abcde'), 2, 0)", expected: [["a", "b"], ["c", "d"], ["e"]]}
+    - {name: "short input", call: "chunk(['x'], 4, 2)", expected: [["x"]]}
+    - {name: "empty", call: "chunk([], 4, 2)", expected: []}
+  solution: |
+    def chunk(words, size, overlap):
+        step, out = size - overlap, []
+        for start in range(0, len(words), step):
+            out.append(words[start:start + size])
+            if start + size >= len(words):
+                break
+        return out
+  explanation: |
+    Overlap preserves context that would otherwise be cut at chunk boundaries, so a sentence split across chunks can still be retrieved. Real systems chunk by tokens rather than words and prefer semantic boundaries (headings, paragraphs), but the sliding-window logic is the same.

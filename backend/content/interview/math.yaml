@@ -1,0 +1,135 @@
+category: math
+questions:
+  - slug: math-eigen-meaning
+    subcategory: Linear algebra
+    difficulty: intermediate
+    roles: [applied_scientist, ai_engineer, fresher]
+    topic: eigenvalues-eigenvectors
+    question: "What are eigenvalues and eigenvectors, and where do they show up in machine learning?"
+    answer: |
+      For a square matrix A, an eigenvector v ≠ 0 satisfies **Av = λv**: applying A only scales v by the eigenvalue λ, without changing its direction.
+      In ML:
+      - **PCA**: eigenvectors of the covariance matrix are the principal directions; eigenvalues are the variance along each.
+      - **Optimisation**: eigenvalues of the Hessian describe curvature. The ratio λ_max/λ_min (condition number) explains slow, zig-zagging gradient descent, and stable learning rates must be below 2/λ_max.
+      - **Spectral clustering / graphs**: eigenvectors of the graph Laplacian.
+      - **RNN stability**: repeated multiplication by W explodes or vanishes depending on whether its largest |λ| is above or below 1.
+      - PageRank is the leading eigenvector of a transition matrix.
+    key_points:
+      - "Definition Av = λv: direction unchanged, only scaled :: av = λv, av=λv, scaled, direction, stretch"
+      - "PCA uses covariance eigenvectors :: pca, covariance, principal"
+      - "Hessian eigenvalues = curvature / conditioning :: hessian, curvature, condition"
+      - "Another application (RNN stability, spectral, PageRank) :: rnn, spectral, pagerank, laplacian, explod, vanish"
+
+  - slug: math-svd-pca
+    subcategory: Linear algebra
+    difficulty: advanced
+    roles: [applied_scientist, ai_engineer]
+    topic: svd
+    question: "How are SVD and PCA related? Why do libraries compute PCA via SVD?"
+    answer: |
+      SVD factorises any matrix X (n×d) as **X = UΣVᵀ**, with orthonormal U, V and non-negative singular values σᵢ.
+      If X is **centred**, the covariance is C = XᵀX/(n−1) = VΣ²Vᵀ/(n−1). So the right singular vectors V are the principal components and the eigenvalues of C are σᵢ²/(n−1). The projected data (scores) are XV = UΣ.
+      Libraries use SVD because forming XᵀX squares the condition number and loses precision; SVD works on X directly, is numerically stable, and randomised/truncated SVD scales to large sparse data. Truncated SVD (keeping top-k singular values) gives the best rank-k approximation (Eckart–Young) — the same idea behind LoRA's low-rank updates and latent semantic analysis.
+    key_points:
+      - "SVD X = UΣVᵀ :: uσvᵀ, u σ v, singular value"
+      - "Centred data: V are principal components, eigenvalues = σ²/(n−1) :: centred, centered, principal component, σ², squared"
+      - "Numerical stability: avoid forming XᵀX :: stable, stability, condition, precision"
+      - "Low-rank approximation / Eckart–Young :: low-rank, low rank, eckart, truncated, best rank"
+
+  - slug: math-chain-rule-backprop
+    subcategory: Calculus
+    difficulty: intermediate
+    roles: [fresher, junior_ml, ai_engineer, applied_scientist]
+    topic: chain-rule
+    question: "Explain the chain rule and how backpropagation uses it."
+    answer: |
+      For a composition y = f(g(x)), the chain rule gives dy/dx = f′(g(x))·g′(x): local derivatives **multiply** along the path. With several paths, contributions **add** (multivariate chain rule).
+      A neural network is a long composition L = ℓ(f_L(…f_1(x))). Backpropagation applies the chain rule from the loss backwards: each layer receives ∂L/∂(output), multiplies by its local Jacobian to get ∂L/∂(input) to pass back, and ∂L/∂(weights) to update.
+      Doing it in reverse (reverse-mode autodiff) costs about one extra forward pass regardless of the number of parameters, which is why we can train models with billions of weights. The multiplication of many local derivatives also explains vanishing/exploding gradients.
+    key_points:
+      - "Derivative of a composition = product of local derivatives :: product, multiply, f′(g(x)), f'(g(x)), composition"
+      - "Backprop applies the chain rule from the loss backwards layer by layer :: backward, reverse, from the loss, layer by layer"
+      - "Reverse mode is efficient: cost ~ one forward pass :: efficient, reverse-mode, reverse mode, one pass, autodiff"
+      - "Links to vanishing/exploding gradients :: vanish, explod"
+
+  - slug: math-bayes-test
+    subcategory: Probability
+    difficulty: beginner
+    roles: [fresher, applied_scientist, ai_engineer]
+    topic: bayes-theorem
+    question: "A disease affects 1% of people. A test has 95% sensitivity and 90% specificity. If someone tests positive, what is the probability they have the disease?"
+    answer: |
+      Use Bayes' theorem: P(D|+) = P(+|D)P(D) / P(+).
+      - P(+|D)·P(D) = 0.95 × 0.01 = 0.0095
+      - P(+|¬D)·P(¬D) = 0.10 × 0.99 = 0.099
+      - P(+) = 0.0095 + 0.099 = 0.1085
+      - P(D|+) = 0.0095 / 0.1085 ≈ **8.8%**
+      With natural frequencies: of 1000 people, 10 are sick and ~9.5 test positive; 990 are healthy and 99 test positive — so only ~9.5 of ~108.5 positives are sick. The low **base rate** dominates. This is exactly why fraud or rare-defect classifiers have low precision even with high accuracy.
+    key_points:
+      - "Applies Bayes' theorem P(D|+) = P(+|D)P(D)/P(+) :: bayes, p(+|d), posterior, likelihood"
+      - "Computes P(+) with the law of total probability :: total probability, 0.1085, false positive, 0.099"
+      - "Correct answer ≈ 8.8% :: 8.8, 8.7, 0.088, 9%"
+      - "Explains base-rate effect / link to precision :: base rate, prior, precision, rare"
+
+  - slug: math-mle-mse
+    subcategory: Statistics
+    difficulty: advanced
+    roles: [applied_scientist, ai_engineer]
+    topic: mle
+    question: "Show that minimising mean squared error is equivalent to maximum likelihood under Gaussian noise. What loss corresponds to Laplace noise?"
+    answer: |
+      Assume y = f(x; θ) + ε with ε ~ N(0, σ²). The likelihood of one point is (1/√(2πσ²))·exp(−(y − f(x))²/(2σ²)).
+      The negative log-likelihood over n i.i.d. points is n·log√(2πσ²) + (1/(2σ²))Σ(yᵢ − f(xᵢ))². The first term and the factor 1/(2σ²) do not depend on θ, so **maximising likelihood ⇔ minimising Σ(y − f)²**, i.e. MSE.
+      With Laplace noise p(ε) ∝ exp(−|ε|/b), the NLL is proportional to Σ|yᵢ − f(xᵢ)| — **mean absolute error**, which is robust to outliers and estimates the conditional median rather than the mean. Similarly, Bernoulli likelihood gives binary cross-entropy.
+    key_points:
+      - "Writes the Gaussian likelihood / negative log-likelihood :: gaussian, likelihood, log, nll, exp"
+      - "Constant terms drop, leaving the sum of squared errors :: constant, squared, sum of squares, does not depend"
+      - "Laplace noise gives MAE / L1 :: laplace, absolute, mae, l1"
+      - "MAE estimates the median / robust to outliers :: median, outlier, robust"
+
+  - slug: math-kl
+    subcategory: Information theory
+    difficulty: intermediate
+    roles: [applied_scientist, genai_engineer, ai_engineer]
+    topic: kl-divergence
+    question: "What is KL divergence? Is it a distance? Where is it used in deep learning?"
+    answer: |
+      KL(P‖Q) = Σ p(x) log(p(x)/q(x)) measures the expected extra information (nats/bits) needed to encode samples from P using a code optimised for Q. It is ≥ 0 and equals 0 iff P = Q.
+      It is **not a distance metric**: it is asymmetric (KL(P‖Q) ≠ KL(Q‖P)) and violates the triangle inequality. Forward KL (mass-covering) and reverse KL (mode-seeking) behave differently.
+      Relation: cross-entropy H(P, Q) = H(P) + KL(P‖Q), so minimising cross-entropy with fixed labels minimises KL.
+      Uses: the VAE loss regulariser, **knowledge distillation** (match student to teacher distributions), **RLHF / PPO / DPO** (KL penalty keeps the policy near the reference model), variational inference, and drift detection between feature distributions.
+    key_points:
+      - "Formula Σ p log(p/q) and non-negativity :: σ p, sum p, log(p/q), non-negative, ≥ 0, >= 0"
+      - "Asymmetric — not a true distance :: asymmetric, not symmetric, not a distance, not a metric"
+      - "Relation to cross-entropy :: cross-entropy, cross entropy"
+      - "DL uses: VAE, distillation, RLHF penalty :: vae, distillation, rlhf, ppo, dpo, variational"
+
+  - slug: math-gradient-direction
+    subcategory: Calculus
+    difficulty: beginner
+    roles: [fresher, junior_ml]
+    topic: gradients
+    question: "What does the gradient of a function represent, and why do we step in the negative gradient direction?"
+    answer: |
+      The gradient ∇f is the vector of partial derivatives. It points in the direction of **steepest ascent**, and its magnitude is the rate of increase in that direction. It is perpendicular to the function's contour lines.
+      From the first-order Taylor expansion f(θ + Δ) ≈ f(θ) + ∇f·Δ, among all small steps of fixed length, the dot product is most negative when Δ points opposite to ∇f. So **−∇f is the direction of steepest descent**, which is why gradient descent uses θ ← θ − η∇f.
+    key_points:
+      - "Vector of partial derivatives :: partial derivative"
+      - "Points to steepest ascent :: steepest ascent, steepest increase, direction of greatest increase"
+      - "Negative gradient = steepest descent via Taylor / dot product argument :: taylor, dot product, steepest descent, opposite"
+
+  - slug: math-variance-bias-estimator
+    subcategory: Statistics
+    difficulty: intermediate
+    roles: [applied_scientist, fresher]
+    topic: expectation-variance
+    question: "Why do we divide by n−1 instead of n when computing sample variance?"
+    answer: |
+      The sample variance uses deviations from the **sample mean** x̄, which is itself fitted to the data and is closer to the points than the true mean μ. So Σ(xᵢ − x̄)² systematically underestimates Σ(xᵢ − μ)². Mathematically E[Σ(xᵢ − x̄)²] = (n − 1)σ².
+      Dividing by n−1 (**Bessel's correction**) makes the estimator **unbiased**. Intuitively, one degree of freedom is "used up" estimating x̄.
+      For large n the difference is negligible. Dividing by n gives the MLE under a Gaussian (biased, lower variance). NumPy's `std` defaults to `ddof=0` and pandas to `ddof=1` — a common mismatch.
+    key_points:
+      - "Sample mean is fitted to the data, so deviations are underestimated :: underestimate, sample mean, closer"
+      - "Bessel's correction makes it unbiased :: bessel, unbiased"
+      - "Degrees of freedom :: degree of freedom, degrees of freedom"
+      - "Mentions n vs n−1 matters little for large n or ddof difference :: ddof, large n, mle"
