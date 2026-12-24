@@ -98,6 +98,31 @@ bm25 = BM25Okapi([doc.lower().split() for doc in corpus])
 scores = bm25.get_scores("reset password".split())
 ```
 
+## [simple] A simple program to start with
+
+A word is important when it is common in one text but rare in the others.
+
+```python
+import math
+
+texts = ["the cat sat", "the dog ran", "the dog sat"]
+
+def score(word):
+    how_many = sum(word in text.split() for text in texts)
+    return round(math.log(len(texts) / how_many), 2)
+
+for word in ["the", "dog", "cat"]:
+    print(word, "->", score(word))
+```
+
+```output
+the -> 0.0
+dog -> 0.41
+cat -> 1.1
+```
+
+**What it does:** "the" is in every text, so its score is 0. "cat" is in only one text, so it has the highest score: it tells us the most about that text.
+
 ## [example] Worked example: TF-IDF by hand
 
 Three documents: d1 "the cat sat", d2 "the cat ran", d3 "the dog ran fast". N = 3.
@@ -113,7 +138,7 @@ Three documents: d1 "the cat sat", d2 "the cat ran", d3 "the dog ran fast". N = 
 
 d1 (counts) → TF-IDF: the 0, cat 0.405, sat 1.099. "sat" is d1's most distinctive word; "the" contributes nothing. With sklearn's smoothing, idf(the) = ln(4/4) + 1 = 1 and idf(sat) = ln(4/2) + 1 = 1.693, then rows are L2-normalised.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

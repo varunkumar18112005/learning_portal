@@ -103,6 +103,34 @@ Nearest-key join for time: each order gets the latest price **at or before** its
 3. Totals of left-table measures unchanged after a left merge.
 4. No unexpected NaN in merged columns.
 
+## [simple] A simple program to start with
+
+`merge` puts two tables together with a shared column.
+
+```python
+import pandas as pd
+
+orders = pd.DataFrame({"customer": [1, 2, 1], "amount": [100, 50, 30]})
+names = pd.DataFrame({"customer": [1, 2], "name": ["Asha", "Ben"]})
+
+both = orders.merge(names, on="customer")
+print(both)
+print(both.groupby("name")["amount"].sum())
+```
+
+```output
+   customer  amount  name
+0         1     100  Asha
+1         2      50   Ben
+2         1      30  Asha
+name
+Asha    130
+Ben      50
+Name: amount, dtype: int64
+```
+
+**What it does:** The orders have only customer numbers. After the merge, each order also has a name, so the report is easy to read.
+
 ## [example] Worked example: building an analysis table
 
 Inputs: `orders` (order_id, customer_id, product_id, ts, qty), `customers` (customer_id, segment) — with an accidental duplicate, `prices` (product_id, valid_from, price) with price changes over time, and monthly `targets` in wide format.
@@ -113,7 +141,7 @@ Steps:
 3. Revenue per segment per month via `pivot_table`.
 4. Melt the wide targets and merge them to compare actual vs target.
 
-## [python] Merges with validation, merge_asof and reshaping
+## [python_full] Full program (longer)
 
 ```python
 import pandas as pd

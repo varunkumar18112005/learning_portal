@@ -99,11 +99,39 @@ mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORP
 small = cv2.resize(img, (224, 224), interpolation=cv2.INTER_AREA)
 ```
 
+## [simple] A simple program to start with
+
+A picture is a table of numbers. 0 is black and 255 is white.
+
+```python
+import numpy as np
+
+picture = np.array([
+    [0, 100, 200],
+    [50, 150, 250],
+])
+print("Brighter:")
+print(np.minimum(picture + 50, 255))
+print("Black and white only:")
+print(np.where(picture > 120, 255, 0))
+```
+
+```output
+Brighter:
+[[ 50 150 250]
+ [100 200 255]]
+Black and white only:
+[[  0   0 255]
+ [  0 255 255]]
+```
+
+**What it does:** To make it brighter, we add 50 to each number, but never go above 255. For black and white, each number above 120 becomes 255 and the rest become 0.
+
 ## [example] Worked example: a 3×3 Sobel response
 
 Patch [[10, 10, 80], [10, 10, 80], [10, 10, 80]] (dark left, bright right). $G_x$ = (−10 + 80) + 2(−10 + 80) + (−10 + 80) = 70 + 140 + 70 = 280; $G_y$ = 0 (rows identical) → strong vertical edge, magnitude 280.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

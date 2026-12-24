@@ -44,27 +44,16 @@ quiz:
 
 ## [overview] What is polymorphism?
 
-**Polymorphism** ("many forms") means code can work with objects of different types through a **shared interface**, and each object responds in its own way.
+**Polymorphism** means that the same action works in a different way for each object.
+
+Tell a dog, a cat and a cow to "speak", and each makes its own sound. In code, each class has a method with the **same name**:
 
 ```pysnippet
-class Cat:
-    def speak(self):
-        return "meow"
-class Dog:
-    def speak(self):
-        return "woof"
-
-for animal in [Cat(), Dog()]:
-    print(animal.speak())        # same call, different behaviour
+for animal in [Dog(), Cat(), Cow()]:
+    animal.speak()
 ```
 
-Python supports polymorphism in several ways:
-
-- **Method overriding** in subclasses (inheritance-based).
-- **Duck typing**: any object with the right methods works, no common parent required.
-- **Protocols / abstract base classes** to document and check interfaces.
-- **Operator overloading** via dunder methods (`+`, `==`, `len()`, `[]`).
-- **Single dispatch**: `functools.singledispatch` picks a function implementation by argument type.
+The loop does not need to know which animal it has. It calls `speak()`, and each object does its own version.
 
 ## [why] Why this matters for AI engineers
 
@@ -218,6 +207,8 @@ Circle 3.14
 total area: 24.71
 ```
 
+A circle and a square work out their area in different ways, but both have a method called `area`. So one loop can handle both.
+
 ### Polymorphism with inheritance
 
 ```python
@@ -242,6 +233,8 @@ emailing: Your order has shipped
 texting: Your order
 message: Your order has shipped
 ```
+
+`Email` and `SMS` replace `send` with their own version. The loop calls `send` on each one without asking what it is.
 
 ### Make + and == work on your own class
 
@@ -268,6 +261,8 @@ print(total == Money(200))
 Rs 200
 True
 ```
+
+When you write `a + b`, Python calls `__add__`. For `==` it calls `__eq__`, and for `print` it calls `__str__`.
 
 ### What happens when the method is missing
 

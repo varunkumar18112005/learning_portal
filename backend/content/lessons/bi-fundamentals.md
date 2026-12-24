@@ -113,6 +113,30 @@ Self-service gives speed and flexibility; governance gives consistency and trust
 | Looker | governed semantic layer in code, Git | LookML |
 | Looker Studio | free, Google ecosystem | simple calculated fields |
 
+## [simple] A simple program to start with
+
+Two teams have two different numbers, because they use two different rules.
+
+```python
+orders = [
+    {"amount": 100, "refunded": False},
+    {"amount": 50, "refunded": True},
+]
+
+sales_team = sum(o["amount"] for o in orders)
+finance_team = sum(o["amount"] for o in orders if not o["refunded"])
+
+print("Sales team says:", sales_team)
+print("Finance team says:", finance_team)
+```
+
+```output
+Sales team says: 150
+Finance team says: 100
+```
+
+**What it does:** Both calculated correctly, but only finance leaves out refunds. A BI tool keeps **one** agreed rule for "revenue", and every report uses it.
+
 ## [example] Worked example: tracing a mismatch
 
 Finance reports March revenue of 1.20M; the sales dashboard says 1.26M. Tracing:
@@ -123,7 +147,7 @@ Fix: a certified `Net Revenue` measure (by invoice date) in the shared model, us
 
 The code reproduces the mismatch with three "definitions" of revenue.
 
-## [python] One dataset, three revenue numbers
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

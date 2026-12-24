@@ -90,6 +90,30 @@ Plot your data as dots: house size on the x-axis, price on the y-axis. Linear re
 
 With more features, the "line" becomes a flat plane (two features) or a hyperplane (many features), but the idea is the same.
 
+## [simple] A simple program to start with
+
+Linear regression finds the straight line that fits the points best.
+
+```python
+from sklearn.linear_model import LinearRegression
+
+size = [[50], [80], [100], [120]]        # square metres
+price = [105, 160, 205, 240]             # in thousands
+
+model = LinearRegression()
+model.fit(size, price)
+
+print("Price per metre:", round(model.coef_[0], 2))
+print("Price of a 90 m2 house:", round(model.predict([[90]])[0]))
+```
+
+```output
+Price per metre: 1.95
+Price of a 90 m2 house: 182
+```
+
+**What it does:** The model learned that every extra square metre adds about 1.95 thousand. It uses that line to guess the price of a house it has not seen.
+
 ## [analogy] Real-world analogy
 
 A taxi fare is roughly a **fixed start fee plus a price per kilometre**. If you collected 100 receipts with distances and fares, linear regression would recover both numbers: the intercept ($w_0$, the start fee) and the slope ($w_1$, price per km). Receipts that don't sit exactly on the line — traffic jams, tips — are the noise the model can't explain.
@@ -172,7 +196,7 @@ Now increase the polynomial degree and compare training and test error — the s
 
 ::viz[polynomial-fit]
 
-## [python] Python implementation
+## [python_full] Full program (longer)
 
 From scratch with NumPy, checked against scikit-learn:
 

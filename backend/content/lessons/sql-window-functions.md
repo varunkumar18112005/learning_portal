@@ -117,11 +117,38 @@ Window functions are computed after WHERE/GROUP BY/HAVING and before ORDER BY/LI
 ### Windows over aggregates
 You can window over a grouped result: `SUM(SUM(amount)) OVER ()` gives the grand total next to each group — useful for shares.
 
+## [simple] A simple program to start with
+
+A window function calculates over many rows but keeps every row.
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE sales (day INTEGER, amount INTEGER)")
+db.execute("INSERT INTO sales VALUES (1, 100), (2, 50), (3, 70)")
+
+query = """
+SELECT day, amount, SUM(amount) OVER (ORDER BY day) AS total_so_far
+FROM sales
+"""
+for row in db.execute(query):
+    print(row)
+```
+
+```output
+(1, 100, 100)
+(2, 50, 150)
+(3, 70, 220)
+```
+
+**What it does:** `GROUP BY` would give one total. `OVER` gives a running total on every row: 100, then 150, then 220.
+
 ## [example] Worked example: a monthly regional report
 
 From `sales(region, month, revenue)` produce, in one query: MoM growth per region, running year-to-date revenue, each region's share of the month's total, and the region rank within the month. Then filter to each month's top region with a CTE.
 
-## [python] Window functions in SQLite
+## [python_full] Full program (longer)
 
 ```python
 import sqlite3

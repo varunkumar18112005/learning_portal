@@ -106,6 +106,29 @@ Also common: **wide denormalised tables** ("one big table") for specific use cas
 | Users | BI, analysts | data science, ML, engineering | both |
 | Examples | Snowflake, BigQuery | S3/ADLS + Spark | Databricks (Delta), Iceberg, Hudi |
 
+## [simple] A simple program to start with
+
+A warehouse keeps clean data from many places so that you can ask questions about it.
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE sales (city TEXT, amount INTEGER)")
+db.execute("INSERT INTO sales VALUES ('Delhi', 100), ('Pune', 50), ('Delhi', 200)")
+
+rows = db.execute("SELECT city, SUM(amount) FROM sales GROUP BY city")
+for city, total in rows:
+    print(city, total)
+```
+
+```output
+Delhi 300
+Pune 50
+```
+
+**What it does:** We make a table, put three sales in it and ask for the total of each city. This small database works like a tiny warehouse.
+
 ## [example] Worked example: revenue by category and country
 
 ```sql
@@ -123,7 +146,7 @@ On a 5-billion-row fact table partitioned by date and clustered by product_key, 
 
 For ML, the same model provides features like "customer's revenue in category X over 90 days" with a few `GROUP BY`s.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import sqlite3, zlib, json

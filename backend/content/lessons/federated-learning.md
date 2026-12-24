@@ -89,11 +89,43 @@ class Client(fl.client.NumPyClient):
 strategy = fl.server.strategy.FedAvg(fraction_fit=0.1, min_available_clients=50)    # or FedProx, FedAdam, DP wrappers
 ```
 
+## [simple] A simple program to start with
+
+Phones learn on their own data. Only the result is sent, never the data.
+
+```python
+phones = {
+    "phone A": [10, 12, 14],
+    "phone B": [20, 22],
+}
+
+def learn(private_data):
+    return sum(private_data) / len(private_data), len(private_data)
+
+total = 0
+people = 0
+for name, data in phones.items():
+    result, size = learn(data)
+    print(name, "sends only", result)
+    total = total + result * size
+    people = people + size
+
+print("Shared model:", total / people)
+```
+
+```output
+phone A sends only 12.0
+phone B sends only 21.0
+Shared model: 15.6
+```
+
+**What it does:** The server sees 12.0 and 21.0, but not the private numbers. A phone with more data counts more in the final average.
+
 ## [example] Worked example: weighted averaging
 
 Client A (800 examples) has weight 0.4; client B (200 examples) has weight 0.9 for the same parameter. FedAvg → (800·0.4 + 200·0.9)/1000 = (320 + 180)/1000 = **0.50**.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -107,13 +107,35 @@ out = model.generate(**ids, max_new_tokens=30, do_sample=True, temperature=0.8, 
 print(tok.decode(out[0]))
 ```
 
+## [simple] A simple program to start with
+
+GPT writes text by guessing the next word, again and again.
+
+```python
+next_word = {"I": "like", "like": "to", "to": "read", "read": "books"}
+
+text = ["I"]
+while text[-1] in next_word:
+    text.append(next_word[text[-1]])
+    print(" ".join(text))
+```
+
+```output
+I like
+I like to
+I like to read
+I like to read books
+```
+
+**What it does:** Look at the last word, choose the next one, add it, and repeat. A real GPT looks at **all** the earlier words, and gives a chance to every possible next word.
+
 ## [example] Worked example: loss, perplexity and compute
 
 - Vocabulary 50,000: an untrained model predicting uniformly has loss $\ln 50{,}000 = 10.8$ nats, perplexity 50,000.
 - A model reaching loss 2.0 has perplexity $e^2 = 7.4$.
 - Training a 1B-parameter model on 20B tokens (Chinchilla-optimal): $C = 6 \times 10^9 \times 2 \times 10^{10} = 1.2 \times 10^{20}$ FLOPs. At 40% utilisation of a GPU doing $10^{15}$ FLOP/s (bf16), that's $1.2 \times 10^{20} / 4 \times 10^{14} = 3 \times 10^5$ s ≈ 83 GPU-hours.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

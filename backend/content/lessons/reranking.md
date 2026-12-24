@@ -83,11 +83,34 @@ scores = reranker.predict(pairs, batch_size=32)
 top = [candidates[i] for i in scores.argsort()[::-1][:5]]
 ```
 
+## [simple] A simple program to start with
+
+First find many results quickly, then sort the best ones carefully.
+
+```python
+question = {"cheap", "red", "shoes"}
+found = ["red car", "red shoes", "cheap red shoes", "blue shoes"]      # quick search
+
+def careful_score(text):
+    return len(question & set(text.split()))
+
+best = sorted(found, key=careful_score, reverse=True)
+print("Before:", found)
+print("After:", best)
+```
+
+```output
+Before: ['red car', 'red shoes', 'cheap red shoes', 'blue shoes']
+After: ['cheap red shoes', 'red shoes', 'red car', 'blue shoes']
+```
+
+**What it does:** The quick search found the right things in the wrong order. The careful check puts "cheap red shoes" at the top. We do it only for a few results, because it is slower.
+
 ## [example] Worked example: why the top matters
 
 Candidates in first-stage order have relevance [0, 0, 1, 0, 1, 0, …]; the LLM gets top-3 → it sees 1 relevant chunk. After reranking to [1, 1, 0, …], top-3 contains both. Recall@100 is unchanged (same candidates), but recall@3 goes from 0.5 to 1.0 — the metric the LLM actually experiences.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np, re

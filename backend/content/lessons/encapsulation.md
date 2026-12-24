@@ -44,18 +44,13 @@ quiz:
 
 ## [overview] What is encapsulation?
 
-**Encapsulation** means bundling data with the methods that operate on it, and **controlling access** to that data so the object always stays valid.
+**Encapsulation** means keeping an object's data safe inside it, and changing it only through its own methods.
 
-The object exposes a **public interface** (methods and properties meant for callers) and hides **internal details** (how it stores and computes things). Callers use the interface; the internals can change freely.
+Think of a bank account. You cannot walk in and write a new balance. You must deposit or withdraw, and the bank checks each request. In code:
 
-Python doesn't enforce privacy. It relies on:
-
-| Mechanism | Meaning |
-|---|---|
-| `name` | public |
-| `_name` | internal by convention ("don't touch from outside") |
-| `__name` | name-mangled to `_ClassName__name` (avoids subclass clashes) |
-| `@property` | controlled access with attribute syntax, optional validation |
+- `balance`: anyone may use it.
+- `_balance`: one underscore means "please do not touch this from outside".
+- `deposit()` and `withdraw()`: the safe way to change it, with checks inside.
 
 ## [why] Why this matters for AI engineers
 
@@ -119,39 +114,29 @@ Encapsulation is not security: an `_api_key` attribute is still readable. Keep s
 ```python
 class BankAccount:
     def __init__(self):
-        self._balance = 0               # _ means "internal, please don't touch"
+        self._balance = 0               # _ means "please don't touch"
 
     def deposit(self, amount):
         if amount <= 0:
-            raise ValueError("deposit must be more than 0")
-        self._balance += amount
+            print("Refused:", amount)
+        else:
+            self._balance = self._balance + amount
 
-    @property
-    def balance(self):
-        return self._balance            # can be read, not changed
+    def show(self):
+        print("Balance:", self._balance)
 
 account = BankAccount()
 account.deposit(500)
-print("balance:", account.balance)
-
-try:
-    account.deposit(-100)
-except ValueError as error:
-    print("refused:", error)
-
-try:
-    account.balance = 1000000
-except AttributeError:
-    print("refused: balance cannot be set directly")
+account.deposit(-100)
+account.show()
 ```
 
 ```output
-balance: 500
-refused: deposit must be more than 0
-refused: balance cannot be set directly
+Refused: -100
+Balance: 500
 ```
 
-All changes go through `deposit`, so the balance can never become wrong by accident.
+All changes go through `deposit`, and `deposit` checks the amount first. So -100 is refused, and the balance stays correct.
 
 ## [python] Programs for encapsulation
 
@@ -239,6 +224,8 @@ print(r.area)           # always up to date
 50
 ```
 
+`@property` lets you write `r.area` without brackets. The area is worked out each time, so it is right after the width changes.
+
 ### Double underscore: harder to reach by accident
 
 ```python
@@ -291,6 +278,8 @@ print(team.members())
 ```output
 ['Asha']
 ```
+
+`members()` gives away a copy. "Stranger" was added to the copy, so the real team has not changed. Asha was added twice but is there only once.
 
 ## [mistakes] Common mistakes
 

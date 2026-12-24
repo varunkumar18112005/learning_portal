@@ -106,6 +106,39 @@ Count how work grows: one loop over n → O(n); a loop with an `in list` check i
 
 Vectorised NumPy makes O(n) work 10–100× faster, but O(n²) pairwise distance matrices for 10⁶ points still don't fit in memory — that's when you need smarter structures (ANN indexes, blocking, sampling).
 
+## [simple] A simple program to start with
+
+An algorithm is a list of steps. A good one needs fewer steps for the same answer.
+
+```python
+numbers = [3, 8, 15, 22, 40]          # sorted, smallest first
+target = 22
+
+steps = 0
+for number in numbers:                # look at them one by one
+    steps = steps + 1
+    if number == target:
+        break
+print("One by one:", steps, "steps")
+
+steps = 0
+low, high = 0, len(numbers) - 1
+while numbers[(low + high) // 2] != target:      # always look in the middle
+    steps = steps + 1
+    if numbers[(low + high) // 2] < target:
+        low = (low + high) // 2 + 1
+    else:
+        high = (low + high) // 2 - 1
+print("From the middle:", steps + 1, "steps")
+```
+
+```output
+One by one: 4 steps
+From the middle: 2 steps
+```
+
+**What it does:** Looking in the middle throws away half of the numbers each time, like finding a word in a dictionary. For 1000 numbers, this needs about 10 steps instead of up to 1000.
+
 ## [example] Worked example: deduplicating 1 million documents
 
 Naive: for each document, compare with every other → $\binom{10^6}{2}\approx5\times10^{11}$ comparisons. Impossible.
@@ -120,39 +153,50 @@ Three data-structure choices turn an impossible job into minutes — this is exa
 
 ### Linear search and binary search
 
+**Linear search** looks at the items one by one.
+
 ```python
 def linear_search(items, target):
     steps = 0
-    for position, item in enumerate(items):
-        steps += 1
+    for item in items:
+        steps = steps + 1
         if item == target:
-            return position, steps
-    return -1, steps
+            return steps
 
-def binary_search(items, target):       # the items must be sorted
-    low, high, steps = 0, len(items) - 1, 0
-    while low <= high:
-        steps += 1
-        middle = (low + high) // 2
-        if items[middle] == target:
-            return middle, steps
-        if items[middle] < target:
-            low = middle + 1
-        else:
-            high = middle - 1
-    return -1, steps
-
-numbers = list(range(1000))
-print("linear (position, steps):", linear_search(numbers, 900))
-print("binary (position, steps):", binary_search(numbers, 900))
+numbers = list(range(1000))          # 0, 1, 2 ... 999
+print("steps:", linear_search(numbers, 900))
 ```
 
 ```output
-linear (position, steps): (900, 901)
-binary (position, steps): (900, 10)
+steps: 901
 ```
 
-Binary search throws away half of the list at every step.
+**Binary search** looks in the middle and throws away the half that cannot contain the answer. The items must be sorted.
+
+```python
+def binary_search(items, target):
+    low = 0
+    high = len(items) - 1
+    steps = 0
+    while low <= high:
+        steps = steps + 1
+        middle = (low + high) // 2
+        if items[middle] == target:
+            return steps
+        if items[middle] < target:
+            low = middle + 1         # keep the right half
+        else:
+            high = middle - 1        # keep the left half
+
+numbers = list(range(1000))
+print("steps:", binary_search(numbers, 900))
+```
+
+```output
+steps: 10
+```
+
+The first way needs 901 steps to find 900. The second needs only 10.
 
 ### Use a dictionary to avoid a second loop
 
@@ -174,6 +218,8 @@ print(two_sum([4, 9, 7, 2, 11], 13))
 ```output
 (0, 1)
 ```
+
+For each number, we ask: "have I already seen the number that is missing?" At 9 we need 4, and we saw 4 at position 0.
 
 ### Stack: last in, first out
 
@@ -198,6 +244,8 @@ True
 False
 ```
 
+Each opening bracket goes on the pile. A closing bracket must match the one on top. In the second text, `]` meets `(`, so it is wrong.
+
 ### Queue: first in, first out
 
 ```python
@@ -214,6 +262,8 @@ Asha is served
 ['Ben', 'Chen']
 ```
 
+It works like a line in a shop: the person who came first is served first.
+
 ### Recursion: a function that calls itself
 
 ```python
@@ -228,6 +278,8 @@ print(factorial(5))
 ```output
 120
 ```
+
+`factorial(5)` is 5 × `factorial(4)`, which is 4 × `factorial(3)`, and so on, until it reaches 1.
 
 ### Sort by hand: bubble sort
 
@@ -249,41 +301,38 @@ print(sorted([5, 2, 9, 1]))         # in real code, use this
 [1, 2, 5, 9]
 ```
 
+Compare two neighbours and swap them if they are in the wrong order. After each round, the largest number is at the end.
+
 ### Shortest path in a network
 
-Breadth-first search visits all places one step away, then two steps away, and so on.
+We visit all places one step away, then two steps away, and so on. This is called **breadth-first search**.
 
 ```python
-from collections import deque
-
 roads = {
     "Home": ["Shop", "Park"],
     "Shop": ["School"],
-    "Park": ["School", "Lake"],
+    "Park": ["Lake"],
     "School": ["Station"],
     "Lake": [],
     "Station": [],
 }
 
-def shortest_path(start, goal):
-    queue = deque([[start]])
-    visited = {start}
-    while queue:
-        path = queue.popleft()
-        if path[-1] == goal:
-            return path
-        for place in roads[path[-1]]:
-            if place not in visited:
-                visited.add(place)
-                queue.append(path + [place])
-    return None
-
-print(shortest_path("Home", "Station"))
+paths = [["Home"]]                       # start with one short path
+while paths:
+    path = paths.pop(0)                  # take the shortest path
+    place = path[-1]
+    if place == "Station":
+        print("Found:", path)
+        break
+    for next_place in roads[place]:
+        paths.append(path + [next_place])
 ```
 
 ```output
-['Home', 'Shop', 'School', 'Station']
+Found: ['Home', 'Shop', 'School', 'Station']
 ```
+
+We always take the shortest path from the front and make it one place longer. So the first path that reaches the station is the shortest one. If the roads can go in circles, you must also remember the places you have already visited.
 
 ### Heap: always get the smallest item
 
@@ -305,6 +354,8 @@ while waiting:
 2 fever
 3 cold
 ```
+
+Patients were added in a mixed order, but `heappop` always gives the lowest number first.
 
 ## [mistakes] Common mistakes
 

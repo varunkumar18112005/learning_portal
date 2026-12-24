@@ -115,6 +115,27 @@ df = df.astype({"score": "float32"})               # halve memory
 
 - Nominal target → classification; ordinal target → ordinal regression or classification with ordered loss; continuous ratio target → regression (often on log scale); counts → Poisson regression; time-to-event → survival analysis.
 
+## [simple] A simple program to start with
+
+A number that is stored as text does not behave like a number.
+
+```python
+import pandas as pd
+
+table = pd.DataFrame({"item": ["pen", "book"], "price": ["10", "50"]})
+print("As text:", table["price"].sum())
+
+table["price"] = table["price"].astype(int)
+print("As numbers:", table["price"].sum())
+```
+
+```output
+As text: 1050
+As numbers: 60
+```
+
+**What it does:** Adding text joins it: `"10"` and `"50"` become `1050`. After changing the type to `int`, the sum is 60.
+
 ## [example] Worked example: auditing a customer table
 
 | Column | dtype found | Real type | Fix |
@@ -130,7 +151,7 @@ df = df.astype({"score": "float32"})               # halve memory
 
 Fixing types before modelling prevents meaningless features (zip as a number) and broken ones (age as text).
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

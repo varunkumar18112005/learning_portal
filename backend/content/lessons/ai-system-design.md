@@ -64,11 +64,36 @@ Designing an AI system is like planning a restaurant, not just a recipe. You nee
 - **Cost levers**: model routing, caching, prompt compression, batch APIs, smaller fine-tuned models, distillation.
 - **Fraud-style systems**: real-time features (velocity counters) from streams + batch features from warehouse; model + rules; threshold by cost; human review queue; feedback labels delayed (chargebacks).
 
+## [simple] A simple program to start with
+
+Before you build, estimate the size and the cost.
+
+```python
+users = 10000
+questions_per_day = 5
+price_per_question = 0.002
+
+questions = users * questions_per_day
+seconds_in_a_day = 24 * 60 * 60
+
+print("Questions per day:", questions)
+print("Questions per second:", round(questions / seconds_in_a_day, 2))
+print("Cost per day:", questions * price_per_question)
+```
+
+```output
+Questions per day: 50000
+Questions per second: 0.58
+Cost per day: 100.0
+```
+
+**What it does:** Less than one question per second is easy for one server. The daily cost is the more important number here. (The price is only an example.)
+
 ## [example] Worked example: scale estimate
 
 1M conversations/day, 4 turns each, 3,000 input + 300 output tokens per turn → 4M LLM calls/day ≈ 46/s average, ~140/s at 3× peak. Tokens/day: 12B input + 1.2B output. At $3/M input and $15/M output: $36k + $18k = **$54k/day** — routing 70% of turns to a model 10× cheaper and caching 20% would cut this dramatically (computed below).
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -113,11 +113,41 @@ Used for org charts, category trees, bill-of-materials, and **date spines** (a r
 - **Multi-step logic, reused steps** → CTEs.
 - **Expensive intermediate results reused across many queries** → temporary table or a materialised model.
 
+## [simple] A simple program to start with
+
+A CTE gives a name to a small result, so you can use it in the next step.
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE students (name TEXT, marks INTEGER)")
+db.execute("INSERT INTO students VALUES ('Asha', 90), ('Ben', 40), ('Chen', 80)")
+
+query = """
+WITH class AS (
+    SELECT AVG(marks) AS average FROM students
+)
+SELECT name, marks
+FROM students, class
+WHERE marks > class.average
+"""
+for row in db.execute(query):
+    print(row)
+```
+
+```output
+('Asha', 90)
+('Chen', 80)
+```
+
+**What it does:** Step 1 (`WITH`) finds the average, which is 70. Step 2 shows the students above it. Two small steps are easier to read than one big query.
+
 ## [example] Worked example: daily sales with zero days
 
 A dashboard shows daily revenue, but days without sales are missing, making the line chart misleading. Fix: a recursive CTE generates a **date spine**, LEFT JOIN the aggregated sales, and `COALESCE` zeros. Then a second CTE flags days below 50% of the average.
 
-## [python] Subqueries and CTEs in SQLite
+## [python_full] Full program (longer)
 
 ```python
 import sqlite3

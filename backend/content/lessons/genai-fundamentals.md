@@ -96,6 +96,33 @@ Drafting and rewriting, summarisation, extraction to structured data, classifica
 
 Temperature (randomness), top-p/top-k, max tokens, stop sequences — the same model can be creative or precise.
 
+## [simple] A simple program to start with
+
+Generative AI makes something new. It chooses the next word by chance, and "temperature" sets how adventurous it is.
+
+```python
+import random
+random.seed(2)
+
+words = ["sunny", "rainy", "purple"]
+chances = [0.7, 0.29, 0.01]
+
+print("Always the most likely:", words[chances.index(max(chances))])
+
+for i in range(4):
+    print("The weather is", random.choices(words, chances)[0])
+```
+
+```output
+Always the most likely: sunny
+The weather is rainy
+The weather is rainy
+The weather is sunny
+The weather is sunny
+```
+
+**What it does:** If the model always takes the most likely word, it says the same thing every time. Choosing by chance gives different answers, while strange words such as "purple" stay rare.
+
 ## [example] Worked example: choosing an approach
 
 A logistics company has three requests:
@@ -104,7 +131,7 @@ A logistics company has three requests:
 2. **Summarise customer complaint emails** for agents → GenAI (LLM summarisation), evaluated on a sample with human ratings.
 3. **Extract invoice fields** from PDFs into the ERP → hybrid: OCR + an LLM producing JSON against a schema, with validation rules and human review for low-confidence fields.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

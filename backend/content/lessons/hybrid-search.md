@@ -86,11 +86,35 @@ query = {"retriever": {"rrf": {"retrievers": [
 # Weaviate: collection.query.hybrid(query=user_query, alpha=0.5, limit=20)
 ```
 
+## [simple] A simple program to start with
+
+Hybrid search joins two scores: matching words and matching meaning.
+
+```python
+results = {                         # word score, meaning score
+    "Error E42 in printer": [1.0, 0.3],
+    "My printer does not work": [0.6, 0.9],
+    "Pizza menu": [0.0, 0.1],
+}
+
+for name, (words, meaning) in results.items():
+    total = 0.5 * words + 0.5 * meaning
+    print(name, "->", round(total, 2))
+```
+
+```output
+Error E42 in printer -> 0.65
+My printer does not work -> 0.75
+Pizza menu -> 0.05
+```
+
+**What it does:** Word search is good for exact codes such as "E42". Meaning search is good for sentences written in another way. Using both gives better results.
+
 ## [example] Worked example: score normalisation
 
 Query results — BM25: A 12.1, B 7.4, C 0.0; dense: A 0.71, B 0.83, C 0.80. Min-max: BM25 → A 1.0, B 0.61, C 0; dense → A 0, B 1.0, C 0.75. With α = 0.5: A 0.50, B 0.81, C 0.375 → B first. RRF (k = 60): A = 1/61 + 1/63 = 0.0323, B = 1/62 + 1/61 = 0.0325, C = 1/63 + 1/62 = 0.0320 → B ≈ A > C.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np, re

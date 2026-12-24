@@ -108,6 +108,28 @@ Trainer(model=model, args=args, train_dataset=tokenized_domain_text,
         data_collator=DataCollatorForLanguageModeling(tok, mlm=False)).train()
 ```
 
+## [simple] A simple program to start with
+
+In pretraining, the model reads a lot of text and learns which word comes next.
+
+```python
+text = "the cat sat on the mat the cat ran".split()
+
+follows = {}
+for word, next_word in zip(text, text[1:]):
+    follows.setdefault(word, []).append(next_word)
+
+print("After 'the':", follows["the"])
+print("Best guess:", max(set(follows["the"]), key=follows["the"].count))
+```
+
+```output
+After 'the': ['cat', 'mat', 'cat']
+Best guess: cat
+```
+
+**What it does:** Nobody writes the answers: the next word in the text **is** the answer. A real model does this with an enormous amount of text.
+
 ## [example] Worked example: planning a small pretraining run
 
 Goal: a 1B-parameter model, 100B tokens (over-trained vs Chinchilla's 20B for better inference efficiency).
@@ -116,7 +138,7 @@ Goal: a 1B-parameter model, 100B tokens (over-trained vs Chinchilla's 20B for be
 - Memory: 16 GB for weights/grads/optimizer (16 bytes × 1B) — fits per GPU even without sharding; activations dominate at long sequences.
 - Batch: 2M tokens/step with 2,048-token sequences → 1,024 sequences per step → 50,000 steps; warmup 2,000 steps; cosine to 10% of peak LR 3e-4.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np, re, hashlib

@@ -123,6 +123,33 @@ from sentence_transformers import SentenceTransformer
 emb = SentenceTransformer("all-MiniLM-L6-v2").encode(["How do I reset my password?", "Password reset steps"])
 ```
 
+## [simple] A simple program to start with
+
+BERT learns by guessing a hidden word from the words on **both** sides.
+
+```python
+sentences = ["I drink hot tea", "I drink cold water", "we drink hot coffee", "I drink hot tea"]
+
+def guess(before, after):
+    counts = {}
+    for sentence in sentences:
+        words = sentence.split()
+        for i in range(1, len(words) - 1):
+            if words[i - 1] == before and words[i + 1] == after:
+                counts[words[i]] = counts.get(words[i], 0) + 1
+    return counts
+
+print("drink ___ tea:", guess("drink", "tea"))
+print("drink ___ water:", guess("drink", "water"))
+```
+
+```output
+drink ___ tea: {'hot': 2}
+drink ___ water: {'cold': 1}
+```
+
+**What it does:** With only "drink", the hidden word could be "hot" or "cold". The word **after** the gap makes it clear. That is why BERT reads in both directions.
+
 ## [example] Worked example: counting BERT-base parameters
 
 - Embeddings: tokens 30,522 × 768 = 23.44M; positions 512 × 768 = 0.39M; segments 2 × 768; LayerNorm 1,536 → **23.84M**.
@@ -130,7 +157,7 @@ emb = SentenceTransformer("all-MiniLM-L6-v2").encode(["How do I reset my passwor
 - Pooler (dense on [CLS]): 768² + 768 = 0.59M.
 - Total ≈ **109.5M**.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

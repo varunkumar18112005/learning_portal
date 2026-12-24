@@ -109,6 +109,33 @@ MiniBatchKMeans (large data), k-medoids (robust, any distance), spherical k-mean
 
 $O(n \cdot k \cdot d)$ per iteration; scales to millions of points with mini-batches.
 
+## [simple] A simple program to start with
+
+K-means puts similar things into groups.
+
+```python
+from sklearn.cluster import KMeans
+
+spending = [[10], [12], [15], [200], [210], [220]]
+
+model = KMeans(n_clusters=2, n_init=10, random_state=0)
+groups = model.fit_predict(spending)
+
+for amount, group in zip(spending, groups):
+    print(amount[0], "is in group", group)
+```
+
+```output
+10 is in group 1
+12 is in group 1
+15 is in group 1
+200 is in group 0
+210 is in group 0
+220 is in group 0
+```
+
+**What it does:** We asked for 2 groups. The small spenders are together and the big spenders are together. The group numbers are only names; 0 is not better than 1.
+
 ## [example] Worked example: k-means on a line
 
 Points 1, 2, 3, 10, 11, 12; k = 2; bad initial centroids 1 and 2.
@@ -121,7 +148,7 @@ Points 1, 2, 3, 10, 11, 12; k = 2; bad initial centroids 1 and 2.
 
 Iteration 1, second cluster: (2−7.6)² + (3−7.6)² + (10−7.6)² + (11−7.6)² + (12−7.6)² = 31.36 + 21.16 + 5.76 + 11.56 + 19.36 = 89.2. A bad start cost one extra iteration here; in higher dimensions it can trap k-means in a poor local minimum.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

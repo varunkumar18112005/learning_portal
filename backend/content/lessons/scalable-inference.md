@@ -75,11 +75,35 @@ Think of a supermarket. Little's law: customers in store = arrival rate × time 
 # metrics: [{type: Pods, pods: {metric: {name: inflight_requests}, target: {type: AverageValue, averageValue: "24"}}}]
 ```
 
+## [simple] A simple program to start with
+
+How many servers do you need at the busiest time?
+
+```python
+import math
+
+requests_per_second = 300
+one_server_handles = 40
+
+needed = math.ceil(requests_per_second / one_server_handles)
+with_spare = math.ceil(needed * 1.3)
+
+print("Needed:", needed)
+print("With 30% extra:", with_spare)
+```
+
+```output
+Needed: 8
+With 30% extra: 11
+```
+
+**What it does:** 300 ÷ 40 = 7.5, so we need 8. We add some extra servers, because one may fail or more people may come than expected.
+
 ## [example] Worked example: capacity plan
 
 Peak 300 req/s. Load test: one replica sustains 40 req/s at p99 < 800 ms. Replicas = 300/40 = 7.5 → 8, plus 30% headroom → 10.4 → **11**, plus 1 for failure tolerance → **12**.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import heapq

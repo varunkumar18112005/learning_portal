@@ -99,6 +99,31 @@ Trainer(model=model, args=args, train_dataset=train_ds.map(lambda b: tok(b["text
         eval_dataset=val_ds.map(lambda b: tok(b["text"], truncation=True), batched=True)).train()
 ```
 
+## [simple] A simple program to start with
+
+Text classification puts each text into a group.
+
+```python
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.naive_bayes import MultinomialNB
+
+texts = ["the team won the match", "a great goal", "new phone released", "fast computer chip"]
+topics = ["sport", "sport", "tech", "tech"]
+
+counter = CountVectorizer()
+model = MultinomialNB().fit(counter.fit_transform(texts), topics)
+
+for new in ["the match had one goal", "a new computer"]:
+    print(new, "->", model.predict(counter.transform([new]))[0])
+```
+
+```output
+the match had one goal -> sport
+a new computer -> tech
+```
+
+**What it does:** We count the words in each text and learn which words belong to which topic. Then the model can choose a topic for new texts.
+
 ## [example] Worked example: choosing a threshold for a rare class
 
 Validation results for "legal threat" (2% of tickets) at different thresholds:
@@ -111,7 +136,7 @@ Validation results for "legal threat" (2% of tickets) at different thresholds:
 
 If missing a legal threat costs far more than a human review, 0.1–0.3 is better than the default 0.5, as long as the team can review 160–425 tickets per 10k.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

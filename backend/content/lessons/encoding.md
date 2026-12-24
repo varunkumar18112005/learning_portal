@@ -123,6 +123,34 @@ In neural networks, an embedding layer maps each category index to a trainable v
 | medium | one-hot with rare grouping, target encoding | ordinal/native, target encoding |
 | high (thousands+) | target, hashing, embeddings | target, frequency, native (CatBoost) |
 
+## [simple] A simple program to start with
+
+Models need numbers, so we turn words into numbers.
+
+```python
+import pandas as pd
+
+shirts = pd.DataFrame({"colour": ["red", "blue", "red"], "size": ["S", "L", "M"]})
+
+shirts["size_number"] = shirts["size"].map({"S": 1, "M": 2, "L": 3})
+print(shirts[["size", "size_number"]])
+
+print(pd.get_dummies(shirts["colour"]).astype(int))
+```
+
+```output
+  size  size_number
+0    S            1
+1    L            3
+2    M            2
+   blue  red
+0     0    1
+1     1    0
+2     0    1
+```
+
+**What it does:** Sizes have an order, so 1, 2, 3 is fine. Colours have no order, so each colour gets its own column with 1 for yes and 0 for no.
+
 ## [example] Worked example: merchant category in fraud detection
 
 80,000 merchants, 0.5% fraud rate.
@@ -134,7 +162,7 @@ In neural networks, an embedding layer maps each category index to a trainable v
 
 The main damage from leakage here is not always a worse model — it's a **wrong estimate**, which leads to wrong decisions.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import warnings

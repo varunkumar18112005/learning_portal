@@ -110,6 +110,28 @@ If $\mathbf{A} = \mathbf{A}^\top$ (covariances, Hessians, kernel matrices), then
 
 In PCA, the arrows shown are the eigenvectors of the data's covariance matrix, scaled by the square roots of their eigenvalues.
 
+## [simple] A simple program to start with
+
+An eigenvector keeps its direction when the matrix multiplies it. It only gets longer or shorter.
+
+```python
+import numpy as np
+
+matrix = np.array([[2, 0], [0, 3]])
+vector = np.array([0, 1])
+
+result = matrix @ vector
+print("Before:", vector)
+print("After:", result)
+```
+
+```output
+Before: [0 1]
+After: [0 3]
+```
+
+**What it does:** The vector still points up; it is only 3 times longer. So `[0, 1]` is an **eigenvector**, and 3 is its **eigenvalue**.
+
 ## [example] Worked example
 
 $\mathbf{A} = \begin{bmatrix} 2 & 1 \\ 1 & 2 \end{bmatrix}$
@@ -122,7 +144,7 @@ $\mathbf{A} = \begin{bmatrix} 2 & 1 \\ 1 & 2 \end{bmatrix}$
 
 Interpretation: A stretches space by 3 along the diagonal $y = x$ and leaves the anti-diagonal unchanged.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

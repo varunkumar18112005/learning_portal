@@ -97,11 +97,39 @@ for epoch in range(E):
 # FSDP2: from torch.distributed.fsdp import fully_shard; for block in model.layers: fully_shard(block); fully_shard(model)
 ```
 
+## [simple] A simple program to start with
+
+Share the data between several GPUs, then use the average of what they learned.
+
+```python
+data = [2, 4, 6, 8]
+gpu1 = data[:2]
+gpu2 = data[2:]
+
+def average(numbers):
+    return sum(numbers) / len(numbers)
+
+result1 = average(gpu1)
+result2 = average(gpu2)
+
+print("GPU 1:", result1, " GPU 2:", result2)
+print("Together:", average([result1, result2]))
+print("One GPU alone:", average(data))
+```
+
+```output
+GPU 1: 3.0  GPU 2: 7.0
+Together: 5.0
+One GPU alone: 5.0
+```
+
+**What it does:** Each GPU works on half of the data at the same time. When we combine the two results, we get the same answer as one GPU, in about half the time.
+
 ## [example] Worked example: scaling efficiency
 
 1 GPU: 400 samples/s. 8 GPUs with DDP: 2,880 samples/s → speed-up 7.2× → scaling efficiency 90%. The missing 10% is communication not overlapped with compute plus stragglers.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

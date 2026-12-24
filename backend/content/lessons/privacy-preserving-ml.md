@@ -77,11 +77,36 @@ model, optimizer, loader = engine.make_private_with_epsilon(module=model, optimi
 # PII redaction: presidio_analyzer.AnalyzerEngine().analyze(text, language="en") -> presidio_anonymizer
 ```
 
+## [simple] A simple program to start with
+
+Add a little noise to a result, so nobody can learn a secret about one person.
+
+```python
+import random
+random.seed(1)
+
+salaries = [30, 40, 50, 60, 70]
+real_average = sum(salaries) / len(salaries)
+
+for i in range(3):
+    print("Shown:", round(real_average + random.uniform(-3, 3), 1))
+print("Real (kept secret):", real_average)
+```
+
+```output
+Shown: 47.8
+Shown: 52.1
+Shown: 51.6
+Real (kept secret): 50.0
+```
+
+**What it does:** The shown number is close enough to be useful, but not exact. So comparing two reports does not show the salary of a person who has just joined. The careful version of this idea is **differential privacy**.
+
 ## [example] Worked example: DP count
 
 True count of patients with condition = 1,000. ε = 0.5 → Laplace scale 2 → mean absolute error 2 (std ≈ 2.8). Useful. For a group of 5 patients, the same noise is an error of about 40% — DP protects small groups precisely by making them unreliable.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

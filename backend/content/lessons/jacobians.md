@@ -107,6 +107,33 @@ Multiplying from the right, $\mathbf{J}\mathbf{v}$, propagates one input directi
 
 For $\mathbf{y} = \mathbf{W}\mathbf{x}$ with upstream gradient $\mathbf{g} = \partial L/\partial\mathbf{y}$: $\frac{\partial L}{\partial\mathbf{W}} = \mathbf{g}\mathbf{x}^\top$ (an outer product). For a batch, $\mathbf{G}^\top\mathbf{X}$ sums these over examples.
 
+## [simple] A simple program to start with
+
+When there are several inputs and several outputs, a Jacobian is the table of all the slopes.
+
+```python
+def shop(pens, books):
+    cost = 10 * pens + 50 * books
+    weight = 5 * pens + 200 * books
+    return cost, weight
+
+cost, weight = shop(1, 1)
+cost_pen, weight_pen = shop(2, 1)
+cost_book, weight_book = shop(1, 2)
+
+print("            pen  book")
+print("cost row:  ", cost_pen - cost, " ", cost_book - cost)
+print("weight row:", weight_pen - weight, "  ", weight_book - weight)
+```
+
+```output
+            pen  book
+cost row:   10   50
+weight row: 5    200
+```
+
+**What it does:** We add one pen, then one book, and see what changes. One more pen adds 10 to the cost and 5 to the weight. The four numbers together are the Jacobian.
+
 ## [example] Worked example: softmax with cross-entropy
 
 Logits $\mathbf{z}$, probabilities $\mathbf{s} = \text{softmax}(\mathbf{z}) = (0.5, 0.3, 0.2)$, true class 0, loss $L = -\ln s_0$.
@@ -116,7 +143,7 @@ Logits $\mathbf{z}$, probabilities $\mathbf{s} = \text{softmax}(\mathbf{z}) = (0
 3. Vector–Jacobian product: $(-2, 0, 0)\cdot\mathbf{J} = -2\times(0.25, -0.15, -0.10) = (-0.5, 0.3, 0.2)$.
 4. That equals $\mathbf{s} - \mathbf{y}_{\text{one-hot}} = (0.5 - 1, 0.3, 0.2)$ ✓, the famous simple gradient of softmax + cross-entropy.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

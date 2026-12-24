@@ -105,6 +105,32 @@ RBF **gamma** sets each support vector's reach: large γ → local, wiggly bound
 - **Multi-class**: one-vs-one (SVC) or one-vs-rest (LinearSVC).
 - **Scale limits**: kernel SVM training is $O(n^2)$–$O(n^3)$; for large n use LinearSVC/SGD with hinge loss, or kernel approximations (Nystroem, random Fourier features).
 
+## [simple] A simple program to start with
+
+An SVM draws the line that leaves the widest gap between two groups.
+
+```python
+from sklearn.svm import SVC
+
+points = [[1, 1], [2, 1], [1, 2], [6, 6], [7, 6], [6, 7]]
+colours = ["red", "red", "red", "blue", "blue", "blue"]
+
+model = SVC(kernel="linear")
+model.fit(points, colours)
+
+print("Point (2, 2):", model.predict([[2, 2]])[0])
+print("Point (5, 6):", model.predict([[5, 6]])[0])
+print("Points next to the gap:", model.support_vectors_.tolist())
+```
+
+```output
+Point (2, 2): red
+Point (5, 6): blue
+Points next to the gap: [[6.0, 6.0], [2.0, 1.0], [1.0, 2.0]]
+```
+
+**What it does:** Imagine a road between the red and the blue points, as wide as possible. The points at the edge of the road are the **support vectors**.
+
 ## [example] Worked example: margin and hinge loss by hand
 
 A linear SVM has $w = (3, 4)$, $b = -5$. $\lVert w \rVert = 5$, margin width $= 2/5 = 0.4$.
@@ -118,7 +144,7 @@ A linear SVM has $w = (3, 4)$, $b = -5$. $\lVert w \rVert = 5$, margin width $= 
 
 Only points with $y f(x) \le 1$ (rows 2 and 4 here) influence the solution — they're the support vectors.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

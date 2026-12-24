@@ -97,6 +97,32 @@ model = make_pipeline(PolynomialFeatures(degree=3, include_bias=False), Standard
 | GAMs | additive smooth functions per feature, interpretable |
 | tree ensembles | automatic nonlinearity and interactions |
 
+## [simple] A simple program to start with
+
+When the points make a curve, a straight line is not enough.
+
+```python
+import numpy as np
+
+time = [0, 1, 2, 3, 4]
+height = [0, 15, 20, 15, 0]          # a ball thrown up
+
+line = np.polyfit(time, height, 1)
+curve = np.polyfit(time, height, 2)
+
+print("Real height at time 2: 20")
+print("Line says:", round(np.polyval(line, 2)))
+print("Curve says:", round(np.polyval(curve, 2)))
+```
+
+```output
+Real height at time 2: 20
+Line says: 10
+Curve says: 20
+```
+
+**What it does:** A ball goes up and comes down. The number 2 allows an `x²` part, so the curve can bend and match the real path.
+
 ## [example] Worked example: fitting a parabola
 
 Points $(-1, 2), (0, 1), (1, 2), (2, 5)$ lie exactly on $y = 1 + x^2$.
@@ -106,7 +132,7 @@ Points $(-1, 2), (0, 1), (1, 2), (2, 5)$ lie exactly on $y = 1 + x^2$.
 
 Residual patterns (U-shapes) are the classic sign that a polynomial term is needed.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

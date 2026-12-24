@@ -228,6 +228,8 @@ one after another: 0.6 s
 together:          0.2 s
 ```
 
+One after another, the waits add up: 0.2 + 0.2 + 0.2. Together, all three wait at the same time, so it takes only 0.2.
+
 ### Give up when something takes too long
 
 ```python
@@ -249,6 +251,8 @@ asyncio.run(main())
 ```output
 too slow, giving up
 ```
+
+The answer needs 2 seconds, but we allow only 0.2. `wait_for` stops waiting and raises a timeout error.
 
 ### One failure should not lose the other results
 
@@ -274,6 +278,8 @@ asyncio.run(main())
 ConnectionError('page 2 failed')
 'page 3'
 ```
+
+With `return_exceptions=True`, the error comes back as a result, and pages 1 and 3 are still there.
 
 ### Limit how many run at once
 
@@ -305,6 +311,8 @@ start 4
 end   3
 end   4
 ```
+
+The semaphore has 2 places. Tasks 3 and 4 can start only when 1 and 2 are finished.
 
 ## [mistakes] Common mistakes
 

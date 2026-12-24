@@ -97,6 +97,26 @@ Each person compares their question with everyone's badge, gives a relevance sco
 
 Everyone does this **at the same time**.
 
+## [simple] A simple program to start with
+
+Self-attention: each word gives points to the other words and mixes their information.
+
+```python
+points = {"The": 1, "cat": 6, "sat": 3}        # how important for "sat"
+
+total = sum(points.values())
+for word, point in points.items():
+    print(word, "gets", round(point / total * 100), "% of the attention")
+```
+
+```output
+The gets 10 % of the attention
+cat gets 60 % of the attention
+sat gets 30 % of the attention
+```
+
+**What it does:** To understand "sat", the model looks mostly at "cat", because it tells us **who** sat. The points are turned into parts of 100%. In a real model, the points come from the numbers of the words.
+
 ## [analogy] Real-world analogy
 
 A library search: your **query** is what you type into the search box; every book has **keys** (title, tags) used for matching; what you actually read is each book's **value** (its content). Soft attention is like reading a little from many books in proportion to how well each matched your search, rather than picking only the single best match.
@@ -193,7 +213,7 @@ Pick a sentence and a token, then inspect its query–key scores, the softmax we
 
 ::viz[attention]
 
-## [python] Python implementation
+## [python_full] Full program (longer)
 
 Single-head and multi-head self-attention in NumPy, with a causal mask:
 

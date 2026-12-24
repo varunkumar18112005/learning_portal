@@ -91,6 +91,30 @@ You are standing somewhere on this landscape and want to reach the lowest valley
 
 That's gradient descent. The "slope under your feet" is the **gradient**.
 
+## [simple] A simple program to start with
+
+Gradient descent walks downhill in small steps until it reaches the lowest point.
+
+```python
+# We want the x that makes (x - 5)**2 as small as possible.
+x = 0
+learning_rate = 0.1
+
+for step in range(1, 31):
+    slope = 2 * (x - 5)
+    x = x - learning_rate * slope
+    if step % 10 == 0:
+        print("step", step, "x =", round(x, 3))
+```
+
+```output
+step 10 x = 4.463
+step 20 x = 4.942
+step 30 x = 4.994
+```
+
+**What it does:** The slope tells us which way is up, so we subtract it to go down. `learning_rate` is the size of each step. After 30 steps, x is very close to 5.
+
 ## [analogy] Real-world analogy
 
 A hiker is caught in thick fog on a mountain and needs to reach the village in the valley. She cannot see more than a metre, but she can tell which way the ground tilts. She takes a step downhill, checks again, takes another step.
@@ -188,7 +212,7 @@ On an elongated bowl the arrows don't point at the centre — they point mostly 
 3. Switch to *Elongated valley* and watch the zig-zag. Enable momentum (β = 0.9) and compare.
 4. On *Two minima*, start from different points: the minimum you reach depends on where you start.
 
-## [python] Python implementation
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

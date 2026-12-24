@@ -122,6 +122,30 @@ trainer = SFTTrainer(model=model, train_dataset=train_ds, eval_dataset=eval_ds,
 trainer.train()
 ```
 
+## [simple] A simple program to start with
+
+Fine-tuning means training a finished model a little more on your own examples.
+
+```python
+weight = 2.0                       # learned before, on general data
+my_data = [(1, 2.5), (2, 5.0), (3, 7.5)]
+
+for round_number in range(20):
+    for x, y in my_data:
+        error = weight * x - y
+        weight = weight - 0.02 * error * x      # small, careful steps
+
+print("Before: 2.0")
+print("After:", round(weight, 2))
+```
+
+```output
+Before: 2.0
+After: 2.5
+```
+
+**What it does:** The model already had a good weight. Small steps move it from 2.0 to 2.5, which fits our own data, without starting from zero.
+
 ## [example] Worked example: LoRA memory savings
 
 An 8B-parameter model, LoRA rank 16 on q, k, v, o projections (4096 × 4096) in 32 layers:
@@ -131,7 +155,7 @@ An 8B-parameter model, LoRA rank 16 on q, k, v, o projections (4096 × 4096) in 
 - LoRA: frozen bf16 weights 16 GB + tiny optimizer state ≈ 17 GB (+ activations); QLoRA (4-bit base) ≈ 5 GB + activations.
 - Adapter file: 16.8M × 2 bytes ≈ 34 MB, vs 16 GB for a full copy.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

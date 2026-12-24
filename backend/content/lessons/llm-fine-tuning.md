@@ -104,6 +104,32 @@ trainer = SFTTrainer(
 trainer.train()
 ```
 
+## [simple] A simple program to start with
+
+Fine-tuning teaches a finished model your own style with question-and-answer examples.
+
+```python
+examples = [
+    {"question": "Reset my password", "answer": "Go to Settings, then Security."},
+    {"question": "Track my order", "answer": "Open Orders and press Track."},
+]
+
+for example in examples:
+    print("Student sees:", example["question"])
+    print("Student must write:", example["answer"])
+    print()
+```
+
+```output
+Student sees: Reset my password
+Student must write: Go to Settings, then Security.
+
+Student sees: Track my order
+Student must write: Open Orders and press Track.
+```
+
+**What it does:** The model reads the question, tries to write the answer, and is corrected. Only the answer part is marked. With a few hundred good examples, it learns to answer the way you do.
+
 ## [example] Worked example: masking a chat example
 
 Template: `<|user|>Reset password?<|end|><|assistant|>Go to Settings > Security.<|end|>`
@@ -114,7 +140,7 @@ Template: `<|user|>Reset password?<|end|><|assistant|>Go to Settings > Security.
 
 Only the response tokens (and the closing end token, so the model learns to stop) contribute to the loss.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

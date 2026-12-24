@@ -127,6 +127,35 @@ Log the count of rows affected by each rule; alert when counts jump.
 
 Keep raw data immutable; clean in code; make every step reproducible and logged; involve domain experts; check that cleaning doesn't remove a segment disproportionately.
 
+## [simple] A simple program to start with
+
+Real data has repeats and mistakes. Remove them first.
+
+```python
+import pandas as pd
+
+orders = pd.DataFrame({
+    "id": [1, 2, 2, 3],
+    "amount": [100, 250, 250, -40],
+})
+print("Before:", len(orders), "rows")
+
+orders = orders.drop_duplicates()
+orders = orders[orders["amount"] > 0]
+print("After:", len(orders), "rows")
+print(orders)
+```
+
+```output
+Before: 4 rows
+After: 2 rows
+   id  amount
+0   1     100
+1   2     250
+```
+
+**What it does:** Order 2 was there twice, so one copy is removed. Order 3 has a negative amount, so it is removed too.
+
 ## [example] Worked example: cleaning an e-commerce orders table
 
 500,000 rows. Profiling finds:
@@ -140,7 +169,7 @@ Keep raw data immutable; clean in code; make every step reproducible and logged;
 
 Each rule became a validation check, so the cents bug was caught automatically the next time it appeared.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import unicodedata

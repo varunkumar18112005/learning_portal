@@ -49,19 +49,20 @@ quiz:
 
 ## [overview] What are operators?
 
-**Operators** are symbols that combine or compare values. Python's main groups:
+An **operator** is a symbol that does something with values. In `5 + 3`, the operator is `+`, and it adds the two numbers.
 
-| Group | Operators | Example |
-|---|---|---|
-| Arithmetic | `+ - * / // % **` | `7 // 2 == 3` |
-| Matrix | `@` | `A @ B` (NumPy, PyTorch) |
-| Comparison | `== != < <= > >=` | `0 < x < 1` |
-| Logical | `and or not` | `a and not b` |
-| Membership | `in`, `not in` | `"cat" in words` |
-| Identity | `is`, `is not` | `x is None` |
-| Bitwise | `& \| ^ ~ << >>` | masks, NumPy boolean logic |
-| Assignment | `= += -= *= /= ...` | `total += loss` |
-| Walrus | `:=` | `while (line := f.readline()):` |
+These are the groups you will use:
+
+| Group | Symbols | Example | Result |
+|---|---|---|---|
+| Arithmetic (maths) | `+ - * / // % **` | `7 + 2` | `9` |
+| Assignment (save a value) | `= += -=` | `total += 5` | adds 5 to `total` |
+| Comparison (compare) | `== != < <= > >=` | `7 > 2` | `True` |
+| Logical (join conditions) | `and or not` | `True and False` | `False` |
+| Membership (is it inside?) | `in`, `not in` | `"a" in "cat"` | `True` |
+| Identity (same object?) | `is`, `is not` | `x is None` | `True` or `False` |
+
+Notice that `=` **saves** a value, and `==` **compares** two values.
 
 ## [why] Why this matters for AI engineers
 
@@ -194,6 +195,8 @@ print(minutes // 60, "hours", minutes % 60, "minutes")
 2 hours 15 minutes
 ```
 
+`/` gives the exact answer (3.4). `//` keeps only the whole part (3). `%` gives what is left over (17 = 3 × 5 + **2**).
+
 ### Assignment operators
 
 `score += 5` is a short way to write `score = score + 5`.
@@ -216,6 +219,8 @@ after -= 3: 12
 after *= 2: 24
 after /= 4: 6.0
 ```
+
+Each line takes the current score, changes it and saves the new value back in `score`.
 
 ### Comparison operators
 
@@ -242,6 +247,8 @@ at least:         True
 between 60 and 80: True
 ```
 
+`marks` is 72 and `pass_mark` is 40, so "equal" is `False` and "greater than" is `True`. The last line asks if 72 is between 60 and 80.
+
 ### Logical operators
 
 `and` needs both sides to be true, `or` needs at least one, and `not` reverses the answer.
@@ -262,6 +269,8 @@ gets discount: False
 not a member: True
 ```
 
+The person is 20 **and** has a ticket, so they can enter. They are not a member and not younger than 12, so there is no discount.
+
 ### Membership operators
 
 `in` checks whether a value is inside a list or a piece of text.
@@ -281,6 +290,8 @@ False
 True
 True
 ```
+
+"banana" is in the list, so the answer is `True`. The last line finds the letters "cat" inside the word "edu**cat**ion".
 
 ### Identity operators
 
@@ -306,6 +317,8 @@ a is b: True
 no result yet: True
 ```
 
+`a` and `c` look the same but are two separate lists, like two copies of the same book. `a` and `b` are one list with two names.
+
 ### Bitwise operators
 
 These work on the binary digits (bits) of whole numbers. You will use them less often.
@@ -329,6 +342,8 @@ a << 1 = 12
 a >> 1 = 3
 ```
 
+Write 6 and 3 in binary, one above the other, and compare each column. For example, `&` keeps a 1 only where both numbers have a 1.
+
 ### Which operator runs first?
 
 `**` runs first, then `* / // %`, then `+ -`. Brackets change the order.
@@ -344,6 +359,8 @@ print(2 * 3 ** 2)       # 3 ** 2 first
 20
 18
 ```
+
+In the first line, 3 × 4 = 12 is done first, then 2 is added. When you are not sure, use brackets.
 
 ## [mistakes] Common mistakes
 

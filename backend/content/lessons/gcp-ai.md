@@ -76,11 +76,32 @@ msg = claude.messages.create(model="claude-...", max_tokens=300, messages=[{"rol
 # gcloud run deploy llm --image=... --gpu=1 --gpu-type=nvidia-l4 --cpu=8 --memory=32Gi --max-instances=3 --no-allow-unauthenticated
 ```
 
+## [simple] A simple program to start with
+
+On Google Cloud, data often lives in BigQuery, and Vertex AI trains and serves the model. Here is the idea without an account.
+
+```python
+import sqlite3
+
+bigquery = sqlite3.connect(":memory:")                 # in place of BigQuery
+bigquery.execute("CREATE TABLE sales (day INTEGER, amount INTEGER)")
+bigquery.execute("INSERT INTO sales VALUES (1, 100), (2, 120), (3, 140)")
+
+average = bigquery.execute("SELECT AVG(amount) FROM sales").fetchone()[0]
+print("Average sales from SQL:", average)
+```
+
+```output
+Average sales from SQL: 120.0
+```
+
+**What it does:** In BigQuery you ask questions with SQL, just like this. Here a small local database takes its place.
+
 ## [example] Worked example: batch prediction sizing
 
 Embed 20M product descriptions at ~1,500 per second per worker: one worker needs 20e6/1500 ≈ 3.7 hours; 8 workers ≈ 28 minutes — a scheduled batch job is far cheaper than keeping an online endpoint for this.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import math

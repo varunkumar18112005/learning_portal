@@ -93,6 +93,40 @@ from nltk.sentiment import SentimentIntensityAnalyzer   # VADER
 SentimentIntensityAnalyzer().polarity_scores("The food was not very good!!!")
 ```
 
+## [simple] A simple program to start with
+
+Sentiment analysis decides if a text is happy or unhappy.
+
+```python
+good = {"great", "love", "nice"}
+bad = {"bad", "slow", "broken"}
+
+def feeling(text):
+    score = 0
+    for word in text.lower().split():
+        if word in good:
+            score = score + 1
+        if word in bad:
+            score = score - 1
+    if score > 0:
+        return "positive"
+    if score < 0:
+        return "negative"
+    return "neutral"
+
+print(feeling("I love this great phone"))
+print(feeling("The app is slow and broken"))
+print(feeling("The box is blue"))
+```
+
+```output
+positive
+negative
+neutral
+```
+
+**What it does:** Good words add 1 and bad words take away 1. The final score decides the feeling.
+
 ## [example] Worked example: lexicon scoring with rules
 
 Lexicon: good +2, great +3, bad −2, slow −1.5. Sentence: "The app is not very good but support was great."
@@ -102,7 +136,7 @@ Lexicon: good +2, great +3, bad −2, slow −1.5. Sentence: "The app is not ver
 - "but" rule: weight clause 1 × 0.5, clause 2 × 1.5 → −0.96 + 4.5 = 3.54.
 - Normalised: $3.54 / \sqrt{3.54^2 + 15} = 0.67$ → positive overall (mixed review, the second clause dominates).
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import re

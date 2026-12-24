@@ -90,11 +90,36 @@ ds = Dataset.from_dict({"question": qs, "answer": answers, "contexts": contexts,
 print(evaluate(ds, metrics=[faithfulness, answer_relevancy, context_precision, context_recall]))
 ```
 
+## [simple] A simple program to start with
+
+Check the two parts of RAG separately: did it find the right text, and is the answer correct?
+
+```python
+tests = [
+    {"needed": "doc1", "found": ["doc1", "doc3"], "answer_ok": True},
+    {"needed": "doc2", "found": ["doc2", "doc5"], "answer_ok": False},
+    {"needed": "doc4", "found": ["doc6", "doc7"], "answer_ok": False},
+]
+
+found_ok = sum(t["needed"] in t["found"] for t in tests)
+answers_ok = sum(t["answer_ok"] for t in tests)
+
+print("Right text found:", found_ok, "of", len(tests))
+print("Right answer:", answers_ok, "of", len(tests))
+```
+
+```output
+Right text found: 2 of 3
+Right answer: 1 of 3
+```
+
+**What it does:** In test 2, the text was found but the answer was wrong, so the model is the problem. In test 3, the text was not found, so the search is the problem.
+
 ## [example] Worked example: context precision
 
 Retrieved top-4 relevance [1, 0, 1, 0]. Precision@1 = 1, precision@3 = 2/3 at the relevant positions → context precision = (1 + 0.667)/2 = 0.833. Ranking [0, 0, 1, 1] gives (1/3 + 2/4)/2 = 0.417 — same chunks, worse order.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np, re

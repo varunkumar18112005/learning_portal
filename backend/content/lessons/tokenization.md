@@ -103,6 +103,30 @@ tok = AutoTokenizer.from_pretrained("bert-base-uncased")
 print(tok.tokenize("unbelievably tokenized"))        # ['unbelievably', 'token', '##ized']
 ```
 
+## [simple] A simple program to start with
+
+Tokenization cuts text into pieces, and gives each piece a number.
+
+```python
+sentence = "the cat saw the dog"
+tokens = sentence.split()
+
+numbers = {}
+for token in tokens:
+    if token not in numbers:
+        numbers[token] = len(numbers)
+
+print("Tokens:", tokens)
+print("Numbers:", [numbers[token] for token in tokens])
+```
+
+```output
+Tokens: ['the', 'cat', 'saw', 'the', 'dog']
+Numbers: [0, 1, 2, 0, 3]
+```
+
+**What it does:** A model cannot read letters; it needs numbers. Both times, "the" gets the same number, 0. Modern models cut long words into smaller parts too.
+
 ## [example] Worked example: BPE merges by hand
 
 Corpus counts: `low` ×5, `lower` ×2, `newest` ×6, `widest` ×3 (with end-of-word marker `_`).
@@ -116,7 +140,7 @@ Pair counts: `e s` 9, `s t` 9, `t _` 9, `w e` 8, `l o` 7, `o w` 7, …
 
 Now `lowest` (unseen) encodes as `low est_` — two meaningful pieces.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import re

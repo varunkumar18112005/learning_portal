@@ -99,6 +99,25 @@ $$\text{VIF}_j = \frac{1}{1 - R_j^2}$$
 
 where $R_j^2$ is the R² from regressing feature j on all the other features. A VIF above 5–10 is a warning sign.
 
+## [simple] A simple program to start with
+
+Two vectors are dependent when one is only a multiple of the other.
+
+```python
+def are_independent(a, b):
+    return a[0] * b[1] - a[1] * b[0] != 0
+
+print(are_independent([1, 0], [0, 1]))
+print(are_independent([1, 2], [3, 6]))
+```
+
+```output
+True
+False
+```
+
+**What it does:** `[3, 6]` is 3 times `[1, 2]`, so it points in the same direction and the answer is `False`. The first pair points in two different directions, so it is `True`.
+
 ## [example] Worked example
 
 Are $\mathbf{v}_1 = (1, 0, 1)$, $\mathbf{v}_2 = (0, 1, 1)$, $\mathbf{v}_3 = (1, 1, 2)$ independent?
@@ -111,7 +130,7 @@ Solve $c_1\mathbf{v}_1 + c_2\mathbf{v}_2 + c_3\mathbf{v}_3 = \mathbf{0}$:
 
 From the first two: $c_1 = c_2 = -c_3$. Substitute into the third: $-2c_3 + 2c_3 = 0$, which is true for **any** $c_3$. Pick $c_3 = -1$: then $c_1 = c_2 = 1$. So $\mathbf{v}_1 + \mathbf{v}_2 - \mathbf{v}_3 = \mathbf{0}$: **dependent**. Their span is only a plane, not all of $\mathbb{R}^3$.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

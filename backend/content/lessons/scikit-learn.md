@@ -127,6 +127,27 @@ model.fit(train_df, y_train)              # works directly on a DataFrame
 
 Subclass `BaseEstimator` and `TransformerMixin`, implement `fit` (returning `self`) and `transform`, and your class works inside pipelines and grid search. `FunctionTransformer` wraps a plain function.
 
+## [simple] A simple program to start with
+
+Scikit-learn always works in the same way: make a model, `fit` it, then `predict`.
+
+```python
+from sklearn.tree import DecisionTreeClassifier
+
+weights = [[120], [150], [900], [1000]]             # grams
+fruits = ["apple", "apple", "melon", "melon"]
+
+model = DecisionTreeClassifier()          # 1. make a model
+model.fit(weights, fruits)                # 2. learn from the examples
+print(model.predict([[130], [950]]))      # 3. ask about new ones
+```
+
+```output
+['apple' 'melon']
+```
+
+**What it does:** The double brackets are needed because each fruit is a row, and a row can have several columns. You can change to another model, and steps 2 and 3 stay the same.
+
 ## [example] Worked example: churn model in five steps
 
 1. Split: `train_test_split(df, y, stratify=y, test_size=0.2, random_state=42)`.
@@ -192,6 +213,8 @@ nearest neighbours: 0.973
 decision tree: 0.960
 ```
 
+The loop tests three models in the same way. `cv=5` means 5 tests on different parts of the data.
+
 ### Put preparation and model in one pipeline
 
 ```python
@@ -247,6 +270,8 @@ print("will leave?", model.predict(new).tolist())
 ```output
 will leave? [0, 1]
 ```
+
+The plan is text, so it becomes 0/1 columns. The missing month is filled with the middle value. Then the model learns from the prepared table.
 
 ### Find the best setting
 

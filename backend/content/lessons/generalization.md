@@ -102,6 +102,30 @@ Models exploit any signal correlated with labels: hospital tags on X-rays, water
 
 Monitor input feature distributions (PSI, KS), prediction distributions, model confidence and, when labels arrive, performance. Use OOD scores (distance to training data, uncertainty) to flag risky inputs.
 
+## [simple] A simple program to start with
+
+A good model works on new data, not only on the data it has seen.
+
+```python
+seen = {(2, 3): 5, (1, 4): 5, (6, 2): 8}
+
+def memoriser(a, b):
+    return seen.get((a, b), "I don't know")
+
+def learner(a, b):
+    return a + b
+
+print("Seen before:", memoriser(2, 3), learner(2, 3))
+print("New question:", memoriser(7, 8), "/", learner(7, 8))
+```
+
+```output
+Seen before: 5 5
+New question: I don't know / 15
+```
+
+**What it does:** Both are correct on a question they have seen. Only the learner understood the rule, so only the learner can answer a new one. That is generalization.
+
 ## [example] Worked example: the shortcut that didn't generalize
 
 A pneumonia classifier from chest X-rays achieves AUC 0.93 on a random test split. On images from a different hospital: AUC 0.71.
@@ -113,7 +137,7 @@ Investigation:
 3. Fixes: crop/mask markers, train on data from multiple hospitals with balanced prevalence, evaluate with **hospital-held-out** splits.
 4. New results: random split AUC 0.89 (lower!), held-out-hospital AUC 0.86 — a model that actually generalizes.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

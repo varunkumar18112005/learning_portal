@@ -103,6 +103,27 @@ Index to 100 at a base period to compare series of different scale: `s / s.iloc[
 ### Anomaly flags
 Residual from a rolling or seasonal baseline beyond k standard deviations (trailing windows only, so flags don't use future data).
 
+## [simple] A simple program to start with
+
+Daily numbers jump up and down. A moving average shows the direction.
+
+```python
+import pandas as pd
+
+visitors = pd.Series([10, 14, 9, 15, 13, 20, 16])
+smooth = visitors.rolling(3).mean()
+
+print("Each day:", visitors.tolist())
+print("Average of 3 days:", smooth.dropna().round(1).tolist())
+```
+
+```output
+Each day: [10, 14, 9, 15, 13, 20, 16]
+Average of 3 days: [11.0, 12.7, 12.3, 16.0, 16.3]
+```
+
+**What it does:** Each new number is the average of 3 days. The days go up and down, but the smooth line clearly goes up.
+
 ## [example] Worked example: is this week's drop real?
 
 Daily orders for two years. Last week's orders are 8% below the week before. Analysis:
@@ -111,7 +132,7 @@ Daily orders for two years. Last week's orders are 8% below the week before. Ana
 3. The deseasonalised trend is steady; no day breaches the anomaly threshold.
 Conclusion: no problem — the WoW drop is calendar-driven.
 
-## [python] Resample, rolling, YoY and decomposition
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

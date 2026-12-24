@@ -115,6 +115,35 @@ Compare autodiff gradients with central differences $\frac{f(x + h) - f(x - h)}{
 
 Reverse mode stores forward activations. **Gradient checkpointing** stores only some and recomputes others during backward, trading compute for memory — essential for training large transformers.
 
+## [simple] A simple program to start with
+
+A computational graph writes a calculation as small steps.
+
+```python
+price = 10
+quantity = 3
+shipping = 5
+
+# forward: step by step
+goods = price * quantity
+total = goods + shipping
+print("Total:", total)
+
+# backward: how much does each input change the total?
+print("Price up by 1     -> total up by", quantity)
+print("Quantity up by 1  -> total up by", price)
+print("Shipping up by 1  -> total up by", 1)
+```
+
+```output
+Total: 35
+Price up by 1     -> total up by 3
+Quantity up by 1  -> total up by 10
+Shipping up by 1  -> total up by 1
+```
+
+**What it does:** Going forward gives the answer. Going backward gives the effect of each input. PyTorch does this for millions of weights.
+
 ## [example] Worked example: backprop through a small graph
 
 $L = \sigma(w x + b)$ with $x = 2$, $w = -1$, $b = 1$:
@@ -124,7 +153,7 @@ $L = \sigma(w x + b)$ with $x = 2$, $w = -1$, $b = 1$:
 - Add node distributes: $\partial L/\partial u = 0.197$, $\partial L/\partial b = 0.197$.
 - Multiply node swaps: $\partial L/\partial w = 0.197 \cdot x = 0.393$, $\partial L/\partial x = 0.197 \cdot w = -0.197$.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import math

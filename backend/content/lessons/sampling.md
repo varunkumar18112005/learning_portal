@@ -108,6 +108,28 @@ Draw $n$ rows **with replacement** from your $n$ rows, compute the statistic, an
 
 Oversample the minority class (or synthesise examples, e.g. SMOTE), undersample the majority, or use class weights. Apply these **only to the training set**, never to the test set.
 
+## [simple] A simple program to start with
+
+A sample is a small group that we use to learn about a big group.
+
+```python
+import random
+random.seed(1)
+
+everyone = [random.randint(150, 180) for i in range(10000)]
+sample = random.sample(everyone, 100)
+
+print("Average of everyone:", round(sum(everyone) / len(everyone), 1))
+print("Average of 100 people:", round(sum(sample) / len(sample), 1))
+```
+
+```output
+Average of everyone: 165.0
+Average of 100 people: 164.8
+```
+
+**What it does:** We measured only 100 people and got nearly the same answer. This works because the people were chosen at random.
+
 ## [example] Worked example: how noisy is my accuracy?
 
 A model gets 170/200 test examples right: accuracy 0.85.
@@ -117,7 +139,7 @@ A model gets 170/200 test examples right: accuracy 0.85.
 3. A second model scoring 0.87 is **not** clearly better: the difference is within the noise. You'd need a paired comparison on the same examples, or more test data.
 4. With 2,000 test examples the standard error drops to about 0.008.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -80,11 +80,41 @@ A trained model is a recipe; serving is running the restaurant kitchen. You prep
 # spec: predictor: {canaryTrafficPercent: 10, model: {modelFormat: {name: sklearn}, storageUri: "s3://models/churn/v7"}}
 ```
 
+## [simple] A simple program to start with
+
+Try a new model with a few users first. This is called a canary release.
+
+```python
+import random
+random.seed(1)
+
+def old_model():
+    return "old"
+
+def new_model():
+    return "new"
+
+answers = []
+for user in range(1000):
+    model = new_model if random.random() < 0.05 else old_model
+    answers.append(model())
+
+print("Old model:", answers.count("old"), "users")
+print("New model:", answers.count("new"), "users")
+```
+
+```output
+Old model: 946 users
+New model: 54 users
+```
+
+**What it does:** Only about 5% of the users get the new model. If it has a problem, few people notice, and you can stop it. If it works well, you raise the number.
+
 ## [example] Worked example: shadow comparison
 
 Shadow run over 50,000 requests: new model p99 82 ms vs 75 ms (OK, budget 100 ms), error rate equal, top-1 agreement 93%. The 7% disagreements are sampled for human review before the canary.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import time, hashlib, threading

@@ -101,11 +101,36 @@ async def chat(req: dict):
     return StreamingResponse(events(), media_type="text/event-stream")
 ```
 
+## [simple] A simple program to start with
+
+A request can fail, so try again and wait a little longer each time.
+
+```python
+answers = ["busy", "busy", "Hello!"]        # what the server says
+
+wait = 1
+for answer in answers:
+    if answer == "busy":
+        print("Busy. Wait", wait, "second(s) and try again")
+        wait = wait * 2
+    else:
+        print("Answer:", answer)
+        break
+```
+
+```output
+Busy. Wait 1 second(s) and try again
+Busy. Wait 2 second(s) and try again
+Answer: Hello!
+```
+
+**What it does:** The waiting time doubles: 1 second, then 2. This gives a busy server time to recover. It is called **exponential backoff**.
+
 ## [example] Worked example: backoff schedule
 
 Base delay 0.5 s, factor 2, cap 8 s, full jitter: attempt 1 waits U(0, 0.5), attempt 2 U(0, 1), attempt 3 U(0, 2), attempt 4 U(0, 4), attempt 5 U(0, 8). Expected total wait over 5 retries ≈ (0.5 + 1 + 2 + 4 + 8)/2 = 7.75 s — set the request deadline accordingly, and fall back before the user gives up.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np, hashlib, time

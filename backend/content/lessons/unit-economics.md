@@ -95,6 +95,29 @@ Each cup sells for 2. Lemons, sugar and cups cost 0.70 → contribution 1.30 per
 ### Break-even
 Break-even units = fixed costs / contribution per unit.
 
+## [simple] A simple program to start with
+
+Does one customer bring in more money than they cost?
+
+```python
+cost_to_get_customer = 40
+profit_per_month = 10
+months_they_stay = 12
+
+value = profit_per_month * months_they_stay
+print("Value of a customer (LTV):", value)
+print("Cost of a customer (CAC):", cost_to_get_customer)
+print("Value is", value / cost_to_get_customer, "times the cost")
+```
+
+```output
+Value of a customer (LTV): 120
+Cost of a customer (CAC): 40
+Value is 3.0 times the cost
+```
+
+**What it does:** 120 against 40 means 3 times, which is often called healthy. If customers stayed only 3 months, the shop would lose money on each one.
+
 ## [example] Worked example: channel profitability
 
 | Channel | Spend | New customers | CAC | 12-month margin/customer | LTV/CAC (12m) |
@@ -105,7 +128,7 @@ Break-even units = fixed costs / contribution per unit.
 
 Social has the cheapest CAC but the worst value — its customers churn faster. Cheapest acquisition ≠ best acquisition.
 
-## [python] Cohort-based LTV, CAC and payback by channel
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -99,6 +99,31 @@ trainer.push_to_hub()          # requires `hf auth login`
 
 Pin `revision=` (commit hash) for reproducibility, prefer safetensors, avoid `trust_remote_code=True` unless you've reviewed the code, write model cards, respect dataset licences, and keep tokens out of code.
 
+## [simple] A simple program to start with
+
+A Hugging Face pipeline does three steps for you: text to numbers, model, numbers to an answer.
+
+```python
+def tokenizer(text):
+    return text.lower().split()
+
+def model(tokens):
+    good = {"love", "great"}
+    return sum(token in good for token in tokens)
+
+def make_answer(score):
+    return "POSITIVE" if score > 0 else "NEGATIVE"
+
+text = "I love this film"
+print(make_answer(model(tokenizer(text))))
+```
+
+```output
+POSITIVE
+```
+
+**What it does:** In the real library, one line does all of this: `pipeline("sentiment-analysis")("I love this film")`. The steps inside have the same order.
+
 ## [example] Worked example: dynamic padding
 
 Batch of token-ID sequences [5, 8, 2], [7, 3], [9, 4, 6, 1]. Pad to the longest (4) with pad ID 0:
@@ -137,6 +162,79 @@ for ids, mask in zip(encoded["input_ids"], encoded["attention_mask"]):
 
 The shorter sentence is filled up with `[PAD]`. The mask marks real words with 1 and padding with 0.
 
-### How it works inside
+## [python_full] How it works inside
 
 Below is what the tokenizer and padding do, in a small version you can run in the browser.
+
+```python
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(0)
+
+# 1) A tiny word-level tokenizer with special tokens, truncation and padding (what AutoTokenizer does conceptually)
+class TinyTokenizer:
+    def __init__(self, texts, specials=("[PAD]", "[UNK]", "[CLS]", "[SEP]")):
+        words = sorted({w for t in texts for w in t.lower().split()})
+        self.vocab = {s: i for i, s in enumerate(list(specials) + words)}
+        self.pad_id = 0
+    def encode(self, text, max_length=8):
+        ids = [self.vocab["[CLS]"]] + [self.vocab.get(w, 1) for w in text.lower().split()] + [self.vocab["[SEP]"]]
+        return ids[:max_length - 1] + [self.vocab["[SEP]"]] if len(ids) > max_length else ids
+    def __call__(self, texts, max_length=8, padding_side="right"):
+        enc = [self.encode(t, max_length) for t in texts]
+        L = max(map(len, enc))
+        pad = lambda ids: ([self.pad_id] * (L - len(ids)) + ids) if padding_side == "left" else (ids + [self.pad_id] * (L - len(ids)))
+        ids = np.array([pad(e) for e in enc])
+        return {"input_ids": ids, "attention_mask": (ids != self.pad_id).astype(int)}
+
+# 2) A 'dataset' with map/filter-style processing (datasets uses Arrow; pandas shows the same ideas)
+df = pd.DataFrame({"text": ["great product works well", "terrible support", "ok", "love it so much really great value",
+                            "broke after one day very disappointing experience overall", "fine"],
+                   "label": [1, 0, 1, 1, 0, 1]})
+tok = TinyTokenizer(df.text)
+df = df[df.text.str.split().str.len() >= 2].reset_index(drop=True)                     # .filter(...)
+df["input_ids"] = [tok.encode(t, max_length=8) for t in df.text]                      # .map(tokenize)
+print(df[["text", "input_ids"]].to_string(index=False))
+
+# 3) Data collator: dynamic padding per batch + labels
+def collate(batch_texts, labels, padding_side="right"):
+    enc = tok(batch_texts, max_length=8, padding_side=padding_side)
+    enc["labels"] = np.array(labels)
+    return enc
+batch = collate(list(df.text[:3]), list(df.label[:3]))
+print("\ninput_ids:\n", batch["input_ids"], "\nattention_mask:\n", batch["attention_mask"], "\nlabels:", batch["labels"])
+print("left-padded (for generation):\n", tok(list(df.text[:2]), padding_side="left")["input_ids"])
+
+# 4) Why masks matter: mean-pooled embeddings with and without the attention mask
+emb = rng.normal(size=(len(tok.vocab), 4))
+emb[0] = 5.0                              # make the pad vector large
+vectors = emb[batch["input_ids"]]
+naive = vectors.mean(1)
+masked = (vectors * batch["attention_mask"][..., None]).sum(1) / batch["attention_mask"].sum(1, keepdims=True)
+alone = emb[np.array(tok.encode(df.text[1]))].mean(0)
+print(f"\nsentence 2 pooled alone vs in a padded batch: masked diff {np.abs(masked[1] - alone).max():.2e}, unmasked diff {np.abs(naive[1] - alone).max():.2f}")
+
+# 5) Dynamic vs fixed padding cost
+lengths = rng.integers(10, 200, 10_000)
+fixed = len(lengths) * 512
+dynamic = sum(max(lengths[i:i + 32]) * len(lengths[i:i + 32]) for i in range(0, len(lengths), 32))
+sorted_dyn = sum(max(b) * len(b) for b in np.array_split(np.sort(lengths), len(lengths) // 32))
+print(f"tokens processed: pad-to-512 {fixed:,}, dynamic padding {dynamic:,}, length-grouped dynamic {sorted_dyn:,}")
+```
+
+## [mistakes] Common mistakes
+
+- **Wrong padding side** for decoder-only generation (use left) or missing pad token (set `tok.pad_token = tok.eos_token` when needed).
+- **Not passing `attention_mask`** to the model.
+- **`trust_remote_code=True` on unreviewed repos**, or loading pickle weights from unknown sources.
+- **Unpinned revisions** → silent model changes.
+- **Using a different tokenizer** than the model's.
+- **Committing HF tokens** to code or notebooks.
+
+## [summary] Key takeaways
+
+- The Hub hosts models, datasets and demos; transformers/datasets/tokenizers/peft/trl are the standard toolkit.
+- `Auto*` classes and `pipeline` give a uniform API across architectures; chat templates format conversations.
+- Tokenisation, padding, attention masks and collators are where many bugs hide.
+- Use safetensors, pinned revisions, model cards and careful licence checks.

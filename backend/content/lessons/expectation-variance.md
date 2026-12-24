@@ -106,6 +106,32 @@ $$\mathbb{E}[(y - \hat{f}(x))^2] = \underbrace{(\mathbb{E}[\hat f(x)] - f(x))^2}
 
 Simple models have high bias; flexible models have high variance.
 
+## [simple] A simple program to start with
+
+Expectation is the average you expect. Variance tells you how spread out the values are.
+
+```python
+marks_a = [50, 50, 50]
+marks_b = [20, 50, 80]
+
+def average(numbers):
+    return sum(numbers) / len(numbers)
+
+def variance(numbers):
+    middle = average(numbers)
+    return average([(n - middle) ** 2 for n in numbers])
+
+print("A: average", average(marks_a), "variance", variance(marks_a))
+print("B: average", average(marks_b), "variance", variance(marks_b))
+```
+
+```output
+A: average 50.0 variance 0.0
+B: average 50.0 variance 600.0
+```
+
+**What it does:** Both groups have an average of 50. Group A has no spread, so its variance is 0. Group B is very spread out, so its variance is large.
+
 ## [example] Worked example: is a bet worth it?
 
 A recommendation slot shows product A (profit \$5, purchase probability 0.10) or product B (profit \$20, purchase probability 0.03).
@@ -117,7 +143,7 @@ A recommendation slot shows product A (profit \$5, purchase probability 0.10) or
    - B: $400\times0.0291 = 11.64$, SD \$3.41.
 4. B earns more on average but is much more volatile. Over 10,000 views, the standard deviation of total profit is $\sqrt{10000}\times3.41 \approx \$341$ against an expected \$6,000, which is acceptable.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

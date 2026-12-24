@@ -91,11 +91,33 @@ from fairlearn.postprocessing import ThresholdOptimizer
 to = ThresholdOptimizer(estimator=model, constraints="equal_opportunity", prefit=True).fit(X_val, y_val, sensitive_features=g_val)
 ```
 
+## [simple] A simple program to start with
+
+Check that the model treats groups in the same way.
+
+```python
+decisions = [
+    ("men", "yes"), ("men", "yes"), ("men", "yes"), ("men", "no"),
+    ("women", "yes"), ("women", "no"), ("women", "no"), ("women", "no"),
+]
+
+for group in ["men", "women"]:
+    answers = [answer for g, answer in decisions if g == group]
+    print(group, "accepted:", answers.count("yes") / len(answers) * 100, "%")
+```
+
+```output
+men accepted: 75.0 %
+women accepted: 25.0 %
+```
+
+**What it does:** 75% against 25% is a warning sign. If the people are equally qualified, the model is unfair and must not be used like this.
+
 ## [example] Worked example: equal opportunity gap
 
 Group A: 200 qualified, model selects 160 → TPR 0.80. Group B: 100 qualified, selects 60 → TPR 0.60. Equal-opportunity difference = 0.20 → qualified B candidates are 25% less likely to be selected.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

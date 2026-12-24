@@ -115,6 +115,34 @@ Picture `WHERE` as a sieve that keeps only rows where the condition is definitel
 ### Logical query order
 `FROM → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT`. That's why a column alias defined in SELECT can be used in ORDER BY but not in WHERE.
 
+## [simple] A simple program to start with
+
+`WHERE` chooses rows, and `ORDER BY` sorts them.
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE students (name TEXT, marks INTEGER)")
+db.execute("INSERT INTO students VALUES ('Asha', 90), ('Ben', 35), ('Chen', 70)")
+
+query = """
+SELECT name, marks
+FROM students
+WHERE marks >= 40
+ORDER BY marks DESC
+"""
+for row in db.execute(query):
+    print(row)
+```
+
+```output
+('Asha', 90)
+('Chen', 70)
+```
+
+**What it does:** Ben has fewer than 40 marks, so he is not in the result. `DESC` puts the highest marks first.
+
 ## [example] Worked example: three NULL and precedence traps
 
 On an `orders` table where some statuses are NULL (not yet set):
@@ -124,7 +152,7 @@ On an `orders` table where some statuses are NULL (not yet set):
 
 The code runs each trap and its fix.
 
-## [python] Run the traps in SQLite
+## [python_full] Full program (longer)
 
 ```python
 import sqlite3

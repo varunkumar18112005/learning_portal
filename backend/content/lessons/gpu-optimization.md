@@ -84,11 +84,34 @@ for step, (x, y) in enumerate(loader):
 # with torch.profiler.profile(activities=[...CPU, ...CUDA]) as prof: ...; print(prof.key_averages().table(sort_by="cuda_time_total"))
 ```
 
+## [simple] A simple program to start with
+
+A bigger batch uses the GPU better, until the memory is full.
+
+```python
+memory = 24            # GB on the GPU
+model_size = 8         # GB
+one_example = 0.5      # GB
+
+free = memory - model_size
+largest_batch = int(free / one_example)
+
+print("Free memory:", free, "GB")
+print("Largest batch:", largest_batch)
+```
+
+```output
+Free memory: 16 GB
+Largest batch: 32
+```
+
+**What it does:** The model itself needs 8 GB, so 16 GB are free for examples. If you go above 32, you get an "out of memory" error.
+
 ## [example] Worked example: MFU
 
 A 7B model trains at 3,000 tokens/s per GPU. Training FLOPs ≈ 6 × params × tokens = 6 × 7e9 × 3,000 = 1.26e14 FLOP/s = 126 TFLOP/s. On an A100 (312 TFLOP/s BF16 peak), MFU = **40%**.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import time

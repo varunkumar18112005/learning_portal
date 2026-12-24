@@ -110,6 +110,31 @@ Brute-force prediction is $O(n \cdot d)$ per query. Faster:
 
 Class probability = fraction of neighbours in each class (coarse with small k). For imbalanced data, majority classes dominate neighbourhoods — consider distance weighting, resampling or adjusted thresholds.
 
+## [simple] A simple program to start with
+
+KNN looks at the closest examples and copies the most common answer.
+
+```python
+from sklearn.neighbors import KNeighborsClassifier
+
+# weight in grams, and the fruit
+fruit_weights = [[100], [110], [120], [900], [1000], [1100]]
+names = ["apple", "apple", "apple", "melon", "melon", "melon"]
+
+model = KNeighborsClassifier(n_neighbors=3)
+model.fit(fruit_weights, names)
+
+print("130 g:", model.predict([[130]])[0])
+print("950 g:", model.predict([[950]])[0])
+```
+
+```output
+130 g: apple
+950 g: melon
+```
+
+**What it does:** For 130 g, the 3 nearest fruits are all apples, so the answer is apple. `n_neighbors=3` means "ask 3 neighbours".
+
 ## [example] Worked example: classifying a query point
 
 Training points: A(1,1) red, B(2,1) red, C(4,4) blue, D(5,4) blue, E(4,5) blue. Query Q(3,2).
@@ -121,7 +146,7 @@ Distances from Q: A √(4+1) = 2.24, B √(1+1) = 1.41, C √(1+4) = 2.24, D √
 - **k = 5**: 2 red, 3 blue → **blue** (the larger class takes over).
 - **Distance-weighted, k = 5**: weights 1/d: red = 1/1.41 + 1/2.24 = 0.71 + 0.45 = 1.16; blue = 0.45 + 0.35 + 0.32 = 1.12 → **red**.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import time

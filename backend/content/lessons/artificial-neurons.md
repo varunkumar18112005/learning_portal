@@ -98,6 +98,28 @@ XOR isn't linearly separable. But $\text{XOR}(x_1, x_2) = \text{AND}(\text{OR}(x
 
 Replacing the step with differentiable activations (sigmoid, ReLU) allows gradient-based learning of multi-layer networks with backpropagation.
 
+## [simple] A simple program to start with
+
+One neuron can make a simple decision.
+
+```python
+def go_outside(is_sunny, has_homework):
+    score = 2 * is_sunny - 3 * has_homework
+    if score > 0:
+        return "go outside"
+    return "stay at home"
+
+print(go_outside(is_sunny=1, has_homework=0))
+print(go_outside(is_sunny=1, has_homework=1))
+```
+
+```output
+go outside
+stay at home
+```
+
+**What it does:** 2 and -3 are the **weights**: they show how much each input matters. Sun pushes the score up and homework pushes it down.
+
 ## [example] Worked example: training a perceptron for OR
 
 Data: (0,0)→0, (0,1)→1, (1,0)→1, (1,1)→1. Start $w = (0, 0)$, $b = 0$, η = 1, step output 1 if $z \ge 0$.
@@ -116,7 +138,7 @@ Epoch 2:
 Epoch 3: (0,0): z = 0 → ✗ → b = −1. Then (0,1): z = 0 ✓, (1,0): z = 0 ✓, (1,1): z = 1 ✓.
 Epoch 4: all correct → converged with w = (1, 1), b = −1.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

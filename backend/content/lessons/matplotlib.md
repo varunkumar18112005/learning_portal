@@ -115,6 +115,23 @@ Use perceptually uniform colormaps (`viridis`, `magma`) for continuous values, a
 
 Label axes with units; start bar charts at zero; avoid 3D and pie charts for comparisons; one message per chart; consistent colours for the same series across charts.
 
+## [simple] A simple program to start with
+
+Matplotlib draws charts. You need only a few lines.
+
+```python
+import matplotlib.pyplot as plt
+
+days = ["Mon", "Tue", "Wed", "Thu"]
+visitors = [20, 35, 30, 50]
+
+plt.plot(days, visitors)
+plt.title("Visitors each day")
+plt.show()
+```
+
+**What it does:** `plt.plot` draws the line: the first list goes along the bottom and the second goes up the side. `plt.show()` shows the chart. Try `plt.bar` in place of `plt.plot`.
+
 ## [example] Worked example: reading learning curves
 
 Plot train and validation loss per epoch:
@@ -144,6 +161,8 @@ plt.ylabel("Sales (thousands)")
 plt.show()
 ```
 
+`marker="o"` puts a dot at each month. `xlabel` and `ylabel` name the two sides.
+
 ### Bar chart: compare groups
 
 ```python
@@ -158,6 +177,8 @@ plt.title("Fruit sold today")
 plt.ylabel("Pieces")
 plt.show()
 ```
+
+`bar_label` writes the number on top of each bar.
 
 ### Histogram: how values are spread
 
@@ -175,6 +196,8 @@ plt.ylabel("Number of people")
 plt.show()
 ```
 
+The heights are put in 20 groups (`bins=20`). A tall bar means that many people have about that height.
+
 ### Scatter plot: relation between two values
 
 ```python
@@ -189,6 +212,8 @@ plt.xlabel("Hours studied")
 plt.ylabel("Marks")
 plt.show()
 ```
+
+Each dot is one student. The dots go up to the right, so more study goes with higher marks.
 
 ### Two lines with a legend
 
@@ -205,6 +230,8 @@ plt.ylabel("Degrees C")
 plt.legend()
 plt.show()
 ```
+
+Give each line a `label`. `plt.legend()` then shows which line is which.
 
 ### Two charts side by side, saved to a file
 
@@ -223,6 +250,8 @@ fig.tight_layout()
 fig.savefig("report.png", dpi=150)
 plt.show()
 ```
+
+`subplots(1, 2)` means 1 row with 2 charts. `savefig` saves the picture as a file.
 
 ## [mistakes] Common mistakes
 

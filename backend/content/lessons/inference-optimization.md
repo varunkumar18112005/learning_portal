@@ -93,11 +93,40 @@ outs = llm.generate(prompts, SamplingParams(temperature=0.2, max_tokens=256))
 # Server: vllm serve Qwen/Qwen2.5-7B-Instruct --enable-prefix-caching --speculative-config '{"model": "...", "num_speculative_tokens": 4}'
 ```
 
+## [simple] A simple program to start with
+
+Do not calculate the same thing twice. Save it and use it again.
+
+```python
+work = 0
+saved = {}
+
+def read_word(word):
+    global work
+    if word not in saved:
+        work = work + 1            # the slow part
+        saved[word] = word.upper()
+    return saved[word]
+
+for word in "the cat and the dog and the bird".split():
+    read_word(word)
+
+print("Words:", 8)
+print("Slow calculations:", work)
+```
+
+```output
+Words: 8
+Slow calculations: 5
+```
+
+**What it does:** There are 8 words, but only 5 slow calculations, because the repeated words came from `saved`. Language models use the same idea (a **KV cache**) for the text they have already read.
+
 ## [example] Worked example: decode speed bound
 
 A 7B model in bf16 = 14 GB of weights. On a GPU with 2 TB/s bandwidth, each decode step for one sequence reads 14 GB → ≤ 143 steps/s ≈ 143 tokens/s for a single user. Batch 32 sequences: still ~one weight read per step → up to ~32 × 143 ≈ 4,500 tokens/s total (until compute or KV-cache reads dominate). In INT4 (3.5 GB) the single-user bound rises to ~570 tokens/s.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

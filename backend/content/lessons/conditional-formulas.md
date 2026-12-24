@@ -108,6 +108,31 @@ Criteria in COUNTIFS/SUMIFS are **AND**ed. For OR:
 ### Conditional formatting
 Highlight rules (greater than, top 10, duplicates), **data bars**, **colour scales** and **icon sets**, or custom formulas like `=$E2>$F2` (whole row turns red when delivery is late). Formatting is for reading, not storing information — keep a status column too.
 
+## [simple] A simple program to start with
+
+These formulas count or add only the rows that match.
+
+```python
+orders = [("North", 100), ("South", 50), ("North", 200)]
+
+count = 0
+total = 0
+for region, amount in orders:
+    if region == "North":
+        count = count + 1
+        total = total + amount
+
+print('=COUNTIF(A:A, "North")      ', count)
+print('=SUMIF(A:A, "North", B:B)   ', total)
+```
+
+```output
+=COUNTIF(A:A, "North")       2
+=SUMIF(A:A, "North", B:B)    300
+```
+
+**What it does:** `COUNTIF` counts the rows with "North". `SUMIF` adds up their amounts. The loop shows exactly what the formula does for you.
+
 ## [example] Worked example: a regional summary sheet
 
 Table `Orders`: `Region`, `Status`, `Amount`, `OrderDate`, `Promised`, `Delivered`.
@@ -123,7 +148,7 @@ Late rate            =SUMIFS(Orders[Late flag], Orders[Region], A2) / COUNTIFS(O
 Avg large order      =AVERAGEIFS(Orders[Amount], Orders[Region], A2, Orders[Size band], "Large")
 ```
 
-## [python] The same logic in pandas
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

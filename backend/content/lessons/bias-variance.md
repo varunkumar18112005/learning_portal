@@ -115,6 +115,32 @@ Plot training and validation error against **training-set size**:
 
 In heavily over-parameterised models (deep nets, wide linear models), test error can peak around the **interpolation threshold** and then fall again as capacity grows further. Modern deep learning lives past that threshold, with implicit and explicit regularisation keeping effective variance under control. The practical diagnostics above still apply.
 
+## [simple] A simple program to start with
+
+A model can be too simple or too complicated.
+
+```python
+import numpy as np
+
+x = np.array([1, 2, 3, 4, 5, 6])
+y = np.array([1, 4, 9, 16, 25, 36]) + np.array([1, -1, 1, -1, 1, -1])
+new_x = 7
+real_answer = 49
+
+for degree in [1, 2, 5]:
+    curve = np.polyfit(x, y, degree)
+    guess = np.polyval(curve, new_x)
+    print("degree", degree, "guess", round(guess), "real", real_answer)
+```
+
+```output
+degree 1 guess 39 real 49
+degree 2 guess 48 real 49
+degree 5 guess -14 real 49
+```
+
+**What it does:** Degree 1 is a straight line: too simple (high **bias**). Degree 5 passes through every point, mistakes included, so it is far wrong on new data (high **variance**). Degree 2 is the best balance.
+
 ## [example] Worked example: polynomial degrees on noisy data
 
 True function $f(x) = \sin(2\pi x)$, 20 noisy training points, many simulated training sets:
@@ -128,7 +154,7 @@ True function $f(x) = \sin(2\pi x)$, 20 noisy training points, many simulated tr
 
 Degree 1 is a steady but misaimed archer; degree 7 on only 20 points hits every training point yet swings wildly between them. The code below estimates these numbers by simulation.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

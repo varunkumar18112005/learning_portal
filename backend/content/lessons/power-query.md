@@ -100,6 +100,27 @@ in
 ```
 Each line is a step that references the previous one — exactly the applied steps list.
 
+## [simple] A simple program to start with
+
+Power Query remembers your cleaning steps and repeats them when new data comes.
+
+```python
+def clean(rows):
+    rows = [row.strip().title() for row in rows]          # step 1: fix the text
+    rows = [row for row in rows if row != ""]             # step 2: remove empty rows
+    return sorted(set(rows))                              # step 3: remove repeats
+
+print("January:", clean([" delhi", "PUNE", "", "Delhi"]))
+print("February:", clean(["chennai ", "Pune", "pune"]))
+```
+
+```output
+January: ['Delhi', 'Pune']
+February: ['Chennai', 'Pune']
+```
+
+**What it does:** You describe the steps once. Next month you only press **Refresh**, and the same three steps run on the new file.
+
 ## [example] Worked example: monthly budget vs actuals
 
 Inputs: (1) a folder of monthly sales CSVs; (2) a budget sheet with Region and 12 month columns, region names typed inconsistently; (3) a region mapping table.
@@ -126,6 +147,66 @@ in
 
 Next month, replace the file and choose **Refresh**. All the steps run again.
 
-### The same idea in Python
+## [python_full] The same idea in Python
 
 Below is the same clean-up in pandas, which you can run in the browser.
+
+```python
+import io
+import pandas as pd
+
+# Two "files" from a folder (Source.Name is kept, like Power Query's combine)
+files = {
+    "sales_2024_01.csv": "date,region,amount,status\n2024-01-05, north ,120,paid\n2024-01-09,South,80,paid\n2024-01-20,NORTH,60,test\n",
+    "sales_2024_02.csv": "date,region,amount,status\n2024-02-03,south,150,paid\n2024-02-14,North,90,paid\n2024-02-27,West,70,paid\n",
+}
+steps = []
+def log(name, df):
+    steps.append((name, len(df)))
+    return df
+
+combined = log("Combine files", pd.concat([pd.read_csv(io.StringIO(text)).assign(source=name)
+                                           for name, text in files.items()], ignore_index=True))
+typed = log("Change type", combined.assign(date=pd.to_datetime(combined["date"]), amount=combined["amount"].astype(float)))
+filtered = log("Filter rows (status <> test)", typed[typed["status"] != "test"])
+trimmed = log("Trim + capitalize", filtered.assign(region=filtered["region"].str.strip().str.title()))
+grouped = log("Group by region, month", trimmed.assign(month=trimmed["date"].dt.to_period("M").dt.to_timestamp())
+              .groupby(["region", "month"], as_index=False)["amount"].sum().rename(columns={"amount": "actual"}))
+
+# Budget sheet: wide months -> Unpivot Other Columns
+budget_wide = pd.DataFrame({"Region": ["North ", "south", "West"], "Jan": [150, 90, 50], "Feb": [140, 120, 60]})
+budget = budget_wide.melt(id_vars="Region", var_name="Month", value_name="budget")
+budget["region"] = budget["Region"].str.strip().str.title()
+budget["month"] = pd.to_datetime("2024-" + budget["Month"], format="%Y-%b")
+budget = log("Unpivot + clean budget", budget[["region", "month", "budget"]])
+
+# Merge Queries (full outer so missing actuals/budgets are visible), then a custom column
+result = log("Merge actual + budget", grouped.merge(budget, on=["region", "month"], how="outer").fillna(0))
+result["variance"] = result["actual"] - result["budget"]
+result["variance_%"] = (100 * result["variance"] / result["budget"]).round(1)
+
+print("Applied steps (rows after each):")
+for name, rows in steps:
+    print(f"  {name:<32} {rows}")
+print("\n", result.sort_values(["region", "month"]).to_string(index=False))
+```
+
+The step log mirrors Power Query's *Applied Steps* pane: each named step transforms the previous result, so when next month's file lands in the folder the whole pipeline simply reruns. Note how the stray spaces and inconsistent case in "north" / "NORTH" / "South" would have created separate groups without the trim-and-capitalise step, and the test order is excluded before any totals are computed.
+
+## [mistakes] Common mistakes
+
+- **Automatic "Changed Type" steps** with hard-coded column lists that break when columns change — set types deliberately.
+- **Wrong locale** when parsing dates (dd/mm vs mm/dd).
+- **Breaking query folding early** (index columns, custom functions before filters).
+- **Merging on untrimmed or differently typed keys** → no matches.
+- **Expanding all columns** after a merge, including duplicates of keys.
+- **Hard-coded file paths** — use parameters.
+- **Doing heavy logic in DAX** that belongs in Power Query (or upstream in SQL).
+
+## [summary] Summary
+
+- Power Query records data-prep steps (M code) that replay on refresh — in Excel and Power BI.
+- Core operations: types, filters, text cleaning, split, fill, **unpivot**, **merge** (joins), **append** (unions), group by, custom columns.
+- Combine whole folders of files; use parameters for paths and dates.
+- Keep steps foldable for database sources.
+- Prepare data upstream (Power Query/SQL); calculate measures in DAX.

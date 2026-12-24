@@ -182,6 +182,32 @@ assert r.status_code == 200
 
 `uvicorn app:app --host 0.0.0.0 --port 8000 --workers 4` (or gunicorn with uvicorn workers), inside a Docker image, behind a load balancer; add `/health` (liveness) and `/ready` (model loaded) endpoints, structured logs and metrics.
 
+## [simple] A simple program to start with
+
+FastAPI checks the data before your function runs. Here is that idea in plain Python.
+
+```python
+def square(number):
+    return {"answer": number * number}
+
+def request(text):
+    try:
+        number = int(text)               # check the type
+    except ValueError:
+        return 422, "number must be a whole number"
+    return 200, square(number)
+
+print(request("7"))
+print(request("hello"))
+```
+
+```output
+(200, {'answer': 49})
+(422, 'number must be a whole number')
+```
+
+**What it does:** "hello" is not a number, so `square` never runs. In FastAPI, you only write `number: int` and it does this check for you.
+
 ## [example] Worked example: a production-ready prediction service
 
 1. `lifespan` loads the sklearn pipeline and its version string onto `app.state`.
@@ -274,6 +300,8 @@ print(bad.status_code, bad.json()["detail"][0]["msg"])
 422 Input should be greater than or equal to 1
 ```
 
+`gt=0` means "greater than 0" and `ge=1` means "1 or more". The second order has a quantity of 0, so FastAPI refuses it by itself.
+
 ### Return an error yourself
 
 ```python
@@ -299,6 +327,8 @@ print(reply.status_code, reply.json())
 {'title': 'Python Basics'}
 404 {'detail': 'book not found'}
 ```
+
+`raise HTTPException` stops the function and sends the error code and the message.
 
 ### Serve predictions from a model
 

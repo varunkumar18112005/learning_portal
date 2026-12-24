@@ -77,11 +77,38 @@ with tracer.start_as_current_span("rag.request") as span:
 # prometheus_client: Histogram("predict_latency_seconds", buckets=(.01,.025,.05,.1,.25,.5,1,2.5))
 ```
 
+## [simple] A simple program to start with
+
+Logs are a diary of your program. They tell you what happened and when.
+
+```python
+log = []
+
+def write_log(level, message):
+    log.append((level, message))
+
+write_log("INFO", "program started")
+write_log("INFO", "request took 0.2 s")
+write_log("ERROR", "file not found")
+
+for level, message in log:
+    if level == "ERROR":
+        print("Problem:", message)
+print("Lines in the log:", len(log))
+```
+
+```output
+Problem: file not found
+Lines in the log: 3
+```
+
+**What it does:** We save every event and later look only for the errors. Python has a ready-made `logging` module that also adds the time.
+
 ## [example] Worked example: burn rate
 
 SLO 99.9% → budget 0.1%. If the last hour's error rate is 1.44%, burn rate = 1.44/0.1 = 14.4× → at this pace the 30-day budget is gone in ~2 days (30/14.4 ≈ 2.1) → page.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import json, re, time, uuid, random

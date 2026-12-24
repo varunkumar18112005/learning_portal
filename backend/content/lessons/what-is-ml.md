@@ -118,6 +118,28 @@ Training error is optimistic. We estimate generalisation with data the model nev
 | some errors are acceptable | errors are unacceptable and must be explainable rule by rule |
 | the environment is stable or can be retrained | requirements change faster than data accumulates |
 
+## [simple] A simple program to start with
+
+In machine learning, you give examples and the computer finds the rule.
+
+```python
+from sklearn.linear_model import LinearRegression
+
+hours = [[1], [2], [3], [4]]
+marks = [20, 40, 60, 80]
+
+model = LinearRegression()
+model.fit(hours, marks)           # learn from the examples
+
+print("5 hours ->", round(model.predict([[5]])[0]))
+```
+
+```output
+5 hours -> 100
+```
+
+**What it does:** `fit` means learn, and `predict` means answer. We never told it "multiply by 20"; it found that from the examples.
+
 ## [example] Worked example: learning a line from data
 
 House prices (in $1000s) vs size (in m²): (50, 150), (70, 200), (90, 240), (110, 290).
@@ -126,7 +148,7 @@ A linear model $\hat{y} = w x + b$ with squared-error loss. The least-squares so
 
 So $\hat{y} = 2.3x + 36$: each extra m² adds about $2,300. Prediction for 100 m²: 266 → $266k. The model "learned" a rule nobody wrote: that's ML in miniature.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

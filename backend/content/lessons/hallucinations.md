@@ -85,11 +85,32 @@ If the documents do not contain the answer, reply exactly: "I can't find that in
 <question>{question}</question>"""
 ```
 
+## [simple] A simple program to start with
+
+A hallucination is an answer that sounds right but is made up. Check it against the source.
+
+```python
+source = "The shop opens at 9 and closes at 18."
+answers = ["The shop opens at 9", "The shop opens at 7"]
+
+for answer in answers:
+    numbers = [word for word in answer.split() if word.isdigit()]
+    ok = all(number in source for number in numbers)
+    print(answer, "->", "found in the source" if ok else "NOT in the source!")
+```
+
+```output
+The shop opens at 9 -> found in the source
+The shop opens at 7 -> NOT in the source!
+```
+
+**What it does:** The number 7 is not in the source, so the second answer was made up. Real systems check more than numbers, but the idea is the same: compare with the source.
+
 ## [example] Worked example: selective answering
 
 A system answers 1,000 questions with 85% accuracy. If you abstain on the 20% with lowest confidence and those contain 60% of the errors, then you answer 800 questions with 150 × 0.4 = 60 errors → 92.5% accuracy on answered questions, at 80% coverage. The right threshold depends on the cost of a wrong answer vs an abstention.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np, re

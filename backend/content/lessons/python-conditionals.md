@@ -44,25 +44,24 @@ quiz:
 
 ## [overview] What are conditionals?
 
-**Conditionals** run different code depending on whether conditions are true.
+A **conditional** lets your program make a decision: *if* something is true, do this; *otherwise*, do that.
 
 ```pysnippet
-if score >= 0.9:
-    grade = "A"
-elif score >= 0.8:
-    grade = "B"
+marks = 72
+
+if marks >= 80:
+    print("Grade A")
+elif marks >= 60:
+    print("Grade B")
 else:
-    grade = "C"
+    print("Grade C")
 ```
 
-- Conditions are checked **top to bottom**; the **first** true branch runs and the rest are skipped.
-- `elif` and `else` are optional.
-- Python uses **indentation** (4 spaces) to define blocks.
+- `if` checks the first condition.
+- `elif` ("else if") checks another one, only if the ones above were false.
+- `else` runs when none of them were true.
 
-Other forms:
-
-- **Conditional expression**: `label = "spam" if p > 0.5 else "ham"`.
-- **Structural pattern matching** (Python 3.10+): `match` / `case`.
+Python checks from top to bottom and runs only the **first** part that is true. Here 72 is not 80 or more, but it is 60 or more, so it prints `Grade B`. The indented lines belong to the condition above them.
 
 ## [why] Why this matters for AI engineers
 
@@ -176,6 +175,8 @@ else:
 7 is odd
 ```
 
+`number % 2` is the remainder after dividing by 2. An even number leaves 0. 7 leaves 1, so the `else` part runs.
+
 ### Combine conditions: ticket price
 
 ```python
@@ -196,6 +197,8 @@ print("Ticket price:", price)
 Ticket price: 50
 ```
 
+The person is 65 and it is not a weekend, so both parts of the `elif` are true and the price is 50.
+
 ### An if inside another if: login check
 
 ```python
@@ -215,6 +218,8 @@ else:
 Wrong password
 ```
 
+The first `if` checks the name. Only when the name is right does the second `if` check the password.
+
 ### Check that a value is valid
 
 ```python
@@ -230,6 +235,8 @@ else:
 Error: score must be from 0 to 100, got 130
 ```
 
+`0 <= score <= 100` asks if the score is between 0 and 100. 130 is not, so we see the error message.
+
 ### A one-line if
 
 Use this only when the choice is short.
@@ -243,6 +250,8 @@ print(advice)
 ```output
 carry water
 ```
+
+Read it as: "carry water **if** it is over 30, **else** carry a jacket".
 
 ### Check for an empty value
 

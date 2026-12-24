@@ -106,6 +106,32 @@ $$\text{PPL} = 2^{H_{\text{cross}}} \quad(\text{or } e^{H} \text{ in nats})$$
 
 The effective number of choices per token.
 
+## [simple] A simple program to start with
+
+Entropy measures how uncertain you are.
+
+```python
+import math
+
+def entropy(chances):
+    total = 0
+    for p in chances:
+        total = total - p * math.log2(p)
+    return round(total, 2)
+
+print("Fair coin:", entropy([0.5, 0.5]))
+print("Coin that is nearly always heads:", entropy([0.99, 0.01]))
+print("Fair dice:", entropy([1/6] * 6))
+```
+
+```output
+Fair coin: 1.0
+Coin that is nearly always heads: 0.08
+Fair dice: 2.58
+```
+
+**What it does:** A fair coin is hard to guess, so its entropy is 1. The second coin is easy to guess, so it is close to 0. A dice has more possible results, so it is higher.
+
 ## [example] Worked example: which feature is more informative?
 
 A spam filter's emails: 50% spam. Entropy of the label: 1 bit.
@@ -117,7 +143,7 @@ Split by "contains the word *free*":
 
 Knowing about "free" removes about $1 - 0.657 = 0.343$ bits of uncertainty. That reduction is the **information gain** a decision tree would compute.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -150,6 +150,31 @@ Always use **placeholders** for values to prevent SQL injection — especially i
 
 Filter early, select only needed columns, index columns used in joins and filters, and inspect plans with `EXPLAIN`. In columnar warehouses, scanning fewer columns and partitions (e.g. by date) reduces cost.
 
+## [simple] A simple program to start with
+
+SQL is a language for asking questions about tables.
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")                       # a small, temporary database
+db.execute("CREATE TABLE students (name TEXT, marks INTEGER)")
+db.execute("INSERT INTO students VALUES ('Asha', 90), ('Ben', 35)")
+
+for row in db.execute("SELECT name FROM students WHERE marks > 50"):
+    print(row)
+```
+
+```output
+('Asha',)
+```
+
+**What it does:**
+
+- `CREATE TABLE` makes an empty table.
+- `INSERT INTO` adds two rows.
+- `SELECT name FROM students WHERE marks > 50` asks: "give me the names of the students with more than 50 marks".
+
 ## [example] Worked example: churn training set
 
 Goal: one row per customer as of 2024-06-01 with features from before that date and a label for churn in the next 30 days.
@@ -212,6 +237,8 @@ for row in db.execute("SELECT customer, amount FROM orders"):
 ('Ben', 300)
 ```
 
+`executemany` adds all five rows. `SELECT customer, amount` shows only these two columns.
+
 ### WHERE, ORDER BY and LIMIT
 
 ```python
@@ -240,6 +267,8 @@ for row in db.execute(query):
 ('Ben', 300)
 ('Asha', 250)
 ```
+
+Keep amounts above 120, sort from high to low (`DESC`), and show only the first 3.
 
 ### GROUP BY: a total for each customer
 
@@ -309,6 +338,8 @@ LEFT JOIN: every customer
 ('Ben', 1)
 ('Chen', 0)
 ```
+
+`JOIN` keeps only customers with orders. `LEFT JOIN` keeps everybody, so Chen is there with 0 orders.
 
 ### Change and delete rows
 
@@ -380,6 +411,8 @@ print(table)
 0   Feb    200
 1   Jan    200
 ```
+
+SQL does the adding up, and pandas gives you a table that you can use further in Python.
 
 ## [mistakes] Common mistakes
 

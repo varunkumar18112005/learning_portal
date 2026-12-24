@@ -100,6 +100,38 @@ One `SUM(CASE WHEN category = 'X' THEN value END)` column per category turns row
 - Boolean flag: `CASE WHEN delivered > promised THEN 1 ELSE 0 END AS is_late` — then `AVG(is_late)` is the late rate.
 - Custom order: `ORDER BY CASE priority WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END`.
 
+## [simple] A simple program to start with
+
+`CASE` is the "if" of SQL.
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE students (name TEXT, marks INTEGER)")
+db.execute("INSERT INTO students VALUES ('Asha', 90), ('Ben', 35), ('Chen', 60)")
+
+query = """
+SELECT name,
+       CASE
+           WHEN marks >= 80 THEN 'great'
+           WHEN marks >= 40 THEN 'pass'
+           ELSE 'fail'
+       END
+FROM students
+"""
+for row in db.execute(query):
+    print(row)
+```
+
+```output
+('Asha', 'great')
+('Ben', 'fail')
+('Chen', 'pass')
+```
+
+**What it does:** SQL checks from top to bottom and stops at the first line that is true, just like `if`, `elif` and `else` in Python.
+
 ## [example] Worked example: a support scorecard
 
 From `tickets(id, team, priority, status, opened, closed)`:
@@ -110,7 +142,7 @@ From `tickets(id, team, priority, status, opened, closed)`:
 
 All of it is one `GROUP BY team` with conditional aggregates.
 
-## [python] Conditional logic in SQLite
+## [python_full] Full program (longer)
 
 ```python
 import sqlite3

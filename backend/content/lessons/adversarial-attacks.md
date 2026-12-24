@@ -77,11 +77,34 @@ def pgd(model, x, y, eps=8/255, alpha=2/255, steps=10):
 # robustness benchmark: autoattack.AutoAttack(model, norm="Linf", eps=8/255).run_standard_evaluation(x, y)
 ```
 
+## [simple] A simple program to start with
+
+A tiny change that a person does not notice can fool a model.
+
+```python
+def model(pixels):
+    score = 2 * pixels[0] - 3 * pixels[1] + 1 * pixels[2]
+    return "cat" if score > 0 else "dog"
+
+picture = [0.50, 0.30, 0.10]
+changed = [0.45, 0.35, 0.05]          # each pixel moved by only 0.05
+
+print("Original:", model(picture))
+print("Changed:", model(changed))
+```
+
+```output
+Original: cat
+Changed: dog
+```
+
+**What it does:** Each pixel moved in the direction that hurts the model the most. The picture looks the same to us, but the answer changed.
+
 ## [example] Worked example: FGSM on a linear model
 
 w = [2, −3, 1], x = [0.5, 0.2, 0.4], b = −0.5 → score = 1.0 − 0.6 + 0.4 − 0.5 = 0.3 (class 1). To push toward class 0, move each feature by ε = 0.1 against sign(w): Δscore = −ε‖w‖₁ = −0.6 → score −0.3 → class flips with a change of only 0.1 per feature.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

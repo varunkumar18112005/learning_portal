@@ -100,6 +100,33 @@ $f(\mathbf{x}) = \mathbf{W}_2\,\sigma(\mathbf{W}_1\mathbf{x})$ multiplies parame
 | Strongly convex | $O(\rho^t)$ with $\rho < 1$ (linear convergence) |
 | Non-convex | only guarantees reaching a stationary point ($\|\nabla f\|$ small) |
 
+## [simple] A simple program to start with
+
+A convex curve is shaped like a bowl. It has only one lowest point.
+
+```python
+def bowl(x):
+    return (x - 3) ** 2
+
+def walk_down(x):
+    while bowl(x + 1) < bowl(x) or bowl(x - 1) < bowl(x):
+        if bowl(x + 1) < bowl(x):
+            x = x + 1
+        else:
+            x = x - 1
+    return x
+
+print("Start at -10, end at", walk_down(-10))
+print("Start at 20, end at", walk_down(20))
+```
+
+```output
+Start at -10, end at 3
+Start at 20, end at 3
+```
+
+**What it does:** We take one step at a time, always downhill. Wherever we start, we end at 3. That is why convex problems are easy to solve.
+
 ## [example] Worked example
 
 $f(x) = x^4 - 3x^2 + x$.
@@ -111,7 +138,7 @@ $f(x) = x^4 - 3x^2 + x$.
 
 Add a strong enough convex term, e.g. $+3x^2$, and $f$ becomes $x^4 + x$, which is convex with a single minimum.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

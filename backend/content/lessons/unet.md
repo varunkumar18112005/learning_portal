@@ -115,11 +115,35 @@ class UNet(nn.Module):
         return s.head(x)
 ```
 
+## [simple] A simple program to start with
+
+U-Net makes the picture small to understand it, then makes it big again. A shortcut brings back the details.
+
+```python
+import numpy as np
+
+row = np.array([1, 1, 9, 1])
+
+small = row.reshape(2, 2).mean(axis=1)       # go down
+big = np.repeat(small, 2)                    # go up again
+print("Original:", row)
+print("Without shortcut:", big)
+print("With shortcut:", (big + row) / 2)
+```
+
+```output
+Original: [1 1 9 1]
+Without shortcut: [1. 1. 5. 5.]
+With shortcut: [1. 1. 7. 3.]
+```
+
+**What it does:** After going down and up, the 9 is blurred over two places. When we add the original row through the shortcut, the peak is visible again in its exact place.
+
 ## [example] Worked example: parameter count of a double conv
 
 3×3 conv 64→128: 3·3·64·128 + 128 = 73,856; second 3×3 conv 128→128: 147,584; total ≈ **221k** (ignoring BN). The full classic U-Net has ~31M parameters, mostly in the deepest levels.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

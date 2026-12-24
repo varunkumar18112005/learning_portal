@@ -106,6 +106,31 @@ reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
 reranked = sorted(zip(ids[0], reranker.predict([("my parcel never arrived", docs[i]) for i in ids[0]])), key=lambda x: -x[1])[:10]
 ```
 
+## [simple] A simple program to start with
+
+Semantic search finds texts by meaning, not by matching letters.
+
+```python
+import math
+
+# each text has 2 numbers: [about travel, about food]
+documents = {
+    "Cheap flights to Paris": [9, 1],
+    "Best pizza recipe": [1, 9],
+}
+question = "How do I book a holiday?"
+question_numbers = [8, 1]
+
+best = min(documents, key=lambda d: math.dist(documents[d], question_numbers))
+print(question, "->", best)
+```
+
+```output
+How do I book a holiday? -> Cheap flights to Paris
+```
+
+**What it does:** The question and the answer have no word in common, but their numbers are close. In a real system, a model makes the numbers.
+
 ## [example] Worked example: metrics
 
 Three queries; relevant result first appears at ranks 1, 2 and 4 → MRR = (1 + 0.5 + 0.25)/3 = 0.583.
@@ -113,7 +138,7 @@ Three queries; relevant result first appears at ranks 1, 2 and 4 → MRR = (1 + 
 nDCG@3 for a ranking with relevances (3, 0, 2) vs ideal (3, 2, 0):
 DCG = 3/log₂2 + 0 + 2/log₂4 = 3 + 1 = 4; IDCG = 3 + 2/log₂3 = 3 + 1.262 = 4.262; nDCG = 0.939.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

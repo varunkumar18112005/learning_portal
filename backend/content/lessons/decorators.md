@@ -153,6 +153,35 @@ def tool(fn):
 
 Wrappers with `*args, **kwargs` work for methods (self is just the first arg). For `async def` functions, the wrapper must itself be `async def` and `await fn(...)`.
 
+## [simple] A simple program to start with
+
+A decorator puts something around a function, like wrapping paper around a gift.
+
+```python
+def add_lines(function):
+    def new_function():
+        print("-----")
+        function()
+        print("-----")
+    return new_function
+
+@add_lines
+def say_hello():
+    print("Hello")
+
+say_hello()
+```
+
+```output
+-----
+Hello
+-----
+```
+
+**What it does:** 1. `add_lines` takes a function and makes a new one that prints a line before and after it.
+2. `@add_lines` puts it around `say_hello`.
+3. We call `say_hello()` as usual, but now the lines are there too.
+
 ## [example] Worked example: a decorator that times a function
 
 ```python
@@ -284,6 +313,8 @@ Go Asha
 Go Asha
 ```
 
+`@repeat(3)` gives the number 3 to the decorator, and the loop inside runs the function 3 times.
+
 ### Check something before the function runs
 
 ```python
@@ -310,6 +341,8 @@ orders for Asha
 please log in first
 ```
 
+The decorator looks at the user first. Asha is logged in, so the function runs. Ben is not, so he gets a message instead.
+
 ### A ready-made decorator: remember earlier answers
 
 ```python
@@ -329,6 +362,8 @@ working out 4
 16
 16
 ```
+
+The function runs only for the first `square(4)`. The second time, the saved answer is used, so "working out 4" is printed only once.
 
 ## [mistakes] Common mistakes
 

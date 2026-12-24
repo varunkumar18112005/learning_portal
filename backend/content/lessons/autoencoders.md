@@ -113,13 +113,41 @@ class VAE(nn.Module):
         return x_hat, (recon + kl) / len(x)
 ```
 
+## [simple] A simple program to start with
+
+An autoencoder makes data small and then tries to build it again.
+
+```python
+def encode(numbers):
+    return [numbers[0], numbers[1] - numbers[0]]     # start and step
+
+def decode(code):
+    start, step = code
+    return [start + step * i for i in range(5)]
+
+original = [10, 12, 14, 16, 18]
+code = encode(original)
+
+print("Original:", original)
+print("Small code:", code)
+print("Built again:", decode(code))
+```
+
+```output
+Original: [10, 12, 14, 16, 18]
+Small code: [10, 2]
+Built again: [10, 12, 14, 16, 18]
+```
+
+**What it does:** Five numbers become two, and we can still get all five back, because the data has a pattern. A real autoencoder learns by itself how to do this.
+
 ## [example] Worked example: KL term and reconstruction scoring
 
 KL for one latent dimension with $\mu = 1, \sigma = 1$: $\tfrac{1}{2}(1 + 1 - 1 - 0) = 0.5$. With $\mu = 0, \sigma = 0.5$: $\tfrac{1}{2}(0 + 0.25 - 1 - \ln 0.25) = \tfrac{1}{2}(-0.75 + 1.386) = 0.318$. The KL is 0 only for $\mu = 0, \sigma = 1$ — the prior.
 
 Anomaly scoring: a model's average reconstruction error on normal validation data is 0.020 with 99th percentile 0.045. A new transaction scores 0.31 → far beyond the threshold, flagged for review.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

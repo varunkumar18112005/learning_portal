@@ -89,6 +89,30 @@ You hear a loud bark outside. Is it a wolf? Barks are very likely if it's a wolf
 
 Bayes' theorem combines the two things you must always weigh: **how well the evidence fits the explanation** and **how common the explanation is**.
 
+## [simple] A simple program to start with
+
+A test says "ill". How likely is the person to be really ill? Let us count people.
+
+```python
+people = 1000
+ill = 10                      # 1% are ill
+healthy = people - ill
+
+ill_and_positive = ill * 90 / 100           # the test finds 90%
+healthy_and_positive = healthy * 5 / 100    # 5% false alarms
+
+all_positive = ill_and_positive + healthy_and_positive
+print("Positive tests:", all_positive)
+print("Really ill:", round(ill_and_positive / all_positive * 100), "%")
+```
+
+```output
+Positive tests: 58.5
+Really ill: 15 %
+```
+
+**What it does:** Only about 15% of the people with a positive test are ill. There are so many healthy people that even a few false alarms outnumber the real cases.
+
 ## [analogy] Real-world analogy
 
 A detective has three suspects. Before any clues, the butler seemed most likely (prior). Then muddy footprints are found — size 46, which fits the gardener far better than the butler (likelihood). The detective doesn't throw away the earlier suspicion or obsess only over the new clue; she **reweights** each suspect by how well they explain the footprints. Each new clue repeats the update, with today's posterior becoming tomorrow's prior.
@@ -175,7 +199,7 @@ Adjust prevalence, sensitivity and specificity and watch a population of 1,000 p
 
 ::viz[bayes]
 
-## [python] Python implementation
+## [python_full] Full program (longer)
 
 Bayes by enumeration, sequential updating, and a Naive Bayes text classifier from scratch compared with scikit-learn:
 

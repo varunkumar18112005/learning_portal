@@ -85,11 +85,33 @@ invoice: Invoice = resp.parsed_output
 # Local models: vLLM guided decoding  ->  extra_body={"guided_json": Invoice.model_json_schema()}
 ```
 
+## [simple] A simple program to start with
+
+Ask the model for JSON, so your program can use the answer.
+
+```python
+import json
+
+answer = '{"name": "Asha", "age": 20}'      # the text from the model
+
+person = json.loads(answer)
+if isinstance(person["age"], int):
+    print(person["name"], "will be", person["age"] + 1, "next year")
+else:
+    print("The age is not a number, ask again")
+```
+
+```output
+Asha will be 21 next year
+```
+
+**What it does:** `json.loads` changes the text into a dictionary. We check it before we use it, because a model can make mistakes.
+
 ## [example] Worked example: masking one step
 
 Schema: `{"sentiment": "positive" | "negative" | "neutral"}`. After generating `{"sentiment": "`, the only legal next characters are `p`, `n` (for negative/neutral). If the model's probabilities are p: 0.2, n: 0.1, `}`: 0.4, `x`: 0.3, masking leaves p: 0.2, n: 0.1 → renormalised p: 0.667, n: 0.333. After `ne`, the legal characters are `g` and `u` — the grammar tracks every prefix.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import json, re

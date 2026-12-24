@@ -106,6 +106,33 @@ Document provenance (datasheets for datasets), consent and licences; minimise an
 
 Store raw data immutably, record how each dataset version was produced, and version it (DVC, lakeFS, dataset hashes) so experiments are reproducible.
 
+## [simple] A simple program to start with
+
+Collect answers in one table, and check each one before you save it.
+
+```python
+answers = []
+
+def collect(name, age):
+    if age < 0 or age > 120:
+        print("Rejected:", name, age)
+    else:
+        answers.append({"name": name, "age": age})
+
+collect("Asha", 20)
+collect("Ben", -5)
+collect("Chen", 31)
+
+print("Saved:", len(answers), "answers")
+```
+
+```output
+Rejected: Ben -5
+Saved: 2 answers
+```
+
+**What it does:** An age of -5 is impossible, so it is not saved. It is much easier to stop bad data at the start than to repair it later.
+
 ## [example] Worked example: building a toxicity classifier dataset
 
 1. **Population**: comments posted on the platform in 10 languages.
@@ -116,7 +143,7 @@ Store raw data immutably, record how each dataset version was produced, and vers
 6. **Split**: train/validation/test by time and by user, so test users never appear in training.
 7. **Document**: datasheet with sources, sampling weights, label distribution per language, known gaps.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

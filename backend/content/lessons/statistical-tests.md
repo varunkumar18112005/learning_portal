@@ -109,6 +109,28 @@ With m tests at α, P(at least one false positive) = 1 − (1 − α)^m. Correct
 4. Run the test; report **effect size + CI + p-value**.
 5. Correct for multiple comparisons; interpret practically.
 
+## [simple] A simple program to start with
+
+Is the difference between two groups real, or only luck?
+
+```python
+from scipy import stats
+
+old_page = [20, 22, 19, 21, 20, 23]
+new_page = [27, 29, 26, 30, 28, 27]
+
+result = stats.ttest_ind(old_page, new_page)
+print("p-value:", round(result.pvalue, 5))
+print("Real difference" if result.pvalue < 0.05 else "Could be luck")
+```
+
+```output
+p-value: 1e-05
+Real difference
+```
+
+**What it does:** A t-test compares two averages. The p-value is very small, so luck alone would almost never make such a big difference.
+
 ## [example] Worked example: four business questions
 
 1. Did a new onboarding email increase first-week spend? (Welch t-test + Mann-Whitney check)
@@ -116,7 +138,7 @@ With m tests at α, P(at least one false positive) = 1 − (1 − α)^m. Correct
 3. Is churn related to plan type? (chi-square of independence + Cramér's V)
 4. Does delivery time differ across 3 carriers? (ANOVA + Kruskal-Wallis)
 
-## [python] Running the tests with scipy
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

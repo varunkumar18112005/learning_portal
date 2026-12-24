@@ -121,6 +121,33 @@ WHERE o.updated_at > (SELECT MAX(updated_at) FROM {{ this }})
 
 Type 2 enables point-in-time joins: join facts to the dimension row valid at the event time.
 
+## [simple] A simple program to start with
+
+ETL means Extract, Transform, Load: take the data, change it, save it.
+
+```python
+# Extract: take the raw data
+raw = [("pen", "10"), ("book", "50")]
+
+# Transform: change the text prices into numbers
+clean = []
+for item, price in raw:
+    clean.append((item, int(price)))
+
+# Load: save it in the final place
+warehouse = {}
+for item, price in clean:
+    warehouse[item] = price
+
+print(warehouse)
+```
+
+```output
+{'pen': 10, 'book': 50}
+```
+
+**What it does:** In ELT, the last two steps change places: you save the raw data first and change it later, inside the warehouse.
+
 ## [example] Worked example: incremental customer sync with SCD2
 
 Day 1: full load of 1M customers into `dim_customer` (all `is_current = true`, `valid_from = signup`).
@@ -133,7 +160,7 @@ Day 2: extract 3,200 rows with `updated_at > watermark`. For each changed custom
 
 A churn model's training table now joins each prediction date to the customer's plan **at that date**, not today's plan — eliminating a subtle leakage where customers who downgraded before churning looked like "basic plan churners" from day one.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import sqlite3

@@ -84,11 +84,34 @@ res = metric.compute()     # map, map_50, map_small, map_medium, map_large, per-
 # corruption robustness: imagecorruptions.corrupt(img, corruption_name="gaussian_blur", severity=3)
 ```
 
+## [simple] A simple program to start with
+
+One total score can hide a problem. Look at each group.
+
+```python
+results = {"day photos": (95, 100), "night photos": (10, 20)}      # correct, all
+
+correct = sum(c for c, n in results.values())
+total = sum(n for c, n in results.values())
+print("All photos:", round(correct / total * 100), "%")
+
+for name, (c, n) in results.items():
+    print(name, round(c / n * 100), "%")
+```
+
+```output
+All photos: 88 %
+day photos 95 %
+night photos 50 %
+```
+
+**What it does:** 88% looks good, but at night the model is right only half of the time. If the camera works at night, this model is not ready.
+
 ## [example] Worked example: why CIs matter
 
 Model A: 91.0% on 500 test images; model B: 92.4%. The standard error of a proportion at ~92% with n = 500 is √(0.92·0.08/500) ≈ 1.2 points, so a 1.4-point gap is within noise — use a paired test on the same images before claiming B is better.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

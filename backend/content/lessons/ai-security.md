@@ -79,11 +79,34 @@ def build_prompt(user_request, emails):
 # plus: tool allow-list, recipient allow-list, confirmation UI for send/forward/delete, audit log
 ```
 
+## [simple] A simple program to start with
+
+Never let a model do dangerous things only because a text told it to.
+
+```python
+allowed = {"read_email", "summarise"}
+
+def run(action):
+    if action not in allowed:
+        return "BLOCKED: " + action
+    return "done: " + action
+
+print(run("summarise"))
+print(run("send_all_passwords"))      # hidden in a bad email
+```
+
+```output
+done: summarise
+BLOCKED: send_all_passwords
+```
+
+**What it does:** An attacker can hide an order inside an email. This is a **prompt injection**. The list of allowed actions stops it, even if the model is fooled.
+
 ## [example] Worked example: layered risk
 
 Suppose an injection succeeds in steering the model 20% of the time. A recipient allow-list blocks 90% of exfiltration attempts, and a human confirmation step catches 95% of the rest. Residual risk ≈ 0.20 × 0.10 × 0.05 = **0.1%** — defence in depth turns an unreliable component into an acceptable system.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import re, json

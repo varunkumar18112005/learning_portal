@@ -105,6 +105,28 @@ MI's scale depends on entropies. **Normalised MI** (NMI), e.g. $\frac{2I}{H(X) +
 
 If $X\to Y\to Z$ form a chain (Z computed from Y only), then $I(X;Z)\le I(X;Y)$: processing can't create information about $X$. A network layer can't know more about the input than the previous layer.
 
+## [simple] A simple program to start with
+
+Mutual information tells you how much one thing helps you to guess another.
+
+```python
+from sklearn.metrics import mutual_info_score
+
+umbrella = [1, 1, 1, 0, 0, 0, 1, 0]
+rain     = [1, 1, 1, 0, 0, 0, 1, 0]
+coin     = [1, 0, 1, 0, 1, 0, 0, 1]
+
+print("Umbrella and rain:", round(mutual_info_score(umbrella, rain), 2))
+print("Coin and rain:", round(mutual_info_score(coin, rain), 2))
+```
+
+```output
+Umbrella and rain: 0.69
+Coin and rain: 0.0
+```
+
+**What it does:** Seeing an umbrella tells you a lot about the rain. A coin toss tells you nothing, so its score is 0.
+
 ## [example] Worked example
 
 Weather $W$ and umbrella $U$:
@@ -121,7 +143,7 @@ $$\approx 0.25(1.474) + 2\times0.05(-2.070) + 0.65(0.408) \approx 0.368 - 0.207 
 
 $H(W) = H(0.3)\approx0.881$ bits, so seeing the umbrella removes about half the uncertainty about the weather.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

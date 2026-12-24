@@ -101,6 +101,33 @@ With a spatial index, complexity is about $O(n \log n)$ in low dimensions; worst
 - **HDBSCAN** (`sklearn.cluster.HDBSCAN`): builds a hierarchy across densities and extracts stable clusters; main parameter `min_cluster_size`.
 - **OPTICS**: orders points by reachability distance; extracts clusters at multiple densities.
 
+## [simple] A simple program to start with
+
+DBSCAN groups points that are close together and marks lonely points as noise.
+
+```python
+from sklearn.cluster import DBSCAN
+
+positions = [[1], [2], [3], [20], [21], [22], [100]]
+
+groups = DBSCAN(eps=2, min_samples=2).fit_predict(positions)
+
+for position, group in zip(positions, groups):
+    print(position[0], "noise" if group == -1 else "group " + str(group))
+```
+
+```output
+1 group 0
+2 group 0
+3 group 0
+20 group 1
+21 group 1
+22 group 1
+100 noise
+```
+
+**What it does:** `eps=2` means that points up to 2 apart are neighbours. We did not say how many groups there are; it found 2 by itself. 100 is far from everything, so it is noise.
+
 ## [example] Worked example: DBSCAN on a line
 
 Points 1, 2, 3, 8, 9, 20; eps = 1.5; min_samples = 2.
@@ -116,7 +143,7 @@ Points 1, 2, 3, 8, 9, 20; eps = 1.5; min_samples = 2.
 
 Clusters: {1, 2, 3} and {8, 9}; noise: {20}. With min_samples = 3, only point 2 is core: cluster {1, 2, 3} (1 and 3 as border points), while 8, 9 and 20 become noise.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

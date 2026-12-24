@@ -140,6 +140,34 @@ Generate keys with `ssh-keygen -t ed25519`; keep private keys `chmod 600`.
 
 `apt install` (Ubuntu/Debian) installs system packages. Shell scripts start with `#!/usr/bin/env bash` and `set -euo pipefail` (stop on errors, undefined variables and failed pipes).
 
+## [simple] A simple program to start with
+
+In a terminal, you type a command and press Enter. Here are five commands, each with the same action in Python.
+
+```python
+import os
+
+print("pwd   -> shows the folder you are in")
+os.makedirs("photos", exist_ok=True)
+print("mkdir ->", "made the folder photos")
+with open("photos/list.txt", "w") as file:
+    file.write("beach.jpg")
+print("ls    ->", os.listdir("photos"))
+print("cat   ->", open("photos/list.txt").read())
+os.remove("photos/list.txt")
+print("rm    ->", os.listdir("photos"))
+```
+
+```output
+pwd   -> shows the folder you are in
+mkdir -> made the folder photos
+ls    -> ['list.txt']
+cat   -> beach.jpg
+rm    -> []
+```
+
+**What it does:** `pwd` shows where you are, `mkdir` makes a folder, `ls` lists the files, `cat` shows what is in a file and `rm` deletes it.
+
 ## [example] Worked example: debugging a failed training run on a server
 
 ```bash
@@ -175,6 +203,8 @@ data
 notes.txt
 ```
 
+`mkdir` makes a folder, `cd` goes into it, `echo ... >` writes text to a file, and `ls` lists what is there.
+
 ### 2. Read and add to a file
 
 `>` replaces the file. `>>` adds to the end.
@@ -190,6 +220,8 @@ hello
 second line
 2
 ```
+
+`cat` shows the file and `wc -l` counts its lines.
 
 ### 3. Copy, rename and delete
 
@@ -241,6 +273,8 @@ cut -d' ' -f1 app.log | sort | uniq -c
       2 INFO
 ```
 
+`cut` keeps the first word of each line, `sort` puts equal words together and `uniq -c` counts them.
+
 ### 6. Look at the start or end of a file
 
 ```bash
@@ -254,6 +288,8 @@ INFO retry
 ERROR timeout
 ```
 
+`head -n 1` shows the first line and `tail -n 2` shows the last two.
+
 ### 7. Find files by name
 
 ```bash
@@ -263,6 +299,8 @@ find . -name "*.log"
 ```output
 ./app.log
 ```
+
+The dot means "start here", and `*.log` means any name that ends in `.log`.
 
 ### 8. Write and run a small script
 
@@ -292,6 +330,8 @@ kill 12345               # stop the program with this number
 df -h                    # free disk space
 du -sh data              # size of a folder
 ```
+
+Take the number from the `ps` list and give it to `kill`. Be careful: the program stops at once.
 
 ## [mistakes] Common mistakes
 

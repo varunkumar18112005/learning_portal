@@ -106,6 +106,34 @@ class Forecaster(nn.Module):
 
 Frame forecasting as supervised learning with windows of past values (and known future covariates); scale per series; validate with time-based splits; compare against seasonal-naive and gradient-boosting baselines.
 
+## [simple] A simple program to start with
+
+An LSTM has gates that decide what to forget and what to remember.
+
+```python
+memory = 0
+
+steps = [
+    # word, keep the old memory?, store the new word?
+    ("Asha", 0, 1),
+    ("went", 1, 0),
+    ("home", 1, 0),
+]
+for word, keep, store in steps:
+    memory = memory if keep else 0
+    if store:
+        memory = word
+    print("read", word, "-> memory:", memory)
+```
+
+```output
+read Asha -> memory: Asha
+read went -> memory: Asha
+read home -> memory: Asha
+```
+
+**What it does:** The name "Asha" is stored, and the gates protect it while other words go by. In a real LSTM the gates are numbers between 0 and 1, and the network learns them.
+
 ## [example] Worked example: one LSTM step (scalar)
 
 Previous $c_{t-1} = 2$, $h_{t-1} = 0.5$. Suppose the gate pre-activations give $f = \sigma(2) = 0.881$, $i = \sigma(0) = 0.5$, $g = \tanh(1) = 0.762$, $o = \sigma(1) = 0.731$.
@@ -115,7 +143,7 @@ Previous $c_{t-1} = 2$, $h_{t-1} = 0.5$. Suppose the gate pre-activations give $
 
 The cell kept 88% of its old memory and added half of the new candidate. Gradient along the cell path to $c_{t-1}$: × 0.881.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -151,6 +151,26 @@ build-backend = "hatchling.build"
 - **Running files inside packages directly** (`python src/mlproj/train.py`) breaks relative imports; use `python -m mlproj.train`.
 - **Notebooks not seeing your code**: install the package in editable mode in the same environment as the kernel.
 
+## [simple] A simple program to start with
+
+A module is a file with ready-made code. You `import` it to use it.
+
+```python
+import math
+import random
+
+print(math.sqrt(16))
+random.seed(1)
+print(random.randint(1, 6))
+```
+
+```output
+4.0
+2
+```
+
+**What it does:** `math` and `random` come with Python. The dot means "from this module": `math.sqrt` is the `sqrt` function inside `math`.
+
 ## [example] Worked example: from notebook to package
 
 A notebook has cells for loading data, feature engineering, training and evaluation.
@@ -195,6 +215,8 @@ print(st.median([5, 1, 9]))
 20
 5
 ```
+
+`as st` gives the module a shorter name, so you can write `st.mean` in place of `statistics.mean`.
 
 ### Make and use your own module
 
@@ -260,6 +282,8 @@ print(people.greet("Asha"))
 Hello Asha
 ```
 
+`school` is the folder, and `marks` and `people` are files inside it. `from school.marks import average` means: from the file `marks` in the folder `school`, take `average`.
+
 ### Run code only when the file is started directly
 
 ```python
@@ -292,6 +316,8 @@ print(random.choice.__doc__)
 True True
 Choose a random element from a non-empty sequence.
 ```
+
+`dir` lists all the names in a module, and `__doc__` shows the short description of a function.
 
 ## [mistakes] Common mistakes
 

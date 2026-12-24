@@ -94,11 +94,34 @@ Prediction intervals (from the model or from backtest error distribution); scena
 ### 8. Communicate and monitor
 Chart history + forecast + intervals; list assumptions; track forecast vs actual; re-forecast regularly.
 
+## [simple] A simple program to start with
+
+A simple forecast uses the last values to guess the next one.
+
+```python
+sales = [100, 110, 120, 130]
+
+changes = [b - a for a, b in zip(sales, sales[1:])]
+average_change = sum(changes) / len(changes)
+
+print("Changes:", changes)
+print("Same as last month:", sales[-1])
+print("Last month + average change:", sales[-1] + average_change)
+```
+
+```output
+Changes: [10, 10, 10]
+Same as last month: 130
+Last month + average change: 140.0
+```
+
+**What it does:** Start with something simple like this. A complicated model is only worth using if it beats the simple one.
+
 ## [example] Worked example
 
 Monthly revenue with growth and a December peak. Backtest over the last 12 months (1-month-ahead): seasonal naive WAPE 9.8%, Holt-Winters 4.1%. Next quarter forecast with an 80% interval; plus scenarios: a planned price increase (+3% revenue in base, −2% volume in downside).
 
-## [python] Baselines vs Holt-Winters with a rolling backtest
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

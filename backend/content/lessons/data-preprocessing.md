@@ -119,6 +119,29 @@ Fitted pipelines store learned parameters (medians, category lists, lambdas, mea
 - Images: resize/crop, convert colour space, normalise with the training mean/std, augment only in training.
 - Audio: resample, trim silence, compute spectrograms.
 
+## [simple] A simple program to start with
+
+Preprocessing gets raw data ready for a model.
+
+```python
+import pandas as pd
+
+raw = pd.DataFrame({"city": [" chennai", "DELHI", "Delhi "], "age": [20, None, 40]})
+
+raw["city"] = raw["city"].str.strip().str.title()
+raw["age"] = raw["age"].fillna(raw["age"].mean())
+print(raw)
+```
+
+```output
+      city   age
+0  Chennai  20.0
+1    Delhi  30.0
+2    Delhi  40.0
+```
+
+**What it does:** We remove extra spaces, make the capital letters the same, and fill the empty age with the average (30).
+
 ## [example] Worked example: a leakage-free pipeline
 
 Dataset: 10,000 loan applications, 12 numeric + 5 categorical features, 8% missing incomes, skewed amounts, 6% defaults.
@@ -129,7 +152,7 @@ Dataset: 10,000 loan applications, 12 numeric + 5 categorical features, 8% missi
 4. 5-fold stratified CV on the training set: ROC-AUC 0.78 ± 0.01. A version that scaled and imputed before splitting reported 0.80 — the difference is optimism from leakage plus noise; trust the pipeline version.
 5. Fit on all training data, evaluate once on test (0.77), serialise the whole pipeline.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

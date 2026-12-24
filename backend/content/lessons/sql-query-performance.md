@@ -106,6 +106,29 @@ Every optimisation is a way to read fewer pages.
 ### Avoid repeated work
 Temp tables, materialised views or dbt models for expensive steps reused by many queries; incremental models that process only new data.
 
+## [simple] A simple program to start with
+
+An index works like the index of a book: the database can go straight to the right place.
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE users (id INTEGER, email TEXT)")
+query = "EXPLAIN QUERY PLAN SELECT * FROM users WHERE email = 'a@x.com'"
+
+print("Without index:", db.execute(query).fetchone()[3])
+db.execute("CREATE INDEX idx_email ON users(email)")
+print("With index:", db.execute(query).fetchone()[3])
+```
+
+```output
+Without index: SCAN users
+With index: SEARCH users USING INDEX idx_email (email=?)
+```
+
+**What it does:** `EXPLAIN QUERY PLAN` shows how the database will search. **SCAN** means it reads every row. **SEARCH** means it uses the index and jumps to the answer.
+
 ## [example] Worked example: speeding up a customer lookup
 
 Query: the 10 latest orders for one customer on a 200,000-row table.
@@ -115,7 +138,7 @@ Query: the 10 latest orders for one customer on a 200,000-row table.
 
 The code shows the plans and timings, plus the non-sargable trap.
 
-## [python] EXPLAIN and indexes in SQLite
+## [python_full] Full program (longer)
 
 ```python
 import sqlite3, time

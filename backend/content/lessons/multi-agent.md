@@ -84,11 +84,38 @@ report = llm(f"Synthesise a cited report from these findings:\n{json.dumps(findi
 checked = verifier_agent(report, sources=[f["sources"] for f in findings])
 ```
 
+## [simple] A simple program to start with
+
+Several agents share a job, and each one is good at one thing.
+
+```python
+def researcher(topic):
+    return [topic + " is healthy", topic + " is cheap"]
+
+def writer(facts):
+    return " and ".join(facts) + "."
+
+def checker(text):
+    return "ok" if text.endswith(".") else "fix it"
+
+facts = researcher("Rice")
+text = writer(facts)
+print("Text:", text)
+print("Check:", checker(text))
+```
+
+```output
+Text: Rice is healthy and Rice is cheap.
+Check: ok
+```
+
+**What it does:** The researcher finds facts, the writer makes a sentence and the checker looks at it. Here they are simple functions; in a real system, each one is a language model with its own instructions.
+
 ## [example] Worked example: is parallelism worth it?
 
 Single agent: 5 sub-topics × 6 steps × 20 s = 600 s, ~300k tokens (context grows). Orchestrator + 5 parallel workers: planning 30 s + max worker 120 s + synthesis 40 s = 190 s wall-clock, but ~450k tokens (each worker re-reads instructions, lead reads all findings). 3× faster, 1.5× costlier — worth it for interactive research, not for overnight batch jobs.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

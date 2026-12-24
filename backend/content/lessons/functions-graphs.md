@@ -106,6 +106,27 @@ Softmax generalises it to many classes: $\text{softmax}(\mathbf{z})_i = \frac{e^
 
 $f(x - c)$ shifts the graph right by c; $f(x) + c$ shifts it up; $a f(x)$ stretches it vertically; $f(bx)$ squeezes it horizontally. A neuron $\sigma(wx + b)$ is a sigmoid shifted and stretched by its weight and bias.
 
+## [simple] A simple program to start with
+
+A function takes a number and gives back a number.
+
+```python
+def taxi_fare(km):
+    return 50 + 10 * km
+
+for km in [0, 1, 2, 3]:
+    print(km, "km ->", taxi_fare(km))
+```
+
+```output
+0 km -> 50
+1 km -> 60
+2 km -> 70
+3 km -> 80
+```
+
+**What it does:** The fare starts at 50 and grows by 10 for every km. If you draw these points, you get a straight line that starts at 50.
+
 ## [example] Worked example: a single neuron as a function
 
 $f(x) = \sigma(2x - 4)$.
@@ -115,7 +136,7 @@ $f(x) = \sigma(2x - 4)$.
 3. $f(3) = \sigma(2) \approx 0.881$, $f(1) = \sigma(-2) \approx 0.119$.
 4. The weight 2 controls steepness: a bigger weight makes the switch from 0 to 1 sharper. The bias −4 controls where the switch happens.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

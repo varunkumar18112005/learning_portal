@@ -94,13 +94,41 @@ glove = load_glove("glove.6B.100d.txt")
 doc_vector = np.mean([glove[w] for w in "the movie was wonderful".split() if w in glove], axis=0)
 ```
 
+## [simple] A simple program to start with
+
+GloVe starts by counting which words appear together.
+
+```python
+sentences = ["ice is cold", "ice is solid", "steam is hot", "steam is gas"]
+
+def together(a, b):
+    count = 0
+    for sentence in sentences:
+        words = sentence.split()
+        if a in words and b in words:
+            count = count + 1
+    return count
+
+print("ice + cold:", together("ice", "cold"))
+print("ice + hot:", together("ice", "hot"))
+print("steam + hot:", together("steam", "hot"))
+```
+
+```output
+ice + cold: 1
+ice + hot: 0
+steam + hot: 1
+```
+
+**What it does:** "ice" goes with "cold" but never with "hot". From millions of such counts, GloVe makes a list of numbers for every word.
+
 ## [example] Worked example: weights and residuals
 
 Suppose $X_{ij} = 25$ for ("coffee", "cup") and $x_{max} = 100$: $f = 0.25^{0.75} = 0.354$, target $\log 25 = 3.219$. If currently $w^\top \tilde{w} + b + \tilde{b} = 2.5$, the residual is $-0.719$ and the weighted squared error is $0.354 \times 0.517 = 0.183$.
 
 A pair with $X = 1000$ ("of", "the") gets weight 1 (capped) and target $\log 1000 = 6.9$ — it counts, but no more than a moderately frequent pair at $x_{max}$.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

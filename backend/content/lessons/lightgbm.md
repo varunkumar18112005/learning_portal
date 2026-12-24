@@ -108,6 +108,27 @@ model.fit(X_train, y_train, eval_set=[(X_val, y_val)], eval_metric="auc",
 print(model.best_iteration_)
 ```
 
+## [simple] A simple program to start with
+
+LightGBM is fast because it puts numbers into a few groups (bins) before it looks for a good split.
+
+```python
+ages = [18, 19, 22, 25, 31, 34, 42, 45, 58, 61]
+
+groups = [age // 10 * 10 for age in ages]
+print("Ages:", ages)
+print("Groups:", groups)
+print("Places to check:", len(set(ages)), "->", len(set(groups)))
+```
+
+```output
+Ages: [18, 19, 22, 25, 31, 34, 42, 45, 58, 61]
+Groups: [10, 10, 20, 20, 30, 30, 40, 40, 50, 60]
+Places to check: 10 -> 6
+```
+
+**What it does:** `age // 10 * 10` turns 22 into 20 and 45 into 40. The model has to check only 6 places instead of 10. With millions of rows, this saves a lot of time.
+
 ## [example] Worked example: histogram binning cost
 
 A feature with 10 million distinct values:
@@ -141,6 +162,89 @@ print("best number of trees:", model.best_iteration_)
 
 `num_leaves` is the most important setting: more leaves means a more complex model.
 
-### How it works inside
+## [python_full] How it works inside
 
 Below is LightGBM's ideas (histograms, sampling and leaf-wise trees), built so you can run them in the browser.
+
+```python
+import time
+import numpy as np
+from sklearn.datasets import make_classification
+from sklearn.ensemble import GradientBoostingClassifier, HistGradientBoostingClassifier
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import train_test_split
+
+# Histogram binning: quantile bins capture split points with few thresholds
+rng = np.random.default_rng(0)
+x = rng.lognormal(0, 1, 1_000_000)
+edges = np.quantile(x, np.linspace(0, 1, 256)[1:-1])
+binned = np.searchsorted(edges, x)
+print(f"distinct values {len(np.unique(x)):,} -> {len(np.unique(binned))} bins")
+
+# Exact vs histogram split search for one feature: find the best threshold for a step target
+y = (x > 2.7).astype(float) + rng.normal(0, 0.3, len(x))
+def best_split_hist(bins, target, n_bins=255):
+    s = np.bincount(bins, weights=target, minlength=n_bins)
+    c = np.bincount(bins, minlength=n_bins)
+    cs, cc = np.cumsum(s)[:-1], np.cumsum(c)[:-1]
+    tot_s, tot_c = s.sum(), c.sum()
+    gain = cs ** 2 / np.maximum(cc, 1) + (tot_s - cs) ** 2 / np.maximum(tot_c - cc, 1)
+    return int(np.argmax(gain))
+t0 = time.perf_counter()
+b = best_split_hist(binned, y)
+t_hist = time.perf_counter() - t0
+print(f"histogram split: threshold ≈ {edges[b]:.3f} (true 2.7) found in {t_hist * 1000:.0f} ms over 255 bins")
+
+# GOSS: keep top-a large-gradient rows, sample b of the rest, reweight -> nearly unbiased gradient sums
+grad = rng.standard_t(3, 100_000) + 0.05
+a, b_frac, n = 0.2, 0.1, len(grad)
+order = np.argsort(-np.abs(grad))
+top, small = order[: int(a * n)], order[int(a * n):]
+goss, uniform = [], []
+for _ in range(300):
+    rest = rng.choice(small, int(b_frac * n), replace=False)
+    goss.append(grad[top].sum() + grad[rest].sum() * (1 - a) / b_frac)          # keep big gradients, reweight the rest
+    uni = rng.choice(n, int((a + b_frac) * n), replace=False)
+    uniform.append(grad[uni].sum() / (a + b_frac))                              # same budget, plain random sampling
+print(f"\nGOSS uses {int((a + b_frac) * n):,} of {n:,} rows per iteration; true gradient sum {grad.sum():.0f}")
+print(f"  GOSS estimate:            mean {np.mean(goss):.0f}, std {np.std(goss):.0f}")
+print(f"  uniform 30% sample:       mean {np.mean(uniform):.0f}, std {np.std(uniform):.0f}  <- same cost, noisier")
+
+# Exclusive feature bundling: one-hot columns are mutually exclusive -> one bundled column
+onehot = np.eye(50)[rng.integers(0, 50, 10)]
+bundled = onehot.argmax(axis=1)
+print(f"EFB: {onehot.shape[1]} sparse one-hot columns -> 1 bundled column, e.g. {bundled[:8]}")
+
+# Leaf-wise growth with max_leaf_nodes (sklearn's HistGradientBoosting grows best-first like LightGBM)
+X, yc = make_classification(n_samples=30_000, n_features=40, n_informative=12, flip_y=0.05, random_state=0)
+X_tr, X_te, y_tr, y_te = train_test_split(X, yc, test_size=0.3, random_state=0)
+t0 = time.perf_counter()
+hist = HistGradientBoostingClassifier(max_leaf_nodes=31, learning_rate=0.1, max_iter=300, early_stopping=True, random_state=0).fit(X_tr, y_tr)
+t_h = time.perf_counter() - t0
+t0 = time.perf_counter()
+exact = GradientBoostingClassifier(max_depth=4, learning_rate=0.1, n_estimators=100, random_state=0).fit(X_tr[:5000], y_tr[:5000])
+t_e = time.perf_counter() - t0
+print(f"\nhistogram boosting on 21k rows: {t_h:.1f}s, {hist.n_iter_} rounds, test AUC {roc_auc_score(y_te, hist.predict_proba(X_te)[:, 1]):.3f}")
+print(f"exact GradientBoosting on only 5k rows: {t_e:.1f}s, test AUC {roc_auc_score(y_te, exact.predict_proba(X_te)[:, 1]):.3f}")
+
+# num_leaves: the main complexity knob
+for leaves in [4, 15, 63, 255]:
+    m = HistGradientBoostingClassifier(max_leaf_nodes=leaves, min_samples_leaf=20, max_iter=150, random_state=0).fit(X_tr, y_tr)
+    print(f"num_leaves={leaves:3d}: train AUC {roc_auc_score(y_tr, m.predict_proba(X_tr)[:, 1]):.3f}  test AUC {roc_auc_score(y_te, m.predict_proba(X_te)[:, 1]):.3f}")
+```
+
+## [mistakes] Common mistakes
+
+- **Copying XGBoost depth settings**: with leaf-wise growth, tune `num_leaves` (and `min_data_in_leaf`), not just `max_depth`.
+- **Large num_leaves on small data** → overfitting.
+- **Treating integer IDs as numeric** when they're categorical (or vice versa).
+- **High-cardinality categoricals without regularisation** (cat_smooth, min_data_per_group).
+- **No early stopping**; tuning on the test set.
+- **Train/serve category mismatch**: unseen or re-coded categories at inference.
+
+## [summary] Key takeaways
+
+- LightGBM is a fast, memory-efficient GBDT: histograms, leaf-wise growth, GOSS and feature bundling.
+- Leaf-wise growth lowers loss quickly but needs `num_leaves`, `min_data_in_leaf` and `max_depth` limits.
+- Native categorical splits avoid huge one-hot encodings but need regularisation.
+- Pick LightGBM for large datasets and fast iteration; accuracy is similar to XGBoost and CatBoost after tuning.

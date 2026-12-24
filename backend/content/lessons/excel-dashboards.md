@@ -96,6 +96,27 @@ A car's dashboard shows speed, fuel and warnings — not engine sensor logs. Eac
 ### 6. Refresh and trust
 Data → Refresh All updates Power Query and pivots. Check cells (`=SUM(Data[Revenue])=GETPIVOTDATA(...)`) should all show TRUE before publishing.
 
+## [simple] A simple program to start with
+
+A dashboard starts with a few important numbers and shows how they changed.
+
+```python
+last_month = {"Revenue": 1000, "Orders": 50}
+this_month = {"Revenue": 1200, "Orders": 48}
+
+for name in this_month:
+    change = (this_month[name] - last_month[name]) / last_month[name] * 100
+    arrow = "up" if change > 0 else "down"
+    print(name, this_month[name], "-", arrow, abs(round(change)), "%")
+```
+
+```output
+Revenue 1200 - up 20 %
+Orders 48 - down 4 %
+```
+
+**What it does:** A number alone says little. "1200, up 20%" tells a story. In Excel, you put these in big cells at the top of the page.
+
 ## [example] Worked example: a sales dashboard layout
 
 ```text
@@ -111,7 +132,7 @@ Data → Refresh All updates Power Query and pivots. Check cells (`=SUM(Data[Rev
 └───────────────────────────┴───────────────────────────┘
 ```
 
-## [python] Prototype the dashboard with matplotlib
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

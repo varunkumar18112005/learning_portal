@@ -115,6 +115,30 @@ Minimising loss + penalty equals minimising loss subject to $R(\mathbf{w})\le t$
 - Tune $\lambda$ on a **log scale** (1e-4 … 1e2) with cross-validation.
 - Regularisation helps most when data are scarce relative to model capacity; with abundant data, you need less.
 
+## [simple] A simple program to start with
+
+Regularization stops a model from using very large weights.
+
+```python
+from sklearn.linear_model import LinearRegression, Ridge
+
+x = [[1], [2], [3], [4]]
+y = [10, 20, 30, 40]
+
+plain = LinearRegression().fit(x, y)
+careful = Ridge(alpha=5).fit(x, y)
+
+print("Plain weight:", round(plain.coef_[0], 1))
+print("Regularized weight:", round(careful.coef_[0], 1))
+```
+
+```output
+Plain weight: 10.0
+Regularized weight: 5.0
+```
+
+**What it does:** `Ridge` keeps the weight smaller. `alpha` sets how strong that is. With messy data and many columns, smaller weights often work better on new data.
+
 ## [example] Worked example: ridge in one dimension
 
 Data with $\sum x_i^2 = 10$ and $\sum x_iy_i = 20$. Model $y = wx$.
@@ -127,7 +151,7 @@ Data with $\sum x_i^2 = 10$ and $\sum x_iy_i = 20$. Model $y = wx$.
 
 Lasso, for the same problem (minimising $\frac12\sum(y - wx)^2 + \lambda|w|$): $w = \max(0, 20 - \lambda)/10$. At $\lambda = 5$: $w = 1.5$; at $\lambda\ge20$: $w = 0$ exactly. That's soft-thresholding.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

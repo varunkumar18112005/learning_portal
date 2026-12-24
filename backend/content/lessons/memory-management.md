@@ -113,6 +113,27 @@ Total ≈ **weights** + **gradients** + **optimizer state** + **activations** (s
 
 Rough rule for full fine-tuning with Adam in mixed precision: ~16–20 bytes per parameter before activations — a 7B model needs well over 100 GB, which is why LoRA/QLoRA exist.
 
+## [simple] A simple program to start with
+
+A variable is a name that points to an object in memory. Two names can point to the same object.
+
+```python
+a = [1, 2]
+b = a                  # same list, second name
+c = a.copy()           # a new list
+
+b.append(3)
+print("a:", a)
+print("c:", c)
+```
+
+```output
+a: [1, 2, 3]
+c: [1, 2]
+```
+
+**What it does:** We changed `b`, but `a` changed too, because there is only one list with two names. `c` is a separate copy, so it stays the same.
+
 ## [example] Worked example: will it fit?
 
 A dataset of 50 million rows × 20 numeric features.

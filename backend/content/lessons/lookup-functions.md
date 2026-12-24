@@ -117,6 +117,25 @@ For bands and tiers, store the **lower bound** of each band, sorted ascending:
 
 Before relying on a lookup, check that keys in the lookup table are **unique** (`=COUNTIF(Products[ProductID], A2)>1` flags duplicates) and that all main-table keys were found (`=COUNTIF(Orders[Price], "Not found")`).
 
+## [simple] A simple program to start with
+
+A lookup finds a value in another table.
+
+```python
+prices = {"pen": 10, "book": 50}
+
+for item in ["book", "pen", "lamp"]:
+    print(item, "->", prices.get(item, "not found"))
+```
+
+```output
+book -> 50
+pen -> 10
+lamp -> not found
+```
+
+**What it does:** In a spreadsheet you write `=XLOOKUP(A2, items, prices, "not found")`. It searches for the item in the first column and returns the price next to it.
+
 ## [example] Worked example: enriching an orders table
 
 1. `Orders`: OrderID, ProductID, Qty, SalesRep.
@@ -133,7 +152,7 @@ Commission =[@[Rep total]] * XLOOKUP([@[Rep total]], Tiers[From], Tiers[Rate], ,
 
 Then check: how many "Unknown" categories? Are ProductIDs unique in Products?
 
-## [python] Lookups as merges in pandas
+## [python_full] Full program (longer)
 
 ```python
 import pandas as pd

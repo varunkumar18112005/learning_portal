@@ -91,6 +91,34 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--worker
 
 GPU images: base on `nvidia/cuda:<ver>-cudnn-runtime` or framework images; match CUDA version to the host driver's supported range; install the PyTorch wheel built for that CUDA.
 
+## [simple] A simple program to start with
+
+Docker packs an app with everything it needs, so it runs the same everywhere.
+
+```python
+def run(app_needs, computer_has):
+    for need in app_needs:
+        if need not in computer_has:
+            return "fails, missing: " + need
+    return "works"
+
+app_needs = ["python", "flask"]
+
+print("Your laptop:", run(app_needs, ["python", "flask"]))
+print("Friend's laptop:", run(app_needs, ["python"]))
+
+container = ["python", "flask"]           # packed together with the app
+print("In a container:", run(app_needs, container))
+```
+
+```output
+Your laptop: works
+Friend's laptop: fails, missing: flask
+In a container: works
+```
+
+**What it does:** The app fails on the friend's laptop because Flask is not there. A container brings its own Python and Flask, so the laptop does not matter.
+
 ## [example] Worked example: cache-friendly ordering
 
 Dependencies take 4 minutes to install; code changes 20 times a day. Bad order (code before deps): 20 × 4 = 80 minutes of daily rebuild time. Good order: deps rebuilt only when requirements change (say once a week) → ~seconds per rebuild.
@@ -163,6 +191,66 @@ docker compose up -d
 docker compose down
 ```
 
-### How it works inside
+## [python_full] How it works inside
 
 Below is why the order of the lines matters: a small simulation of Docker's layer cache.
+
+```python
+import hashlib
+
+# Simulate Docker's layer cache: a layer is reused if its instruction AND all inputs AND the parent layer are unchanged
+def build(dockerfile, files, cache, costs):
+    parent, total, log = "", 0, []
+    for instr in dockerfile:
+        inputs = "".join(files[f] for f in instr.get("copies", []))
+        key = hashlib.sha256((parent + instr["cmd"] + inputs).encode()).hexdigest()[:12]
+        if key in cache:
+            log.append(f"  CACHED  {instr['cmd']}")
+        else:
+            cache.add(key)
+            total += costs.get(instr["cmd"], 1)
+            log.append(f"  RUN {costs.get(instr['cmd'], 1):4d}s {instr['cmd']}")
+        parent = key
+    return total, log
+
+costs = {"RUN pip install -r requirements.txt": 240, "FROM python:3.12-slim": 20}
+bad = [{"cmd": "FROM python:3.12-slim"}, {"cmd": "COPY . .", "copies": ["requirements.txt", "app.py"]},
+       {"cmd": "RUN pip install -r requirements.txt"}]
+good = [{"cmd": "FROM python:3.12-slim"}, {"cmd": "COPY requirements.txt .", "copies": ["requirements.txt"]},
+        {"cmd": "RUN pip install -r requirements.txt"}, {"cmd": "COPY app.py .", "copies": ["app.py"]}]
+for name, df in [("code copied BEFORE pip install", bad), ("requirements copied first", good)]:
+    files = {"requirements.txt": "fastapi==0.115\nscikit-learn==1.5", "app.py": "v1"}
+    cache = set()
+    t0, _ = build(df, files, cache, costs)
+    files["app.py"] = "v2 - fixed a typo"                                      # a code-only change
+    t1, log = build(df, files, cache, costs)
+    print(f"{name}: first build {t0}s, rebuild after code edit {t1}s")
+    print("\n".join(log))
+    print(f"  20 code edits/day -> {20 * t1}s of builds ({20 * t1 / 60:.1f} min)\n")
+
+# Image size arithmetic: why slim bases and multi-stage builds matter (typical approximate sizes, MB)
+layers_naive = {"python:3.12 (full Debian)": 1020, "build-essential + headers": 250, "pip cache": 300,
+                "torch (CUDA wheels)": 2600, "app + model": 150}
+layers_lean = {"python:3.12-slim": 130, "torch (CPU wheels, no cache)": 700, "app + model": 150}
+for name, layers in [("naive", layers_naive), ("slim + multi-stage + CPU wheels", layers_lean)]:
+    total = sum(layers.values())
+    print(f"{name:32s} {total / 1000:.2f} GB -> pull at 100 MB/s: {total / 100:.0f}s per new node")
+print("(sizes are typical approximations; GPU inference needs the CUDA wheels but still benefits from slim + multi-stage)")
+```
+
+## [mistakes] Common mistakes
+
+- **Copying the whole repo before installing dependencies** (cache busting).
+- **Huge images**: full base images, build tools and pip caches left in the final image, datasets copied in.
+- **Unpinned versions** (`latest` tags, unpinned pip packages) → non-reproducible builds.
+- **Secrets baked into images** (API keys in ENV or copied `.env` files) — they persist in layers.
+- **Running as root**; no vulnerability scanning.
+- **Shell-form CMD** that swallows SIGTERM → no graceful shutdown.
+- **CUDA/driver mismatch** in GPU images.
+
+## [summary] Key takeaways
+
+- Images are layered, cached templates; containers are running instances.
+- Order Dockerfile steps from least to most frequently changing; use `.dockerignore`.
+- Use slim bases, multi-stage builds, pinned deps, non-root users and image scanning.
+- Handle model weights deliberately (baked vs pulled) and use NVIDIA's toolkit + CUDA bases for GPUs.

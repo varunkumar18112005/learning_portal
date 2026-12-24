@@ -87,11 +87,36 @@ tokenizer.save_pretrained("out/")
 
 Checklist: version pinning, manifest, checksum, golden-input test, eval mode (`model.eval()`), CPU/GPU map_location, numerical tolerance checks after export (ONNX outputs ≈ PyTorch outputs).
 
+## [simple] A simple program to start with
+
+Save a trained model in a file, so that you do not have to train it again.
+
+```python
+import pickle
+from sklearn.linear_model import LinearRegression
+
+model = LinearRegression().fit([[1], [2], [3]], [10, 20, 30])
+
+with open("model.pkl", "wb") as file:
+    pickle.dump(model, file)
+
+with open("model.pkl", "rb") as file:
+    loaded = pickle.load(file)
+
+print("Prediction:", round(loaded.predict([[4]])[0]))
+```
+
+```output
+Prediction: 40
+```
+
+**What it does:** `dump` saves the model and `load` brings it back. Open pickle files only from people you trust, because they can run code.
+
 ## [example] Worked example: the silent preprocessing bug
 
 A model was trained on standardised features (mean 50, std 10). Only the classifier was saved. In production, raw value 70 is fed directly instead of (70 − 50)/10 = 2.0 — the model sees a value 35× larger than intended and predicts nonsense with high confidence. Saving the pipeline prevents this.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import io, json, hashlib, pickle, sys, platform

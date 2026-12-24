@@ -87,11 +87,38 @@ keep_idx = torchvision.ops.nms(out["boxes"][keep], out["scores"][keep], iou_thre
 # metrics: torchmetrics.detection.MeanAveragePrecision or pycocotools COCOeval
 ```
 
+## [simple] A simple program to start with
+
+IoU tells you how well a guessed box covers the real box.
+
+```python
+def area(box):
+    left, top, right, bottom = box
+    return max(0, right - left) * max(0, bottom - top)
+
+def iou(a, b):
+    shared = (max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3]))
+    return area(shared) / (area(a) + area(b) - area(shared))
+
+real = (0, 0, 10, 10)
+print("Same box:", iou(real, (0, 0, 10, 10)))
+print("Half right:", round(iou(real, (5, 0, 15, 10)), 2))
+print("Far away:", iou(real, (20, 20, 30, 30)))
+```
+
+```output
+Same box: 1.0
+Half right: 0.33
+Far away: 0.0
+```
+
+**What it does:** IoU = the shared area ÷ the area covered by both boxes. 1 is perfect and 0 means they do not touch. Often, 0.5 or more counts as a correct detection.
+
 ## [example] Worked example: AP for one class
 
 3 ground-truth objects; 5 detections sorted by score: TP, TP, FP, TP, FP. Precision/recall after each: (1.00, 0.33), (1.00, 0.67), (0.67, 0.67), (0.75, 1.00), (0.60, 1.00). Interpolated precision: 1.0 up to recall 0.67, then 0.75 up to recall 1.0 → AP = 0.67 × 1.0 + 0.33 × 0.75 = **0.917**.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

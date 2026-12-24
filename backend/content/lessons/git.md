@@ -135,6 +135,33 @@ Git handles text well and large binaries badly. For datasets and model weights u
 
 Small, focused commits; messages that say *why* ("Fix leakage: fit scaler on train only"); one logical change per pull request; tests passing before merging.
 
+## [simple] A simple program to start with
+
+Git saves a picture of your project each time you commit, so you can go back.
+
+```python
+commits = []
+
+def commit(message, text):
+    commits.append((message, text))
+
+commit("Start the story", "Once upon a time")
+commit("Add a cat", "Once upon a time there was a cat")
+
+for message, text in reversed(commits):
+    print("-", message)
+
+print("Go back to the first one:", commits[0][1])
+```
+
+```output
+- Add a cat
+- Start the story
+Go back to the first one: Once upon a time
+```
+
+**What it does:** Each commit has a message and the content at that time. This small program shows the idea; the real commands are in the next part.
+
 ## [example] Worked example: tracing a model regression
 
 The production model's accuracy dropped after the last deploy.
@@ -202,6 +229,8 @@ e33c744 Add tax
 5268fe8 Add the price
 ```
 
+Every change follows the same two steps: `git add`, then `git commit`. The newest commit is at the top.
+
 ### 4. Try an idea on a branch
 
 ```bash
@@ -236,6 +265,8 @@ e33c744 Add tax
 5268fe8 Add the price
 ```
 
+`git merge` brings the changes from `discount` into `main`, so the last line is there now.
+
 ### 6. Undo a change you have not committed
 
 ```bash
@@ -249,6 +280,8 @@ price = 100
 tax = 18
 discount = 10
 ```
+
+`git restore` brings the file back to the last commit, so "oops" is gone.
 
 ### 7. Undo a commit safely
 
@@ -276,6 +309,8 @@ git remote add origin https://github.com/your-name/shop.git
 git push -u origin main       # send your commits
 git pull                      # get commits from others
 ```
+
+`push` sends your commits to GitHub. `pull` brings the commits of other people to you.
 
 ## [mistakes] Common mistakes
 

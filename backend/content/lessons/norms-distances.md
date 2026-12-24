@@ -108,6 +108,33 @@ For unit vectors: $\|\mathbf{a} - \mathbf{b}\|_2^2 = 2(1 - \cos\theta)$, so Eucl
 
 If one feature is income (0–200,000) and another is age (0–100), Euclidean distance is almost entirely income. **Standardise** features before using distance-based methods.
 
+## [simple] A simple program to start with
+
+There are two common ways to measure the distance between two points.
+
+```python
+import math
+
+home = (0, 0)
+school = (3, 4)
+
+across = school[0] - home[0]
+up = school[1] - home[1]
+
+straight_line = math.sqrt(across**2 + up**2)
+by_road = abs(across) + abs(up)
+
+print("Straight line:", straight_line)
+print("Along the streets:", by_road)
+```
+
+```output
+Straight line: 5.0
+Along the streets: 7
+```
+
+**What it does:** The straight line is called **Euclidean** distance (5). Walking along the streets is called **Manhattan** distance (3 + 4 = 7).
+
 ## [example] Worked example
 
 Two customers: $\mathbf{a} = (\text{age } 25, \text{ income } 50{,}000)$, $\mathbf{b} = (\text{age } 60, \text{ income } 51{,}000)$.
@@ -117,7 +144,7 @@ Two customers: $\mathbf{a} = (\text{age } 25, \text{ income } 50{,}000)$, $\math
 
 Scaling changed which feature matters by a factor of more than 40.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

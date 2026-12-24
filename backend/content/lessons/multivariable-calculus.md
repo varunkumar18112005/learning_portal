@@ -100,6 +100,27 @@ On a quadratic bowl, gradient descent with step size $\eta$ converges only if $\
 
 For a random critical point in $n$ dimensions, having **all** $n$ curvatures positive is unlikely unless the loss is already low. Most high-loss critical points are saddles. Gradient descent slows near them, but noise and momentum push it away along the downhill directions.
 
+## [simple] A simple program to start with
+
+Many results depend on more than one input.
+
+```python
+def profit(price, customers):
+    return price * customers - 100
+
+print("Start:", profit(20, 10))
+print("Raise the price:", profit(21, 10))
+print("One more customer:", profit(20, 11))
+```
+
+```output
+Start: 100
+Raise the price: 110
+One more customer: 120
+```
+
+**What it does:** At this point, raising the price by 1 adds 10, and one more customer adds 20. Looking at one input at a time is the main idea of this topic.
+
 ## [example] Worked example
 
 $f(x, y) = x^2 + 3y^2 - 2x + 12y$.
@@ -109,7 +130,7 @@ $f(x, y) = x^2 + 3y^2 - 2x + 12y$.
 3. Condition number $6/2 = 3$; maximum stable learning rate $2/6 \approx 0.33$.
 4. With $\eta = 0.3$ the y-direction error is multiplied by $1 - 0.3\cdot6 = -0.8$ each step (oscillates but shrinks); with $\eta = 0.4$ it's multiplied by $-1.4$ and blows up. The code below checks this.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

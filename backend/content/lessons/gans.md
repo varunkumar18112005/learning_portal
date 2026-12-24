@@ -141,6 +141,30 @@ for real in loader:                                   # real: (batch, 784) scale
     opt_g.step()
 ```
 
+## [simple] A simple program to start with
+
+A GAN has two players: one makes fakes, and the other tries to catch them.
+
+```python
+real_average = 100
+fake = 20
+
+for round_number in range(1, 6):
+    difference = real_average - fake       # the detective sees this
+    fake = fake + difference * 0.5         # the forger improves
+    print("Round", round_number, "fake looks like", fake)
+```
+
+```output
+Round 1 fake looks like 60.0
+Round 2 fake looks like 80.0
+Round 3 fake looks like 90.0
+Round 4 fake looks like 95.0
+Round 5 fake looks like 97.5
+```
+
+**What it does:** The detective shows how the fake is different from the real thing, and the forger corrects it. After some rounds, the fake is almost the same as the real one. In a real GAN, both are neural networks.
+
 ## [example] Worked example: losses at a training step
 
 The discriminator outputs $D(x) = 0.8$ on a real sample and $D(G(z)) = 0.3$ on a fake.
@@ -150,7 +174,7 @@ The discriminator outputs $D(x) = 0.8$ on a real sample and $D(G(z)) = 0.3$ on a
 
 At equilibrium both outputs are 0.5: discriminator loss $2 \ln 2 = 1.386$, generator loss $\ln 2 = 0.693$.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

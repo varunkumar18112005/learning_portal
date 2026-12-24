@@ -108,6 +108,40 @@ $\mathbf{A}\mathbf{x} = \mathbf{b}$ has the solution $\mathbf{x} = \mathbf{A}^{-
 
 For non-square or singular matrices there is the **pseudo-inverse** $\mathbf{A}^+$ (computed with SVD), which gives the least-squares solution.
 
+## [simple] A simple program to start with
+
+The transpose turns rows into columns. The inverse undoes a matrix.
+
+```python
+import numpy as np
+
+table = np.array([[1, 2, 3], [4, 5, 6]])
+print("Transpose:")
+print(table.T)
+
+a = np.array([[2, 0], [0, 4]])
+inverse = np.linalg.inv(a)
+print("Inverse:")
+print(inverse)
+print("Matrix times inverse:")
+print(a @ inverse)
+```
+
+```output
+Transpose:
+[[1 4]
+ [2 5]
+ [3 6]]
+Inverse:
+[[0.5  0.  ]
+ [0.   0.25]]
+Matrix times inverse:
+[[1. 0.]
+ [0. 1.]]
+```
+
+**What it does:** The row `1 2 3` becomes the first column. A matrix times its inverse gives the **identity** matrix (1s on the diagonal, 0s elsewhere), just as 4 × 1/4 = 1.
+
 ## [example] Worked example: solving a system
 
 Solve:
@@ -121,7 +155,7 @@ As a matrix equation: $\mathbf{A} = \begin{bmatrix} 2 & 1 \\ 1 & 3 \end{bmatrix}
 
 Check: $2(1) + 3 = 5$ ✓ and $1 + 3(3) = 10$ ✓.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

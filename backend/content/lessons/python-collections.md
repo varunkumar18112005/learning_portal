@@ -49,14 +49,16 @@ quiz:
 
 ## [overview] What are Python's collections?
 
-| Type | Syntax | Ordered | Mutable | Duplicates | Typical use |
-|---|---|---|---|---|---|
-| `list` | `[1, 2, 3]` | ✓ | ✓ | ✓ | sequences you add to / change |
-| `tuple` | `(1, 2, 3)` | ✓ | ✗ | ✓ | fixed records, return values, dict keys |
-| `set` | `{1, 2, 3}` | ✗ | ✓ | ✗ | uniqueness, fast membership, set algebra |
-| `dict` | `{"a": 1}` | insertion order | ✓ | unique keys | mapping keys → values |
+A **collection** holds many values under one name. Python has four main kinds:
 
-The `collections` module adds specialised versions: `Counter`, `defaultdict`, `deque`, `namedtuple`, `OrderedDict`.
+| Kind | Written as | Use it for |
+|---|---|---|
+| **list** | `["pen", "book"]` | items in order that you may change |
+| **tuple** | `(10, 20)` | a fixed group that does not change |
+| **dictionary** | `{"pen": 10, "book": 50}` | looking up a value by its name |
+| **set** | `{"red", "blue"}` | unique items, with no repeats |
+
+If you are not sure which one to use, start with a list. Use a dictionary when each item has a name or a label.
 
 ## [why] Why this matters for AI engineers
 
@@ -198,6 +200,8 @@ first: meeting | last: call | how many: 3
 [10, 30, 40]
 ```
 
+Follow the list line by line: add "call" at the end, put "meeting" at the start, remove "email", then change the second item.
+
 ### Tuple: ordered, cannot change
 
 ```python
@@ -267,6 +271,8 @@ book -> 5
 bag -> 3
 ```
 
+`stock["book"]` gives the value for "book". `get("ruler", 0)` gives 0 instead of an error, because there is no ruler.
+
 ### Count things with a dictionary
 
 ```python
@@ -296,6 +302,8 @@ print(Counter(votes).most_common(1))
 [('tea', 3)]
 ```
 
+`Counter` counts everything for you. `most_common(1)` gives the top item and how often it appears.
+
 ### Collections inside collections
 
 ```python
@@ -313,6 +321,8 @@ for student in students:
 Asha 85.0
 Ben 67.5
 ```
+
+`students` is a list of dictionaries. The loop takes one student at a time and calculates the average of that student's marks.
 
 ### Which one should you use?
 

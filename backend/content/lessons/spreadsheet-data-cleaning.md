@@ -102,6 +102,27 @@ If you'll clean the same export again next month, use **Power Query** (Data → 
 ### Document and reconcile
 Keep a **cleaning log** (step, rule, rows affected) and check totals: rows in = rows out + rows removed (with reasons); revenue before vs after.
 
+## [simple] A simple program to start with
+
+Delhi is written in three ways, so the list seems to have 4 cities instead of 2.
+
+```python
+cities = ["delhi", " Delhi", "DELHI ", "Pune"]
+print("Before:", len(set(cities)), "different cities")
+
+clean = [city.strip().title() for city in cities]
+print("After:", len(set(clean)), "different cities")
+print(clean)
+```
+
+```output
+Before: 4 different cities
+After: 2 different cities
+['Delhi', 'Delhi', 'Delhi', 'Pune']
+```
+
+**What it does:** `strip` removes spaces and `title` fixes the capital letters. In a spreadsheet you use `=PROPER(TRIM(A2))` and then "Remove duplicates".
+
 ## [example] Worked example: a CRM export
 
 Raw issues found by profiling:
@@ -113,7 +134,7 @@ Raw issues found by profiling:
 
 The pandas code below applies the same workflow and prints a cleaning log.
 
-## [python] A cleaning workflow with a log
+## [python_full] Full program (longer)
 
 ```python
 import pandas as pd

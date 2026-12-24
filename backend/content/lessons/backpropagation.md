@@ -89,6 +89,33 @@ When the final product is bad (high loss), we want to know **how much each stati
 
 One backward sweep gives every knob its gradient.
 
+## [simple] A simple program to start with
+
+Backpropagation finds out how much each weight caused the mistake, and corrects it.
+
+```python
+x = 2
+target = 10
+weight = 1
+
+for step in range(1, 6):
+    prediction = weight * x
+    error = prediction - target
+    slope = 2 * error * x                # how the weight changes the loss
+    weight = weight - 0.1 * slope
+    print("step", step, "prediction", round(prediction, 2), "new weight", round(weight, 2))
+```
+
+```output
+step 1 prediction 2 new weight 4.2
+step 2 prediction 8.4 new weight 4.84
+step 3 prediction 9.68 new weight 4.97
+step 4 prediction 9.94 new weight 4.99
+step 5 prediction 9.99 new weight 5.0
+```
+
+**What it does:** 1. Go forward: make a prediction. 2. Look at the error. 3. Go back: change the weight in the direction that makes the error smaller. The prediction moves from 2 towards 10.
+
 ## [analogy] Real-world analogy
 
 A company misses its revenue target. The CEO asks sales how much the shortfall depends on them; sales asks each regional manager; each regional manager asks their reps. Everyone's responsibility is "my effect on my manager's number × my manager's effect on the company number". Instead of investigating each rep from scratch, the blame percentages computed at higher levels are **reused** all the way down — that reuse is what makes backprop efficient.
@@ -177,7 +204,7 @@ Train a small network live: watch weights (edge thickness and colour), activatio
 
 ::viz[neural-network]
 
-## [python] Python implementation
+## [python_full] Full program (longer)
 
 A two-layer network with a hand-written backward pass, verified by gradient checking:
 

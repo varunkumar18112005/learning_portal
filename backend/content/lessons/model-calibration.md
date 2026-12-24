@@ -114,6 +114,28 @@ In scikit-learn: `CalibratedClassifierCV(model, method="sigmoid" | "isotonic", c
 
 Reliability of the top-class confidence (confidence vs accuracy), per-class calibration, temperature or vector scaling.
 
+## [simple] A simple program to start with
+
+A well-calibrated model is honest: when it says 80%, it is right about 80% of the time.
+
+```python
+said = 0.9                                    # "I am 90% sure"
+was_right = [1, 1, 0, 1, 0, 1, 1, 0, 1, 0]    # 1 = right
+
+really = sum(was_right) / len(was_right)
+print("The model said:", said)
+print("It was really right:", really)
+print("Too confident by:", round(said - really, 2))
+```
+
+```output
+The model said: 0.9
+It was really right: 0.6
+Too confident by: 0.3
+```
+
+**What it does:** The model says 90% but it is right only 60% of the time. It is too confident, so we should correct its numbers before we trust them.
+
 ## [example] Worked example: ECE by hand
 
 1,000 predictions in three bins:
@@ -126,7 +148,7 @@ Reliability of the top-class confidence (confidence vs accuracy), per-class cali
 
 ECE $= 0.5 \cdot 0.02 + 0.3 \cdot 0.10 + 0.2 \cdot 0.20 = 0.01 + 0.03 + 0.04 = 0.08$. The model is overconfident at high probabilities: when it says 90%, it's right only 70% of the time. A Platt or isotonic calibrator would map 0.9 → ~0.7.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

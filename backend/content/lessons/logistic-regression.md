@@ -84,6 +84,32 @@ Then turn the score into a probability with an **S-shaped curve** (the sigmoid):
 
 Training adjusts the weights so that real positives get high probabilities and real negatives get low ones. Being confidently wrong is punished very heavily.
 
+## [simple] A simple program to start with
+
+Logistic regression answers yes-or-no questions and gives a chance.
+
+```python
+from sklearn.linear_model import LogisticRegression
+
+hours = [[1], [2], [3], [6], [7], [8]]
+passed = [0, 0, 0, 1, 1, 1]              # 1 = pass
+
+model = LogisticRegression()
+model.fit(hours, passed)
+
+for h in [2, 5, 8]:
+    chance = model.predict_proba([[h]])[0][1]
+    print(h, "hours -> chance to pass:", round(chance * 100), "%")
+```
+
+```output
+2 hours -> chance to pass: 7 %
+5 hours -> chance to pass: 63 %
+8 hours -> chance to pass: 97 %
+```
+
+**What it does:** `predict_proba` gives the chance of each answer, and `[0][1]` takes the chance of "pass". More hours give a higher chance.
+
 ## [analogy] Real-world analogy
 
 A doctor estimating the chance of a disease adds up risk factors: smoker (+), age (+), exercise (−). The total is a "risk score". But the chance of disease can't be −40% or 130%, so the doctor maps the score through a curve that saturates: beyond a certain score, more risk factors barely change an already-near-certain diagnosis. The sigmoid is that curve, and logistic regression learns the risk weights from patient records.
@@ -168,7 +194,7 @@ Train logistic regression with gradient descent on two-dimensional data. Watch t
 
 ::viz[logistic-regression]
 
-## [python] Python implementation
+## [python_full] Full program (longer)
 
 From scratch with NumPy:
 

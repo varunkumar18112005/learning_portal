@@ -44,15 +44,11 @@ quiz:
 
 ## [overview] What is abstraction?
 
-**Abstraction** means presenting the **essential behaviour** of something and hiding the **implementation details**. Callers know *what* a component does; they don't need to know *how*.
+**Abstraction** means showing only what is needed and hiding how it works.
 
-You use abstractions constantly: `model.fit(X, y)` hides an optimisation algorithm; `open(path)` hides the file system; an HTTP client hides sockets and TLS.
+You drive a car with a steering wheel and pedals. You do not need to know how the engine works. In code, a class gives you simple methods such as `pay()`, and the details stay inside.
 
-In Python, interfaces are expressed with:
-
-- **Abstract base classes** (`abc.ABC` + `@abstractmethod`): a base class that can't be instantiated until subclasses implement the required methods.
-- **Protocols** (`typing.Protocol`): structural interfaces (see polymorphism).
-- **Plain functions and modules** with clear signatures — often the simplest abstraction.
+Python can also make a rule: "every payment class **must** have a `pay()` method". A class with such a rule is called an **abstract class**.
 
 ## [why] Why this matters for AI engineers
 
@@ -184,6 +180,8 @@ except TypeError:
 Vehicle is only a plan, so it cannot be created
 ```
 
+`ABC` makes the class abstract, and `@abstractmethod` marks a method that every child must write.
+
 ### Forgetting a required method is caught early
 
 ```python
@@ -212,6 +210,8 @@ except TypeError:
 turning the key
 Bicycle must have a start() method first
 ```
+
+`Car` has `start()`, so it works. `Bicycle` forgot it, and Python refuses to create the object.
 
 ### Hide the steps behind one simple method
 
@@ -242,50 +242,27 @@ You press one button. How the machine works inside can change later without affe
 ### Swap one implementation for another
 
 ```python
-from abc import ABC, abstractmethod
+class Printer:
+    def show(self, text):
+        print("on paper:", text)
 
-class Storage(ABC):
-    @abstractmethod
-    def save(self, name, text):
-        pass
+class Screen:
+    def show(self, text):
+        print("on screen:", text)
 
-    @abstractmethod
-    def load(self, name):
-        pass
+def say_welcome(device):
+    device.show("Welcome!")
 
-class MemoryStorage(Storage):
-    def __init__(self):
-        self.data = {}
-
-    def save(self, name, text):
-        self.data[name] = text
-
-    def load(self, name):
-        return self.data[name]
-
-class FileStorage(Storage):
-    def save(self, name, text):
-        with open(name + ".txt", "w", encoding="utf-8") as file:
-            file.write(text)
-
-    def load(self, name):
-        with open(name + ".txt", encoding="utf-8") as file:
-            return file.read()
-
-def write_note(storage):
-    storage.save("note", "buy milk")
-    return storage.load("note")
-
-print("memory:", write_note(MemoryStorage()))
-print("file:  ", write_note(FileStorage()))
+say_welcome(Printer())
+say_welcome(Screen())
 ```
 
 ```output
-memory: buy milk
-file:   buy milk
+on paper: Welcome!
+on screen: Welcome!
 ```
 
-`write_note` depends only on `Storage`, so it works with both and with any storage you add later.
+`say_welcome` only needs something that has a `show` method. It does not care how the text is shown, so you can change the device without changing the function.
 
 ## [mistakes] Common mistakes
 

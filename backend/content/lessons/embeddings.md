@@ -98,13 +98,41 @@ print(q @ d.T)                          # cosine similarities
 model_small = SentenceTransformer("nomic-ai/nomic-embed-text-v1.5", trust_remote_code=True, truncate_dim=256)   # Matryoshka
 ```
 
+## [simple] A simple program to start with
+
+An embedding is a list of numbers that describes something. Similar things have similar numbers.
+
+```python
+import math
+
+films = {                      # action, comedy
+    "Fast Cars": [9, 2],
+    "Space War": [8, 1],
+    "Funny Family": [1, 9],
+}
+
+def similarity(a, b):
+    dot = a[0] * b[0] + a[1] * b[1]
+    return round(dot / (math.hypot(*a) * math.hypot(*b)), 2)
+
+print("Fast Cars / Space War:", similarity(films["Fast Cars"], films["Space War"]))
+print("Fast Cars / Funny Family:", similarity(films["Fast Cars"], films["Funny Family"]))
+```
+
+```output
+Fast Cars / Space War: 1.0
+Fast Cars / Funny Family: 0.32
+```
+
+**What it does:** This is **cosine similarity**. Close to 1 means very similar. So a person who liked "Fast Cars" may like "Space War" too.
+
 ## [example] Worked example: InfoNCE for one query
 
 Normalised similarities of query $q_1$ to the batch positives: $p_1$ 0.80 (its match), $p_2$ 0.30, $p_3$ 0.50; $\tau = 0.1$.
 
 Logits: 8, 3, 5 → softmax probability of $p_1$ = $e^8 / (e^8 + e^3 + e^5) = 2981 / (2981 + 20 + 148) = 0.947$ → loss $= -\ln 0.947 = 0.055$. If $p_3$ were a hard negative at 0.75, the probability drops to $e^8/(e^8 + e^3 + e^{7.5}) = 0.62$ and the loss rises to 0.48 — the gradient pushes $p_3$ away.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

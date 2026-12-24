@@ -111,6 +111,30 @@ Minimising the quadratic approximation gives the step $\boldsymbol\delta = -\mat
 - **Diagonal approximations**: Adam's running average of squared gradients is a crude per-parameter curvature/scale estimate.
 - **Gauss–Newton / Fisher** matrices: PSD approximations used by K-FAC and natural gradient.
 
+## [simple] A simple program to start with
+
+The second derivative tells you how the slope itself is changing: does the curve bend up or down?
+
+```python
+def slope(f, x):
+    return (f(x + 0.01) - f(x - 0.01)) / 0.02
+
+def valley(x):
+    return x ** 2
+
+print("Slope at 1:", round(slope(valley, 1), 2))
+print("Slope at 2:", round(slope(valley, 2), 2))
+print("Slope at 3:", round(slope(valley, 3), 2))
+```
+
+```output
+Slope at 1: 2.0
+Slope at 2: 4.0
+Slope at 3: 6.0
+```
+
+**What it does:** The slope grows by 2 at every step, so the second derivative is 2. It is positive, so the curve bends upward like a bowl. With many inputs, all the second derivatives together form a Hessian matrix.
+
 ## [example] Worked example
 
 $f(x, y) = x^3 + 2xy + y^2$.
@@ -120,7 +144,7 @@ $f(x, y) = x^3 + 2xy + y^2$.
 3. At $(0, 0)$: $\det = 0\cdot2 - 4 = -4 < 0$ ⇒ **saddle**.
 4. At $(\tfrac23, -\tfrac23)$: $\mathbf{H} = \begin{bmatrix} 4 & 2\\ 2 & 2\end{bmatrix}$, $\det = 4 > 0$, $H_{11} > 0$ ⇒ **local minimum**, $f = \tfrac{8}{27} - \tfrac{8}{9} + \tfrac49 = -\tfrac{4}{27}$.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

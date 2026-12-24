@@ -96,6 +96,35 @@ jobs:
 
 Secrets via the CI secret store/OIDC to cloud (no long-lived keys). Deployment via GitOps: CI updates the image tag in a deploy repo; Argo CD syncs.
 
+## [simple] A simple program to start with
+
+Each change goes through the same checks. If one fails, nothing goes live.
+
+```python
+def pipeline(tests_pass):
+    print("1. Get the new code")
+    if not tests_pass:
+        print("2. Tests failed - STOP")
+        return
+    print("2. Tests passed")
+    print("3. Put it on the website")
+
+pipeline(tests_pass=True)
+print()
+pipeline(tests_pass=False)
+```
+
+```output
+1. Get the new code
+2. Tests passed
+3. Put it on the website
+
+1. Get the new code
+2. Tests failed - STOP
+```
+
+**What it does:** The second change has a mistake, so it stops at step 2 and the users never see it. A tool such as GitHub Actions does this after every push.
+
 ## [example] Worked example: a gate decision
 
 Production AUC 0.842; candidate 0.851 overall but 0.79 vs 0.83 on new users. Gate rules: overall ≥ prod − 0.005 ✔; no slice drops > 0.02 ✘ (−0.04) → **blocked**, with the slice report attached to the PR.
@@ -141,6 +170,76 @@ Add a second job under `jobs:`.
 
 If `pytest` fails, `deploy` never starts.
 
-### How it works inside
+## [python_full] How it works inside
 
 Below is the checks a pipeline can make before it releases a model, which you can run in the browser.
+
+```python
+import numpy as np
+
+rng = np.random.default_rng(0)
+
+# 1) Quality gates: candidate vs production, overall and per slice, plus latency budget
+GATES = {"min_auc": 0.80, "max_overall_drop": 0.005, "max_slice_drop": 0.02, "max_p95_ms": 50}
+def evaluate_gates(cand, prod):
+    results = []
+    results.append(("absolute AUC >= 0.80", cand["auc"] >= GATES["min_auc"], f"{cand['auc']:.3f}"))
+    results.append(("no overall regression", cand["auc"] >= prod["auc"] - GATES["max_overall_drop"], f"{cand['auc'] - prod['auc']:+.3f}"))
+    for s in prod["slices"]:
+        d = cand["slices"][s] - prod["slices"][s]
+        results.append((f"slice '{s}' drop <= 0.02", d >= -GATES["max_slice_drop"], f"{d:+.3f}"))
+    results.append(("p95 latency <= 50 ms", cand["p95_ms"] <= GATES["max_p95_ms"], f"{cand['p95_ms']} ms"))
+    return results
+prod = {"auc": 0.842, "slices": {"new users": 0.83, "returning": 0.85, "mobile": 0.84}, "p95_ms": 31}
+cand = {"auc": 0.851, "slices": {"new users": 0.79, "returning": 0.87, "mobile": 0.85}, "p95_ms": 34}
+res = evaluate_gates(cand, prod)
+for name, ok, val in res:
+    print(f"  [{'PASS' if ok else 'FAIL'}] {name:28s} {val}")
+print("DECISION:", "promote" if all(ok for _, ok, _ in res) else "BLOCK - see failed gates")
+
+# 2) Automated canary analysis: compare error rates (two-proportion z-test) and latency over a window
+def canary_analysis(base_err, can_err, n_base, n_can, base_lat, can_lat, alpha=0.01):
+    e_b, e_c = rng.binomial(n_base, base_err) / n_base, rng.binomial(n_can, can_err) / n_can
+    p = (e_b * n_base + e_c * n_can) / (n_base + n_can)
+    se = np.sqrt(p * (1 - p) * (1 / n_base + 1 / n_can))
+    z = (e_c - e_b) / se
+    lb, lc = rng.lognormal(np.log(base_lat), 0.3, n_base), rng.lognormal(np.log(can_lat), 0.3, n_can)
+    p95_b, p95_c = np.percentile(lb, 95), np.percentile(lc, 95)
+    worse_err = z > 2.33                                   # one-sided at alpha = 0.01
+    worse_lat = p95_c > 1.10 * p95_b
+    verdict = "ROLLBACK" if worse_err or worse_lat else "PROMOTE to next step"
+    return f"errors {e_b:.4f} -> {e_c:.4f} (z={z:+.2f}), p95 {p95_b:.0f} -> {p95_c:.0f} ms => {verdict}"
+print("\ncanary (5% traffic, 1 hour):")
+print("  healthy candidate :", canary_analysis(0.010, 0.010, 95000, 5000, 30, 30))
+print("  error regression  :", canary_analysis(0.010, 0.018, 95000, 5000, 30, 30))
+print("  latency regression:", canary_analysis(0.010, 0.010, 95000, 5000, 30, 36))
+# Statistical power: how often is the 1.0% -> 1.8% error regression caught, by canary size? (200 repeated canaries)
+for n in (500, 2000, 5000):
+    caught = np.mean(["ROLLBACK" in canary_analysis(0.010, 0.018, 95000, n, 30, 30) for _ in range(200)])
+    false_alarm = np.mean(["ROLLBACK" in canary_analysis(0.010, 0.010, 95000, n, 30, 30) for _ in range(200)])
+    print(f"  canary with {n:5d} requests catches the regression {caught:.0%} of the time (false alarms on a healthy model {false_alarm:.0%})")
+
+# 3) A data validation check that would run in CI
+batch = {"age": rng.integers(18, 90, 1000).astype(float), "income": rng.normal(50000, 15000, 1000)}
+batch["age"][:30] = np.nan
+batch["income"][:5] = -1
+checks = [("age null rate < 1%", np.isnan(batch["age"]).mean() < 0.01), ("income >= 0", (batch["income"] >= 0).all()),
+          ("row count >= 500", len(batch["age"]) >= 500)]
+print("\ndata validation:", [(n, "PASS" if ok else "FAIL") for n, ok in checks])
+```
+
+## [mistakes] Common mistakes
+
+- **CI that tests code but never the model or data.**
+- **Absolute metric thresholds only** — no comparison to production or slices.
+- **Deploying straight to 100%** with no canary/shadow or rollback plan.
+- **Underpowered canaries** (too little traffic/time to detect regressions).
+- **Long-lived cloud keys in CI** instead of OIDC/short-lived credentials.
+- **Non-reproducible training** in pipelines (unpinned data/code/environment).
+
+## [summary] Key takeaways
+
+- CI for ML = code tests + data validation + training smoke tests + model evaluation gates + security scans.
+- CD ships immutable, versioned artifacts through staging, shadow, canary and progressive rollout.
+- Gates compare to production and across slices; canaries need statistical power and auto-rollback.
+- GitOps and lineage make releases auditable and reversible.

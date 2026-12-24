@@ -113,6 +113,33 @@ Run 20 tests at α = 0.05 with no real effects and you expect one false positive
 
 With millions of users, a 0.01% lift can be "significant". Always report the **effect size** and a **confidence interval**, and decide whether the effect is worth its cost.
 
+## [simple] A simple program to start with
+
+Is a coin unfair, or was it only luck? Pretend the coin is fair and see how often luck gives this result.
+
+```python
+import random
+random.seed(1)
+
+# We tossed a coin 20 times and got 16 heads.
+lucky = 0
+for experiment in range(10000):
+    heads = sum(random.randint(0, 1) for toss in range(20))
+    if heads >= 16:
+        lucky = lucky + 1
+
+p_value = lucky / 10000
+print("p-value:", p_value)
+print("Coin looks unfair" if p_value < 0.05 else "It could be luck")
+```
+
+```output
+p-value: 0.0052
+Coin looks unfair
+```
+
+**What it does:** A fair coin almost never gives 16 or more heads. This small chance is called the **p-value**. When it is below 0.05, we usually say the result is not only luck.
+
 ## [example] Worked example: an A/B test
 
 Control: 200 conversions / 10,000. Variant: 250 / 10,000.
@@ -122,7 +149,7 @@ Control: 200 conversions / 10,000. Variant: 250 / 10,000.
 3. $z = 0.005/0.00210\approx2.38$; two-sided $p\approx0.017$.
 4. $p < 0.05$: reject $H_0$. The relative lift is 25%, with a 95% CI for the absolute difference of about $0.005\pm1.96\times0.0021 = [0.0009, 0.0091]$.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

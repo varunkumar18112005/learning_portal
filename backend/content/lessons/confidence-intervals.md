@@ -101,6 +101,31 @@ Compute a CI for the **difference** (paired, if the same test examples were used
 
 A Bayesian **credible interval** directly states "95% probability the parameter is in here" given a prior. With lots of data and weak priors the two usually agree numerically.
 
+## [simple] A simple program to start with
+
+An average from a sample is not exact, so we give a range.
+
+```python
+import math
+import statistics
+
+marks = [62, 70, 58, 75, 66, 71, 64, 69, 73, 60] * 4
+
+average = statistics.mean(marks)
+spread = statistics.stdev(marks)
+margin = 1.96 * spread / math.sqrt(len(marks))
+
+print("Average:", average)
+print("Range:", round(average - margin, 1), "to", round(average + margin, 1))
+```
+
+```output
+Average: 66.8
+Range: 65.1 to 68.5
+```
+
+**What it does:** The range is a 95% confidence interval: a range made this way contains the true average about 95 times out of 100. More students make the range smaller.
+
 ## [example] Worked example
 
 An LLM classifier scores 860/1000 on a test set.
@@ -110,7 +135,7 @@ An LLM classifier scores 860/1000 on a test set.
 3. A new prompt scores 0.87. Its interval also spans about ±2 points, so a 1-point gain could easily be noise. A paired bootstrap on the same 1,000 examples is the right check.
 4. To measure accuracy within ±1 point you'd need about $1.96^2\times0.86\times0.14/0.01^2\approx4{,}600$ examples.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

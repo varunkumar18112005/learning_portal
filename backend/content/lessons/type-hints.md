@@ -168,6 +168,8 @@ print(name, age, height, is_student)
 Asha 20 1.62 True
 ```
 
+The part after the colon is the type that you expect. It is a note for the reader and for your editor.
+
 ### Python does not check hints when it runs
 
 ```python
@@ -203,6 +205,8 @@ print(cheapest({"pen": 10.0, "eraser": 5.0}))
 80.0
 ('eraser', 5.0)
 ```
+
+`list[int]` means a list of whole numbers. `dict[str, float]` means that names are text and values are decimals.
 
 ### A value that may be missing
 
@@ -264,6 +268,8 @@ print(lamp.name, lamp.price, lamp.tags)
 ```output
 Lamp 899.0 ['home', 'light']
 ```
+
+In a dataclass, the hints also say which values the class needs, so Python can write `__init__` for you.
 
 ## [mistakes] Common mistakes
 

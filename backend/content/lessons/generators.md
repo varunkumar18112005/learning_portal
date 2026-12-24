@@ -189,6 +189,8 @@ for item in countdown(3):
 Go!
 ```
 
+Each `yield` gives one value to the loop. After 3, 2, 1, the last `yield` gives "Go!".
+
 ### See when each value is made
 
 ```python
@@ -226,6 +228,8 @@ print(list(squares))        # already used up
 []
 ```
 
+The first `list()` takes all the values. Nothing is left for the second one, so it is empty.
+
 ### Save memory on big data
 
 ```python
@@ -260,6 +264,8 @@ print(sum(read_amounts("sales.txt")))
 445
 ```
 
+Only one line is in memory at a time. The empty line is skipped, and 120 + 85 + 240 = 445.
+
 ### An endless generator
 
 ```python
@@ -278,6 +284,8 @@ print(list(islice(even_numbers(), 5)))      # take only the first five
 [0, 2, 4, 6, 8]
 ```
 
+`while True` never ends, but the function pauses after every `yield`. `islice(..., 5)` takes five values and stops.
+
 ### Split items into groups
 
 ```python
@@ -295,6 +303,8 @@ for group in in_groups(people, 2):
 ['Chen', 'Dev']
 ['Eva']
 ```
+
+`range(0, 5, 2)` gives 0, 2 and 4. At each of these places, we take the next two people.
 
 ## [mistakes] Common mistakes
 

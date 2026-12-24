@@ -104,6 +104,31 @@ If $z < 0$ for all inputs, the unit's gradient is 0 forever. Caused by large lea
 | output: binary / multi-label | sigmoid (logits + BCEWithLogitsLoss) |
 | output: multi-class | softmax (logits + CrossEntropyLoss) |
 
+## [simple] A simple program to start with
+
+An activation function decides what a neuron passes on.
+
+```python
+import math
+
+def relu(x):
+    return max(0, x)
+
+def sigmoid(x):
+    return 1 / (1 + math.exp(-x))
+
+for x in [-3, 0, 3]:
+    print("x =", x, "| relu:", relu(x), "| sigmoid:", round(sigmoid(x), 2))
+```
+
+```output
+x = -3 | relu: 0 | sigmoid: 0.05
+x = 0 | relu: 0 | sigmoid: 0.5
+x = 3 | relu: 3 | sigmoid: 0.95
+```
+
+**What it does:** **ReLU** changes negative numbers to 0 and keeps the others. **Sigmoid** squeezes any number into the range 0 to 1, so you can read it as a chance.
+
 ## [example] Worked example: activation values and gradients
 
 For $z = (-2, 0, 2)$:
@@ -120,7 +145,7 @@ For $z = (-2, 0, 2)$:
 
 Softmax of (2, 1, 0) = (0.665, 0.245, 0.090); with temperature T = 0.5 → softmax(4, 2, 0) = (0.867, 0.117, 0.016).
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import math

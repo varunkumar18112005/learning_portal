@@ -98,6 +98,26 @@ Gaussian noise $y = \mathbf{w}^\top\mathbf{x} + \varepsilon$, $\varepsilon\sim\m
 
 In the polynomial-fit simulation, a high-degree fit without regularisation chases noise. A prior preferring small coefficients (ridge) tames the curve, the same bias–variance trade-off seen from the Bayesian side.
 
+## [simple] A simple program to start with
+
+MAP uses the data **and** what you believed before.
+
+```python
+heads = 3
+tosses = 3
+print("From data only:", heads / tosses)
+
+# Belief: coins are normally fair. Add 5 imaginary heads and 5 tails.
+print("With the belief:", round((heads + 5) / (tosses + 10), 2))
+```
+
+```output
+From data only: 1.0
+With the belief: 0.62
+```
+
+**What it does:** Three heads in a row does not mean that the coin always gives heads. Adding our belief gives a more sensible answer, 0.62. With more real tosses, the belief matters less.
+
 ## [example] Worked example: smoothing a click-through rate
 
 New ad: 0 clicks in 20 impressions. Historical ads average about 2% CTR.
@@ -107,7 +127,7 @@ New ad: 0 clicks in 20 impressions. Historical ads average about 2% CTR.
 3. Posterior: Beta(2 + 0, 98 + 20) = Beta(2, 118). MAP $= \frac{2 - 1}{2 + 118 - 2} = 1/118 \approx 0.85\%$; posterior mean $= 2/120\approx1.7\%$.
 4. The estimate is lowered by the evidence but not collapsed to zero. After thousands of impressions, the data will dominate.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

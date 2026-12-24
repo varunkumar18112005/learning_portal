@@ -97,6 +97,44 @@ for update in app.stream({"messages": [("user", "What's 17% of 2,340?")]}, cfg, 
 
 A conditional edge returns `[Send("summarise", {"doc": d}) for d in docs]`; results merge via an `operator.add` reducer into a list; a final node reduces.
 
+## [simple] A simple program to start with
+
+In LangGraph, each box does some work, and arrows decide where to go next. It can also go back.
+
+```python
+def write(state):
+    state["tries"] = state["tries"] + 1
+    state["text"] = "draft " + str(state["tries"])
+    return "check"
+
+def check(state):
+    if state["tries"] < 3:
+        return "write"             # not good enough, go back
+    return "end"
+
+boxes = {"write": write, "check": check}
+state = {"tries": 0, "text": ""}
+
+box = "write"
+while box != "end":
+    print("now in:", box)
+    box = boxes[box](state)
+
+print("Result:", state["text"])
+```
+
+```output
+now in: write
+now in: check
+now in: write
+now in: check
+now in: write
+now in: check
+Result: draft 3
+```
+
+**What it does:** `state` is the shared memory. `check` sends the work back until the third draft. A simple chain cannot go back; a graph can.
+
 ## [example] Worked example: state through one turn
 
 Start: messages = [user "17% of 2,340?"]. Agent node → appends AI message with tool call `calc("0.17*2340")` → condition sees tool call → tools node appends ToolMessage "397.8" → agent node appends AI "17% of 2,340 is 397.8." → no tool calls → END. Checkpoints were written after each node, so the next user message continues the same thread.
@@ -138,6 +176,111 @@ print(app.invoke({"question": "How do I log in?"})["answer"])
 
 Each **node** is a function that updates the state. Each **edge** says where to go next.
 
-### How it works inside
+## [python_full] How it works inside
 
 Below is a small graph engine in plain Python that works like LangGraph and runs in the browser.
+
+```python
+import operator, json, itertools
+
+# A mini LangGraph: typed state with reducers, nodes, conditional edges, a tool node, checkpoints and streaming
+_ids = itertools.count(1)
+def msg(role, content, **kw):
+    return {"id": kw.pop("id", next(_ids)), "role": role, "content": content, **kw}
+def add_messages(old, new):                       # append, but replace messages with the same id
+    by_id = {m["id"]: i for i, m in enumerate(old)}
+    out = list(old)
+    for m in new:
+        if m["id"] in by_id:
+            out[by_id[m["id"]]] = m
+        else:
+            out.append(m)
+    return out
+class StateGraph:
+    def __init__(self, reducers):
+        self.reducers, self.nodes, self.edges = reducers, {}, {}
+    def add_node(self, name, fn):
+        self.nodes[name] = fn
+    def add_edge(self, a, b):
+        self.edges[a] = b
+    def stream(self, inputs, thread, checkpointer, limit=10):
+        state = checkpointer.get(thread, {k: [] for k in self.reducers})
+        state = self.merge(state, inputs)
+        node = self.edges["START"]
+        for _ in range(limit):
+            if node == "END":
+                break
+            update = self.nodes[node](state)
+            state = self.merge(state, update)
+            checkpointer[thread] = state                              # checkpoint after each node
+            yield {node: update}
+            nxt = self.edges[node]
+            node = nxt(state) if callable(nxt) else nxt
+        else:
+            raise RecursionError("recursion limit reached")
+    def merge(self, state, update):
+        out = dict(state)
+        for k, v in (update or {}).items():                           # reducer keys merge, others overwrite
+            out[k] = self.reducers[k](state.get(k, []), v) if k in self.reducers else v
+        return out
+
+TOOLS = {"calc": lambda expr: str(round(eval(expr, {"__builtins__": {}}), 4))}   # demo only: never eval untrusted input in production
+def fake_llm(messages):
+    """Stand-in for a tool-calling chat model: requests the calculator once, then answers from the tool result."""
+    last = messages[-1]
+    if last["role"] == "user" and "%" in last["content"]:
+        pct, num = last["content"].replace(",", "").split("% of ")
+        return msg("ai", "", tool_calls=[{"id": "call_1", "name": "calc", "args": {"expr": f"{float(pct.split()[-1]) / 100}*{float(num.rstrip('?'))}"}}])
+    if last["role"] == "tool":
+        return msg("ai", f"The answer is {last['content']}.")
+    return msg("ai", "How can I help?")
+def agent(state):
+    return {"messages": [fake_llm(state["messages"])]}
+def tool_node(state):
+    calls = state["messages"][-1].get("tool_calls", [])
+    return {"messages": [msg("tool", TOOLS[c["name"]](**c["args"]), tool_call_id=c["id"]) for c in calls]}
+def tools_condition(state):
+    return "tools" if state["messages"][-1].get("tool_calls") else "END"
+
+g = StateGraph(reducers={"messages": add_messages})
+g.add_node("agent", agent)
+g.add_node("tools", tool_node)
+g.add_edge("START", "agent")
+g.add_edge("agent", tools_condition)
+g.add_edge("tools", "agent")
+memory = {}
+for update in g.stream({"messages": [msg("user", "What is 17% of 2,340?")]}, "user-42", memory):
+    node, upd = next(iter(update.items()))
+    m = upd["messages"][-1]
+    print(f"[{node}] {m['role']}: {m['content'] or json.dumps(m.get('tool_calls'))}")
+for update in g.stream({"messages": [msg("user", "thanks!")]}, "user-42", memory):
+    print("[second turn]", update["agent"]["messages"][-1]["content"])
+print("messages stored for thread user-42:", len(memory["user-42"]["messages"]))
+
+# Reducer behaviour: replacing a message by id (e.g. a human edits the AI draft before sending)
+hist = [msg("ai", "Draft: refund 500 USD", id="m7")]
+print("after edit:", add_messages(hist, [msg("ai", "Draft: refund 50 USD", id="m7")]))
+
+# Map-reduce with an operator.add reducer (what Send + a list reducer achieve)
+docs = ["policy A ...", "policy B ...", "policy C ..."]
+summaries = []
+for d in docs:
+    summaries = operator.add(summaries, [f"summary of {d.split()[1]}"])   # each parallel branch returns [item]
+print("reduced:", summaries)
+```
+
+## [mistakes] Common mistakes
+
+- **Returning the full state from nodes** instead of partial updates (duplicated messages without reducers).
+- **No recursion limit / loop exit** in agent cycles.
+- **In-memory checkpointer in production** — use a database-backed saver.
+- **Blocking human approval** inside a request instead of interrupt + resume.
+- **Huge state objects** (raw documents) checkpointed every step — store references instead.
+- **Over-engineering** simple chains into graphs.
+
+## [summary] Key takeaways
+
+- LangGraph models apps as graphs of nodes over typed state, with reducers controlling merges.
+- Conditional edges create routing and agent loops (agent ⇄ tools); Send enables map-reduce.
+- Checkpointers give per-thread memory, resumability and time travel; interrupts give human-in-the-loop.
+- Stream updates to UIs; keep graphs small, typed and testable.

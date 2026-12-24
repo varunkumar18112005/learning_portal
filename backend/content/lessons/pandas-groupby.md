@@ -111,6 +111,34 @@ Arbitrary per-group logic: `df.groupby("category").apply(lambda g: g.nlargest(3,
 - Categorical keys show all categories unless `observed=True`.
 - Results have the keys as index — `reset_index()` to flatten.
 
+## [simple] A simple program to start with
+
+`groupby` puts equal rows together and calculates something for each group.
+
+```python
+import pandas as pd
+
+sales = pd.DataFrame({
+    "city": ["Delhi", "Pune", "Delhi", "Pune"],
+    "amount": [100, 50, 200, 70],
+})
+print(sales.groupby("city")["amount"].sum())
+print(sales.groupby("city")["amount"].agg(["count", "mean"]))
+```
+
+```output
+city
+Delhi    300
+Pune     120
+Name: amount, dtype: int64
+       count   mean
+city               
+Delhi      2  150.0
+Pune       2   60.0
+```
+
+**What it does:** Read it as: "group by city, take the amount, add it up". With `agg` you can ask for several results at once.
+
 ## [example] Worked example: customer and channel analysis
 
 Questions about an online shop:
@@ -120,7 +148,7 @@ Questions about an online shop:
 4. Top 2 products per category.
 5. Spend quartiles and channel mix within each quartile.
 
-## [python] groupby in practice
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

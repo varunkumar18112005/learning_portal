@@ -81,6 +81,30 @@ A Python list is like a bag of separately wrapped items: flexible, but you must 
 
 Instead of writing "for each number, multiply by 2", you write `a * 2` and NumPy does it for every element at machine speed. If you add a row of 3 numbers to a 1000×3 table, NumPy automatically adds that row to every one of the 1000 rows — that's broadcasting.
 
+## [simple] A simple program to start with
+
+NumPy holds many numbers in one array, and calculates with all of them at once.
+
+```python
+import numpy as np
+
+marks = np.array([60, 70, 80])
+
+print("Add 5 to each:", marks + 5)
+print("Average:", marks.mean())
+print("Highest:", marks.max())
+print("Only above 65:", marks[marks > 65])
+```
+
+```output
+Add 5 to each: [65 75 85]
+Average: 70.0
+Highest: 80
+Only above 65: [70 80]
+```
+
+**What it does:** With a normal list you would need a loop to add 5 to each mark. With an array, `marks + 5` does it for every number.
+
 ## [analogy] Real-world analogy
 
 A spreadsheet. Applying a formula to an entire column at once is vectorisation. Copying one "tax rate" cell down across every row without actually duplicating it is broadcasting. Selecting rows where `amount > 100` is boolean indexing. NumPy is a programmable, very fast spreadsheet engine without the GUI.
@@ -199,6 +223,8 @@ shape: (4,)
 [0.   0.25 0.5  0.75 1.  ]
 ```
 
+`zeros(3)` gives three zeros. `arange(0, 10, 2)` counts from 0 in steps of 2 and stops before 10. `linspace(0, 1, 5)` gives 5 numbers from 0 to 1.
+
 ### Calculate on every item at once
 
 ```python
@@ -267,6 +293,8 @@ print(np.where(ages >= 18, "adult", "child"))
 ['child' 'adult' 'adult' 'adult' 'adult']
 ```
 
+`ages >= 18` gives `True` or `False` for each age. Put it in square brackets to keep only the `True` ones.
+
 ### Change the shape
 
 ```python
@@ -286,6 +314,8 @@ print(table.T)              # rows become columns
  [1 4]
  [2 5]]
 ```
+
+The same 6 numbers are put in 2 rows and 3 columns. `.T` turns the table on its side.
 
 ### Broadcasting: combine different shapes
 
@@ -329,6 +359,8 @@ print(numbers)              # no change this time
 [99  2  3  4]
 ```
 
+`part` looks at the same numbers as `numbers`, so changing one changes the other. Use `.copy()` when you want a separate array.
+
 ### Matrix multiplication
 
 ```python
@@ -347,6 +379,8 @@ print(A @ B)        # matrix multiplication
 [[2 1]
  [4 3]]
 ```
+
+`*` multiplies numbers in the same place. `@` multiplies rows by columns and adds the results.
 
 ## [walkthrough] Code walkthrough
 

@@ -89,6 +89,28 @@ Break into factors (top-down population funnel or bottom-up supply), state assum
 ### Take-home assignments
 Read the brief twice; clarify assumptions in writing; structure the deliverable: **executive summary** (3–5 findings + recommendations), analysis with clear charts, methodology and data-quality notes, limitations and next steps, clean reproducible code. Time-box; quality over quantity.
 
+## [simple] A simple program to start with
+
+Should a shop offer free delivery? Compare the profit before and after.
+
+```python
+def profit(orders, average_order, delivery_cost):
+    return orders * (average_order * 0.3 - delivery_cost)
+
+now = profit(orders=100, average_order=40, delivery_cost=0)
+free_delivery = profit(orders=150, average_order=45, delivery_cost=5)
+
+print("Now:", now)
+print("With free delivery:", free_delivery)
+```
+
+```output
+Now: 1200.0
+With free delivery: 1275.0
+```
+
+**What it does:** 30% of each order is profit. We expect more and bigger orders, but the shop pays 5 for each delivery. There are 50% more orders, but the profit is only a little higher. Change `delivery_cost` to 6 and the shop earns less than before.
+
 ## [example] Worked example: free shipping threshold
 
 Question: "Should we offer free shipping on orders over 50 (currently 5 flat fee)?"
@@ -96,7 +118,7 @@ Question: "Should we offer free shipping on orders over 50 (currently 5 flat fee
 - Structure: effects = (a) lost fee revenue on orders already ≥ 50; (b) customers adding items to reach 50; (c) more orders (conversion); costs: absorbed shipping.
 - Analyse with data (code below) using the basket distribution and assumptions; then recommend based on the scenarios.
 
-## [python] Sizing the free-shipping decision with scenarios
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

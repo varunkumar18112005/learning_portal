@@ -133,6 +133,37 @@ Single-step RL: choose among arms, observe rewards, no state transitions. Contex
 
 Sample inefficiency, reward design (and hacking), instability, sim-to-real gaps, safety during exploration, offline RL from logged data with distribution shift, evaluation via simulation or careful online experiments.
 
+## [simple] A simple program to start with
+
+Reinforcement learning means trying things, getting rewards, and choosing what worked best.
+
+```python
+import random
+random.seed(1)
+
+chance_to_win = {"red": 0.2, "blue": 0.8}     # the player does not know this
+wins = {"red": 0, "blue": 0}
+tries = {"red": 0, "blue": 0}
+
+for game in range(200):
+    button = random.choice(["red", "blue"])
+    tries[button] += 1
+    if random.random() < chance_to_win[button]:
+        wins[button] += 1
+
+for button in wins:
+    print(button, "wins", round(wins[button] / tries[button] * 100), "% of the time")
+print("Best button:", max(wins, key=lambda b: wins[b] / tries[b]))
+```
+
+```output
+red wins 24 % of the time
+blue wins 83 % of the time
+Best button: blue
+```
+
+**What it does:** Nobody told the player which button is good. It tried both, counted the rewards and learned that blue is better.
+
 ## [example] Worked example: Q-learning on a corridor
 
 A 5-cell corridor; the agent starts in cell 0; actions: left/right; reaching cell 4 gives reward +10 and ends the episode; each step costs −1. With γ = 0.9, α = 0.5:
@@ -141,7 +172,7 @@ A 5-cell corridor; the agent starts in cell 0; actions: left/right; reaching cel
 - In later episodes, the value propagates backwards: $Q(2, \text{right}) \leftarrow 0 + 0.5(-1 + 0.9 \cdot 5 - 0) = 1.75$, and so on.
 - Converged values: $Q(3,\text{right}) = 10$, $Q(2,\text{right}) = -1 + 0.9 \cdot 10 = 8$, $Q(1,\text{right}) = 6.2$, $Q(0,\text{right}) = 4.58$. The greedy policy goes right in every cell.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

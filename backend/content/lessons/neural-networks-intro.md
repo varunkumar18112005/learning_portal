@@ -124,6 +124,33 @@ for x, y in loader:                  # mini-batches
 | pretrained models available (transfer learning) | strict interpretability needs |
 | complex outputs (sequences, boxes, generation) | quick, cheap baselines |
 
+## [simple] A simple program to start with
+
+A neural network is made of small calculations that are joined together.
+
+```python
+def neuron(inputs, weights):
+    total = 0
+    for value, weight in zip(inputs, weights):
+        total = total + value * weight
+    return max(0, total)              # negative becomes 0
+
+inputs = [2, 3]
+hidden1 = neuron(inputs, [1, 1])
+hidden2 = neuron(inputs, [1, -1])
+output = neuron([hidden1, hidden2], [2, 1])
+
+print("Hidden layer:", hidden1, hidden2)
+print("Output:", output)
+```
+
+```output
+Hidden layer: 5 0
+Output: 10
+```
+
+**What it does:** Each neuron multiplies its inputs by its weights and adds them. The results of the first layer become the inputs of the next one. Learning means finding good weights.
+
 ## [example] Worked example: counting parameters and one forward pass
 
 A tiny network: 2 inputs → 3 hidden units (ReLU) → 1 output (sigmoid). Parameters: $2 \cdot 3 + 3 = 9$ in layer 1, $3 \cdot 1 + 1 = 4$ in layer 2 → **13**.
@@ -134,7 +161,7 @@ With $x = (1, 2)$, $W_1 = \begin{pmatrix}0.5 & -1 \\ 1 & 0.5 \\ -0.5 & 0.5\end{p
 - ReLU → $(0, 2, 1)$
 - $W_2 = (1, -0.5, 2)$, $b_2 = -1$: $0 - 1 + 2 - 1 = 0$ → sigmoid(0) = **0.5**.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

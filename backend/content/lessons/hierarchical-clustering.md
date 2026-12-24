@@ -105,6 +105,29 @@ dendrogram(Z, truncate_mode="lastp", p=20)     # plot the top 20 merges
 
 scikit-learn's `AgglomerativeClustering` (used below) gives flat labels and, with `compute_distances=True`, the merge distances.
 
+## [simple] A simple program to start with
+
+Start with each item alone, and join the two closest groups again and again.
+
+```python
+groups = [[1], [2], [9], [10], [25]]
+
+while len(groups) > 1:
+    gaps = [groups[i + 1][0] - groups[i][-1] for i in range(len(groups) - 1)]
+    i = gaps.index(min(gaps))
+    groups[i:i + 2] = [groups[i] + groups[i + 1]]
+    print(groups)
+```
+
+```output
+[[1, 2], [9], [10], [25]]
+[[1, 2], [9, 10], [25]]
+[[1, 2, 9, 10], [25]]
+[[1, 2, 9, 10, 25]]
+```
+
+**What it does:** `gaps` holds the distance between neighbouring groups. The smallest gap is joined first: 1 with 2, then 9 with 10, and so on until there is one big group. You can stop at any step.
+
 ## [example] Worked example: single linkage on a line
 
 Points 1, 2, 6, 7, 15.
@@ -118,7 +141,7 @@ Points 1, 2, 6, 7, 15.
 
 The biggest gap in merge heights is between 4 and 8 — so 2 clusters is natural; the gap between 1 and 4 suggests 3 clusters is also reasonable. Complete linkage would give step 3 distance 6 (1 to 7) and step 4 distance 14 (1 to 15).
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

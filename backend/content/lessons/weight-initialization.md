@@ -101,6 +101,30 @@ Identical weights → identical activations and gradients for every unit in a la
 
 Log per-layer activation mean/std and gradient norms at step 0: they should be roughly constant across layers. Initial loss should match the "uninformed" value (≈ $\ln C$ for C balanced classes).
 
+## [simple] A simple program to start with
+
+The starting weights must not be too small or too big.
+
+```python
+def signal_after_layers(weight, layers=10):
+    signal = 1
+    for layer in range(layers):
+        signal = signal * weight
+    return signal
+
+print("Weight 0.5:", signal_after_layers(0.5))
+print("Weight 1.0:", signal_after_layers(1.0))
+print("Weight 2.0:", signal_after_layers(2.0))
+```
+
+```output
+Weight 0.5: 0.0009765625
+Weight 1.0: 1.0
+Weight 2.0: 1024.0
+```
+
+**What it does:** After 10 layers, a small weight has nearly removed the signal, and a big weight has made it huge. Good starting values keep the signal about the same size.
+
 ## [example] Worked example: variance after 10 layers
 
 ReLU network, width 256, 10 layers, inputs with unit variance.
@@ -113,7 +137,7 @@ ReLU network, width 256, 10 layers, inputs with unit variance.
 
 Initial loss check: 10 balanced classes → expected initial cross-entropy $\ln 10 = 2.30$. If you see 15.0, logits are far too large — initialisation (or input scaling) is wrong.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

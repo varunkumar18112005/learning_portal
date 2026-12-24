@@ -111,6 +111,25 @@ $f''(x)$ is the derivative of the derivative: it measures **curvature**. $f'' > 
 
 The **central difference** $\frac{f(x + h) - f(x - h)}{2h}$ approximates $f'(x)$ with error proportional to $h^2$. With $h \approx 10^{-5}$ it's an excellent way to check hand-written gradients ("gradient checking").
 
+## [simple] A simple program to start with
+
+A derivative tells you how fast something is changing right now.
+
+```python
+def distance(time):
+    return time ** 2
+
+small = 0.001
+speed = (distance(3 + small) - distance(3)) / small
+print("Speed at time 3:", round(speed, 2))
+```
+
+```output
+Speed at time 3: 6.0
+```
+
+**What it does:** We move time forward a tiny bit and see how much the distance changes. The answer is about 6, which matches the rule: the derivative of `x²` is `2x`, and 2 × 3 = 6.
+
 ## [example] Worked example: minimising a loss by hand
 
 Fit a single weight $w$ so that $y = wx$ matches the data points (1, 2), (2, 4.1), (3, 5.9) under squared error:
@@ -124,7 +143,7 @@ $$L(w) = (w - 2)^2 + (2w - 4.1)^2 + (3w - 5.9)^2$$
 
 Gradient descent would reach the same $w$ step by step; with only one parameter we could solve it directly.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

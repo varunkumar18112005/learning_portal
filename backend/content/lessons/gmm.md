@@ -109,6 +109,31 @@ The log-likelihood $\sum_i \log p(x_i)$ never decreases; stop when it changes le
 
 Scale features; regularise covariances (`reg_covar`); reduce dimensions for high-d data; beware components collapsing on duplicates.
 
+## [simple] A simple program to start with
+
+A Gaussian mixture gives a chance for each group instead of one fixed answer.
+
+```python
+from sklearn.mixture import GaussianMixture
+
+heights = [[148], [150], [152], [155], [175], [178], [180], [183]]
+
+model = GaussianMixture(n_components=2, random_state=0)
+model.fit(heights)
+
+for height in [150, 165, 180]:
+    chances = model.predict_proba([[height]])[0]
+    print(height, "->", [round(float(c) * 100) for c in chances], "%")
+```
+
+```output
+150 -> [0, 100] %
+165 -> [92, 8] %
+180 -> [100, 0] %
+```
+
+**What it does:** 150 and 180 clearly belong to one group each. K-means must also put 165 fully in one group, but a mixture can say how sure it is.
+
 ## [example] Worked example: one EM step in 1-D
 
 Data: 1, 2, 3, 7, 8, 9. Start: $\mu_1 = 2$, $\mu_2 = 6$, $\sigma^2 = 1$ for both, $\pi = (0.5, 0.5)$.
@@ -119,7 +144,7 @@ Responsibilities for component 1 are ≈ (1.0, 1.0, 0.982, 0.0, 0.0, 0.0).
 
 **M-step**: $N_1 ≈ 2.98$; $\mu_1 = (1 + 2 + 0.982 \cdot 3)/2.98 ≈ 1.99$; $\mu_2 = (0.018 \cdot 3 + 7 + 8 + 9)/3.02 ≈ 7.97$. The second mean jumps from 6 to ≈ 8 in one step; a few more iterations converge to means 2 and 8.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

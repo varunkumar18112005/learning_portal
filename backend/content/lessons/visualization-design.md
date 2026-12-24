@@ -95,6 +95,24 @@ Remove or lighten: chart borders, heavy gridlines, background fills, 3-D, shadow
 ### 6. Honesty
 Watch for truncated bars, dual axes, area-by-radius bubbles, cherry-picked windows, cumulative totals that hide declines, missing denominators, and inconsistent time intervals.
 
+## [simple] A simple program to start with
+
+Use one strong colour for the important part and grey for the rest.
+
+```python
+import matplotlib.pyplot as plt
+
+regions = ["North", "South", "East", "West"]
+sales = [40, 35, 30, 80]
+colours = ["lightgrey", "lightgrey", "lightgrey", "green"]
+
+plt.bar(regions, sales, color=colours)
+plt.title("West sells twice as much as any other region")
+plt.show()
+```
+
+**What it does:** Your eye goes straight to the green bar. The title says the message, not only "Sales by region".
+
 ## [example] Worked example: before and after
 
 **Before**: a default chart of quarterly revenue by 6 regions — rainbow colours, legend on the right, gridlines, title "Revenue by Region".
@@ -105,7 +123,7 @@ Watch for truncated bars, dual axes, area-by-radius bubbles, cherry-picked windo
 - Light horizontal gridlines only, no border, values in k.
 - An annotation at Q3: "New West warehouse opened".
 
-## [python] Before and after in matplotlib
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

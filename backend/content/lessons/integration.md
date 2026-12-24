@@ -99,6 +99,30 @@ Integrals are linear: $\int(af + bg) = a\int f + b\int g$. Substitution reverses
 
 $$\int_0^1 g(x)\,dx = \mathbb{E}_{U\sim\text{Uniform}(0,1)}[g(U)] \approx \frac1N\sum_{i=1}^{N} g(u_i)$$
 
+## [simple] A simple program to start with
+
+Integration adds up many small pieces.
+
+```python
+def speed(time):
+    return 2 * time
+
+distance = 0
+step = 0.01
+time = 0
+while time < 3:
+    distance = distance + speed(time) * step
+    time = time + step
+
+print("Distance:", round(distance, 1))
+```
+
+```output
+Distance: 9.0
+```
+
+**What it does:** In each tiny piece of time we add speed × time. After 3 seconds the total is about 9. Smaller steps give a more exact answer.
+
 ## [example] Worked example
 
 Density $p(x) = 2x$ on $[0, 1]$ (values near 1 are more likely).
@@ -108,7 +132,7 @@ Density $p(x) = 2x$ on $[0, 1]$ (values near 1 are more likely).
 3. Mean: $\mathbb{E}[X] = \int_0^1 x\cdot2x\,dx = \left[\tfrac{2x^3}{3}\right]_0^1 = \tfrac23$.
 4. $\mathbb{E}[X^2] = \int_0^1 2x^3\,dx = \tfrac12$, so $\text{Var}(X) = \tfrac12 - \tfrac49 = \tfrac1{18}$.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -92,11 +92,37 @@ print(count.input_tokens)
 system = [{"type": "text", "text": LONG_POLICY_DOC, "cache_control": {"type": "ephemeral"}}]
 ```
 
+## [simple] A simple program to start with
+
+A model can read only a limited amount of text at once. Old messages must go.
+
+```python
+limit = 10          # words
+messages = ["hello I am Asha", "I live in Chennai", "I like tea", "what do you suggest"]
+
+kept = []
+used = 0
+for message in reversed(messages):          # start with the newest
+    size = len(message.split())
+    if used + size > limit:
+        break
+    kept.insert(0, message)
+    used = used + size
+
+print("Kept:", kept)
+```
+
+```output
+Kept: ['I like tea', 'what do you suggest']
+```
+
+**What it does:** We start with the newest message and go back until there is no space. The first two messages do not fit, so the model has "forgotten" the name Asha.
+
 ## [example] Worked example: budgeting a request
 
 Window 32,000 tokens; reserve 2,000 for output → 30,000 for input. System prompt 1,200, tool definitions 1,800, user question 300 → 26,700 left. Allocate retrieved documents up to 12,000 (top chunks by relevance) → 14,700 for history: keep the newest turns that fit, and summarise the rest into ≤ 800 tokens.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

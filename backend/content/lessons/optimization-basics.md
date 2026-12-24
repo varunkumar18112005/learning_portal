@@ -104,6 +104,31 @@ A **convex** objective (bowl-shaped, PSD Hessian) has no bad local minima. Linea
 
 The training loss is a **proxy**. The true goal is low error on unseen data. That's why we add regularisation, use early stopping on a validation set, and sometimes stop well before the training loss is minimal.
 
+## [simple] A simple program to start with
+
+Optimization means finding the best value. The simplest way is to try many values.
+
+```python
+def profit(price):
+    customers = 100 - price
+    return price * customers
+
+best_price = 0
+for price in range(1, 100):
+    if profit(price) > profit(best_price):
+        best_price = price
+
+print("Best price:", best_price)
+print("Profit:", profit(best_price))
+```
+
+```output
+Best price: 50
+Profit: 2500
+```
+
+**What it does:** A higher price brings more money per customer but fewer customers. The program remembers the best price it has seen, and finds 50.
+
 ## [example] Worked example: constrained optimisation
 
 Minimise $f(x, y) = x^2 + y^2$ (distance² from the origin) subject to $x + y = 2$.
@@ -114,7 +139,7 @@ Minimise $f(x, y) = x^2 + y^2$ (distance² from the origin) subject to $x + y = 
 
 Geometrically, the smallest circle around the origin that touches the line $x + y = 2$ touches it at (1, 1). There, the circle's gradient (2, 2) is parallel to the line's normal (1, 1).
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

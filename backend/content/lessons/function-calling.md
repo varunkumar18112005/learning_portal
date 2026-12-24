@@ -96,6 +96,30 @@ while True:
 print(resp.content[0].text)
 ```
 
+## [simple] A simple program to start with
+
+The model does not run code itself. It asks for a function, and your program runs it.
+
+```python
+def get_weather(city):
+    return {"Chennai": "hot", "Oslo": "cold"}[city]
+
+tools = {"get_weather": get_weather}
+
+# what the model sends back for "What is the weather in Oslo?"
+request = {"name": "get_weather", "input": {"city": "Oslo"}}
+
+function = tools[request["name"]]
+result = function(**request["input"])
+print("Result:", result)
+```
+
+```output
+Result: cold
+```
+
+**What it does:** The model answers with the name of a tool and its input. Your program finds that function, runs it and gives the result back to the model.
+
 ## [example] Worked example: a two-step tool sequence
 
 User: "Refund the shipping fee on my last order."
@@ -106,7 +130,7 @@ User: "Refund the shipping fee on my last order."
 4. Runtime checks the policy (amount ≤ fee, refunds allowed) → asks the user to confirm → executes → result `{"refund_id": "RF-77", "status": "done"}`.
 5. Model: "Done — I've refunded $4.99 shipping on order ORD-981 (refund RF-77)."
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import inspect, json, re

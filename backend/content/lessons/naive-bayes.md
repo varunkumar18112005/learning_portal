@@ -103,6 +103,32 @@ Without smoothing, one unseen word zeroes out a class. α = 1 (Laplace) is the d
 | handles many classes naturally | Gaussian NB assumes normal features |
 | incremental updates (`partial_fit`) | correlated features are double-counted |
 
+## [simple] A simple program to start with
+
+Naive Bayes counts words to decide if a message is spam.
+
+```python
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.naive_bayes import MultinomialNB
+
+messages = ["win free money", "free prize now", "see you at lunch", "meeting at noon"]
+labels = ["spam", "spam", "normal", "normal"]
+
+counter = CountVectorizer()
+model = MultinomialNB()
+model.fit(counter.fit_transform(messages), labels)
+
+for text in ["free money", "lunch at noon"]:
+    print(text, "->", model.predict(counter.transform([text]))[0])
+```
+
+```output
+free money -> spam
+lunch at noon -> normal
+```
+
+**What it does:** `CountVectorizer` turns each message into word counts. The model remembers which words are common in spam, such as "free".
+
 ## [example] Worked example: a tiny spam filter
 
 Training (word counts), vocabulary {free, money, meeting, report} (|V| = 4), α = 1:
@@ -125,7 +151,7 @@ New email "free report", priors 0.5 each:
 - Ham: 0.5 × 0.111 × 0.333 = 0.0185
 - P(spam | email) = 0.0247 / (0.0247 + 0.0185) ≈ **0.57** → spam (narrowly).
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

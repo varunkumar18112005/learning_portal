@@ -108,6 +108,27 @@ Always keep **metadata** in a structured table: source, timestamps, owner, permi
 - Metadata and extracted fields in a warehouse/database.
 - Embeddings in a vector database or vector column (pgvector), keyed to the same IDs.
 
+## [simple] A simple program to start with
+
+Structured data fits in a table. Unstructured data, such as a message, does not. We must pull the facts out.
+
+```python
+order = {"item": "pen", "quantity": 3}
+print("Structured:", order["quantity"])
+
+message = "Hi, please send me 3 pens. Thanks!"
+for word in message.split():
+    if word.isdigit():
+        print("Found in the text:", int(word))
+```
+
+```output
+Structured: 3
+Found in the text: 3
+```
+
+**What it does:** In the table we ask for `quantity` directly. In the message we have to search word by word for a number.
+
 ## [example] Worked example: support tickets → analytics and routing
 
 Input: 200,000 tickets, each with structured fields, JSON metadata and free text (some with screenshots).
@@ -118,7 +139,7 @@ Input: 200,000 tickets, each with structured fields, JSON metadata and free text
 4. Embed each ticket for duplicate detection and semantic search over past resolutions.
 5. Result: a structured table that powers dashboards (tickets per product area per release) and a routing model (gradient boosting on structured fields + extracted attributes + embedding PCA components).
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import json, re

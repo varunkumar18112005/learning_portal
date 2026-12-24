@@ -96,11 +96,38 @@ app.invoke({"ticket": "..."}, config={"configurable": {"thread_id": "t-1"}})
 app.invoke(None, config={"configurable": {"thread_id": "t-1"}})          # resume after approval
 ```
 
+## [simple] A simple program to start with
+
+The orchestrator decides which helper gets each request.
+
+```python
+def billing(message):
+    return "Billing team: we will check your payment"
+
+def support(message):
+    return "Support team: please restart the app"
+
+def route(message):
+    if "payment" in message or "refund" in message:
+        return billing(message)
+    return support(message)
+
+print(route("my payment failed"))
+print(route("the app is slow"))
+```
+
+```output
+Billing team: we will check your payment
+Support team: please restart the app
+```
+
+**What it does:** `route` reads the message and sends it to the right helper, like a receptionist. A language model can make this decision when simple words are not enough.
+
 ## [example] Worked example: evaluator–optimiser budget
 
 Each generate+evaluate round costs ~$0.01 and 4 s. Pass rates: 60% after round 1, 85% after round 2, 93% after round 3. With max 3 rounds: expected rounds = 1 + 0.4 + 0.15 = 1.55 → $0.0155 and 6.2 s per item, 93% pass, 7% to human review.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import json, copy

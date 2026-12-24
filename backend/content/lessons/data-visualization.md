@@ -114,6 +114,24 @@ A chart is an argument. The best charts make the important comparison effortless
 
 Lead with a few key metrics; put details behind drill-downs; use consistent time ranges and colours; show targets/thresholds as reference lines; annotate deployments and incidents.
 
+## [simple] A simple program to start with
+
+A picture shows a pattern faster than a table.
+
+```python
+import matplotlib.pyplot as plt
+
+months = ["Jan", "Feb", "Mar", "Apr"]
+sales = [100, 120, 90, 160]
+
+plt.bar(months, sales)
+plt.title("Sales by month")
+plt.ylabel("Sales")
+plt.show()
+```
+
+**What it does:** `plt.bar` draws one bar for each month. You can see at once that April was the best month and March the worst.
+
 ## [example] Worked example: Anscombe's quartet
 
 Four datasets, each with 11 points, share nearly identical summary statistics: mean of x = 9, mean of y ≈ 7.50, variance of x = 11, correlation ≈ 0.816, and the regression line y ≈ 3 + 0.5x. Plotted:
@@ -125,7 +143,7 @@ Four datasets, each with 11 points, share nearly identical summary statistics: m
 
 Same numbers, four entirely different stories — the reason to always plot data before trusting summaries.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import matplotlib

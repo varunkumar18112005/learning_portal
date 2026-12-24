@@ -96,12 +96,36 @@ llm = LLM(model="Qwen/Qwen2.5-7B-Instruct-AWQ", quantization="awq")
 # llama.cpp:  ./llama-quantize model-f16.gguf model-Q4_K_M.gguf Q4_K_M  &&  ./llama-cli -m model-Q4_K_M.gguf -p "Hello"
 ```
 
+## [simple] A simple program to start with
+
+Quantization stores numbers with less detail, to save space.
+
+```python
+weights = [0.813, -0.402, 0.118]
+
+largest = max(abs(w) for w in weights)
+small = [round(w / largest * 127) for w in weights]        # whole numbers
+back = [round(s / 127 * largest, 3) for s in small]
+
+print("Original:", weights)
+print("Stored as:", small)
+print("Read back:", back)
+```
+
+```output
+Original: [0.813, -0.402, 0.118]
+Stored as: [127, -63, 18]
+Read back: [0.813, -0.403, 0.115]
+```
+
+**What it does:** A whole number from -127 to 127 needs only 1 byte instead of 4. When we read the numbers back, they are almost the same. The model is 4 times smaller.
+
 ## [example] Worked example: int8 with an outlier
 
 Weights [−0.8, 0.1, 0.4, 1.6], symmetric int8: s = 1.6/127 = 0.0126 → codes [−63, 8, 32, 127] → dequantised [−0.794, 0.101, 0.403, 1.600]; max error ≈ 0.006.
 In 4-bit (levels −7..7): s = 1.6/7 = 0.229 → codes [−4, 0, 2, 7] (−3.5 rounds to the even −4) → [−0.914, 0, 0.457, 1.6]: 0.1 vanishes to 0 — this is why 4-bit needs small groups and smart methods.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

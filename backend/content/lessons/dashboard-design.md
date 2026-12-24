@@ -105,6 +105,30 @@ Aggregate tables or extracts, fewer visuals per page, efficient measures, avoid 
 ### 9. Iterate
 Usage analytics (views, users, pages), feedback sessions, retire unused pages, version changes.
 
+## [simple] A simple program to start with
+
+Mark the numbers that need attention, so the reader sees them first.
+
+```python
+numbers = [
+    ("Open tickets", 412, 400),        # name, value, highest allowed
+    ("Hours to answer", 1.5, 2),
+    ("Complaints", 3, 10),
+]
+
+for name, value, limit in numbers:
+    sign = "OK " if value <= limit else "!! "
+    print(sign, name, value, "(limit", str(limit) + ")")
+```
+
+```output
+!!  Open tickets 412 (limit 400)
+OK  Hours to answer 1.5 (limit 2)
+OK  Complaints 3 (limit 10)
+```
+
+**What it does:** Only one line has `!!`, so the team knows at once where to look. Each number has a limit next to it, because a number alone does not say if it is good.
+
 ## [example] Worked example: support-team dashboard wireframe
 
 ```text
@@ -122,7 +146,7 @@ Usage analytics (views, users, pages), feedback sessions, retire unused pages, v
 └─────────────────────────────┴─────────────────────────────┘
 ```
 
-## [python] KPI cards with status logic
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

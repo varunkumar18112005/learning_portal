@@ -107,6 +107,26 @@ So: use bars and dots for precise comparisons; use colour to **highlight** or **
 ### Avoid
 3-D charts, dual axes with unrelated scales, pies with many slices, radar charts for precise comparison, stacked areas with many layers (only the bottom layer has a flat baseline), word clouds for analysis.
 
+## [simple] A simple program to start with
+
+The question tells you which chart to use.
+
+```python
+import matplotlib.pyplot as plt
+
+fig, (left, right) = plt.subplots(1, 2, figsize=(8, 3))
+
+left.bar(["A", "B", "C"], [30, 50, 20])
+left.set_title("Compare shops: bars")
+
+right.plot([1, 2, 3, 4], [10, 15, 13, 20])
+right.set_title("Change over time: line")
+
+plt.show()
+```
+
+**What it does:** Use **bars** to compare things and a **line** to show change over time. If you are not sure, a bar chart is usually a safe choice.
+
 ## [example] Worked example: one dataset, four questions
 
 Regional monthly revenue:
@@ -117,7 +137,7 @@ Regional monthly revenue:
 
 The code draws a gallery of the core chart types so you can compare them side by side.
 
-## [python] A gallery of the core chart types
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

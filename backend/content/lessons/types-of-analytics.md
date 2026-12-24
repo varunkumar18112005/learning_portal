@@ -89,6 +89,29 @@ The value to the patient increases at each step — but so does the knowledge an
 - Optimisation (linear programming for schedules, budgets, inventory).
 - Decision rules built on predictions (contact customers with churn risk > 30%).
 
+## [simple] A simple program to start with
+
+Four questions: what happened, why, what comes next, and what should we do?
+
+```python
+ice_cream = [50, 60, 70]           # sales in the last 3 days
+temperature = [25, 28, 31]
+
+print("What happened? Average:", sum(ice_cream) / 3)
+print("Why? It got warmer:", temperature)
+print("What is next? About", ice_cream[-1] + 10)
+print("What to do? Order", ice_cream[-1] + 10 + 5, "to be safe")
+```
+
+```output
+What happened? Average: 60.0
+Why? It got warmer: [25, 28, 31]
+What is next? About 80
+What to do? Order 85 to be safe
+```
+
+**What it does:** These are called descriptive, diagnostic, predictive and prescriptive analytics. Sales rose by 10 each day, so we expect 80 and order a few extra.
+
 ## [example] Worked example: one dataset, four types
 
 A coffee chain has 12 months of daily sales for one store.
@@ -100,7 +123,7 @@ A coffee chain has 12 months of daily sales for one store.
 
 The code below does all four on simulated data.
 
-## [python] Descriptive → prescriptive on simulated sales
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -80,11 +80,40 @@ logits = model.forward_head(tokens)
 # self-supervised features: torch.hub.load("facebookresearch/dinov2", "dinov2_vits14")
 ```
 
+## [simple] A simple program to start with
+
+A Vision Transformer cuts a picture into squares and reads them like words.
+
+```python
+import numpy as np
+
+picture = np.arange(16).reshape(4, 4)
+print(picture)
+
+for row in range(0, 4, 2):
+    for column in range(0, 4, 2):
+        patch = picture[row:row + 2, column:column + 2]
+        print("patch:", patch.flatten())
+```
+
+```output
+[[ 0  1  2  3]
+ [ 4  5  6  7]
+ [ 8  9 10 11]
+ [12 13 14 15]]
+patch: [0 1 4 5]
+patch: [2 3 6 7]
+patch: [ 8  9 12 13]
+patch: [10 11 14 15]
+```
+
+**What it does:** A 4 × 4 picture becomes 4 patches of 2 × 2. Each patch is a short list of numbers, and the list of patches is like a sentence with 4 words.
+
 ## [example] Worked example: ViT-B/16 parameter count
 
 D = 768, 12 layers, MLP 3072. Per layer: attention 4·768² ≈ 2.36M; MLP 2·768·3072 ≈ 4.72M → ≈ 7.08M; ×12 ≈ **85M**; patch embedding 16·16·3·768 ≈ 0.59M → about **86M** total (matching the reported ~86M).
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

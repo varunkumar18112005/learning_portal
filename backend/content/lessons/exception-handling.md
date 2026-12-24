@@ -44,25 +44,20 @@ quiz:
 
 ## [overview] What is exception handling?
 
-When something goes wrong at runtime — a missing file, a network timeout, bad input — Python **raises an exception**. If nothing handles it, the program stops with a traceback.
+An **exception** is an error that happens while the program is running, such as dividing by zero or opening a file that does not exist. Normally the program stops.
+
+With `try` and `except`, you say what to do instead:
 
 ```pysnippet
 try:
-    value = float(user_input)
-except ValueError:
-    value = None              # recover
-else:
-    print("parsed OK")        # runs only if no exception
-finally:
-    print("always runs")      # cleanup
+    answer = 10 / 0
+except ZeroDivisionError:
+    print("You cannot divide by zero")
 ```
 
-You can also **raise** exceptions yourself to signal invalid states:
-
-```pysnippet
-if not 0 <= p <= 1:
-    raise ValueError(f"probability must be in [0, 1], got {p}")
-```
+- `try` holds the lines that might fail.
+- `except` holds what to do if they fail.
+- `finally` (optional) always runs at the end.
 
 ## [why] Why this matters for AI engineers
 
@@ -183,6 +178,8 @@ Problem: invalid literal for int() with base 10: 'twenty'
 age = 0
 ```
 
+`as error` keeps the message, so we can print it. Then we give `age` a safe value and the program goes on.
+
 ### Handle different errors in different ways
 
 ```python
@@ -202,6 +199,8 @@ pen 15
 book has a price that is not a number
 bag is not in the price list
 ```
+
+"pen" works. "book" has a word as its price, so adding 5 fails. "bag" is not in the dictionary. Each problem has its own message.
 
 ### else and finally
 
@@ -229,6 +228,8 @@ not a number: abc
 finished checking
 ```
 
+"25" works, so `else` runs. "abc" fails, so `except` runs. `finally` runs both times.
+
 ### Raise your own error
 
 ```python
@@ -249,6 +250,8 @@ except ValueError as error:
 300
 Withdrawal refused: balance is only 500
 ```
+
+`raise` stops the function and sends an error to the caller. Here we refuse to take 900 from an account that has only 500.
 
 ### Skip bad rows but remember them
 
@@ -272,6 +275,8 @@ total: 445
 skipped: ['n/a', '']
 ```
 
+Three rows are real numbers and are added. The two bad ones go into a list, so nothing is lost silently.
+
 ### Try again when something fails
 
 ```python
@@ -293,6 +298,8 @@ attempt 1 failed: server is busy
 attempt 2 failed: server is busy
 attempt 3 worked
 ```
+
+The loop tries up to 3 times. The first two replies are "busy", which we treat as an error. The third works, and `break` ends the loop.
 
 ### Create a named error of your own
 
@@ -317,6 +324,8 @@ for item in ["pen", "bag"]:
 pen added to cart
 Sorry, bag is sold out
 ```
+
+`OutOfStockError` is a new kind of error. Its name says exactly what went wrong, so we can catch only this one.
 
 ## [mistakes] Common mistakes
 

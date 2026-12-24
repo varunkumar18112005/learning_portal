@@ -105,6 +105,29 @@ In small companies one person may do all of these; in large ones they're separat
 - **Mid-level** — owns analyses end to end, pushes back on unclear questions, proposes analyses.
 - **Senior / lead** — sets metric definitions, guides strategy, mentors, decides what is worth analysing.
 
+## [simple] A simple program to start with
+
+An analyst turns data into an answer that helps someone to decide.
+
+```python
+leads = {"North": 200, "South": 80}
+sales_people = {"North": 2, "South": 2}
+
+for region in leads:
+    per_person = leads[region] / sales_people[region]
+    print(region, "-", per_person, "leads for each person")
+
+print("Advice: hire the next person in the North")
+```
+
+```output
+North - 100.0 leads for each person
+South - 40.0 leads for each person
+Advice: hire the next person in the North
+```
+
+**What it does:** The question was "where do we need help?" In the North, each person has far more leads to handle. The advice is more important than the table.
+
 ## [example] Worked example: from a question to a recommendation
 
 **Question from the head of sales**: "Which region should get the extra sales rep?"
@@ -117,7 +140,7 @@ In small companies one person may do all of these; in large ones they're separat
 
 The Python below performs exactly this analysis on a small dataset.
 
-## [python] The analysis in pandas
+## [python_full] Full program (longer)
 
 ```python
 import pandas as pd

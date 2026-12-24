@@ -126,6 +126,29 @@ Each function transforms the result of the one inside it. When a formula gets lo
 - `=SEQUENCE(12)` — 1..12.
 Results **spill** into adjacent cells; refer to the whole spilled range with `#`, e.g. `=COUNTA(E2#)`.
 
+## [simple] A simple program to start with
+
+The most used formulas, and what they do.
+
+```python
+marks = [60, 75, 90]
+name = "  asha RAO "
+
+print("=SUM(A1:A3)     ", sum(marks))
+print("=AVERAGE(A1:A3) ", sum(marks) / len(marks))
+print("=MAX(A1:A3)     ", max(marks))
+print("=PROPER(TRIM(B1))", name.strip().title())
+```
+
+```output
+=SUM(A1:A3)      225
+=AVERAGE(A1:A3)  75.0
+=MAX(A1:A3)      90
+=PROPER(TRIM(B1)) Asha Rao
+```
+
+**What it does:** On the left you see the spreadsheet formula, and on the right its result. `TRIM` removes extra spaces and `PROPER` makes the first letters big.
+
 ## [example] Worked example: cleaning a customer export
 
 Raw columns: `name` ("  ana_SILVA "), `email`, `signup` (text "2024-03-15"), `last_order` (date).
@@ -141,7 +164,7 @@ Tenure (months)  =DATEDIF(DATEVALUE(C2), TODAY(), "m")
 
 The pandas code below applies the same transformations with a fixed "today", so the results are reproducible.
 
-## [python] The same formulas in pandas
+## [python_full] Full program (longer)
 
 ```python
 import pandas as pd

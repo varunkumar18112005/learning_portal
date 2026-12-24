@@ -145,6 +145,39 @@ pd.concat([df_2023, df_2024], ignore_index=True)
 - Use `category` dtype for repeated strings, smaller numeric dtypes, Parquet instead of CSV, and `usecols` when reading.
 - For data larger than memory: chunked reading, Polars, DuckDB or Spark.
 
+## [simple] A simple program to start with
+
+Pandas works with tables, like a spreadsheet inside Python.
+
+```python
+import pandas as pd
+
+students = pd.DataFrame({
+    "name": ["Asha", "Ben", "Chen"],
+    "marks": [80, 35, 90],
+})
+print(students)
+print("Average:", round(students["marks"].mean(), 1))
+print(students[students["marks"] >= 40])
+```
+
+```output
+   name  marks
+0  Asha     80
+1   Ben     35
+2  Chen     90
+Average: 68.3
+   name  marks
+0  Asha     80
+2  Chen     90
+```
+
+**What it does:**
+
+- `pd.DataFrame` makes the table. Each name in the dictionary is a column.
+- `students["marks"]` takes one column.
+- The last line keeps only the rows with 40 marks or more.
+
 ## [example] Worked example: customer features
 
 Transactions table: `customer_id, date, amount`.
@@ -235,6 +268,8 @@ print(orders[(orders["amount"] > 200) & (orders["city"] == "Delhi")])
 4      Ben  Delhi     300
 ```
 
+Double brackets choose several columns. A condition in the brackets keeps only the matching rows. Use `&` for "and".
+
 ### Add a column and sort
 
 ```python
@@ -257,6 +292,8 @@ print(orders.sort_values("total", ascending=False))
 0   pen     10        12    120
 ```
 
+`price * quantity` is worked out for every row. `ascending=False` puts the largest total first.
+
 ### Group and summarise
 
 ```python
@@ -278,6 +315,8 @@ Asha          2  650  325.0
 Ben           2  400  200.0
 Chen          1  150  150.0
 ```
+
+Rows with the same customer go together. For each customer you see how many orders, the sum and the average.
 
 ### Find and fill missing values
 
@@ -303,6 +342,8 @@ print(marks)
 2  Chen   90.0
 ```
 
+One mark is missing. We fill it with the average of the other two: (80 + 90) / 2 = 85.
+
 ### Join two tables
 
 ```python
@@ -320,6 +361,8 @@ print(orders.merge(customers, on="customer_id", how="left"))
 1            2     100   Ben
 2            1     400  Asha
 ```
+
+Pandas looks for the same `customer_id` in both tables and adds the name to each order.
 
 ### Work with dates
 
@@ -342,6 +385,8 @@ Feb    500
 Jan    350
 Name: amount, dtype: int64
 ```
+
+`to_datetime` turns text into real dates. After that, `.dt.strftime("%b")` can take out the month.
 
 ## [mistakes] Common mistakes
 

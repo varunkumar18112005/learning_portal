@@ -108,6 +108,31 @@ Evaluate prediction intervals with **coverage** (e.g. 90% intervals should conta
 
 Report metrics by segment (region, product tier, value bucket); aggregate metrics hide poor performance on important groups.
 
+## [simple] A simple program to start with
+
+These numbers tell you how far your guesses are from the real values.
+
+```python
+real = [100, 200, 300]
+guess = [110, 190, 340]
+
+errors = [abs(r - g) for r, g in zip(real, guess)]
+mae = sum(errors) / len(errors)
+rmse = (sum(e ** 2 for e in errors) / len(errors)) ** 0.5
+
+print("Errors:", errors)
+print("MAE:", mae)
+print("RMSE:", round(rmse, 1))
+```
+
+```output
+Errors: [10, 10, 40]
+MAE: 20.0
+RMSE: 24.5
+```
+
+**What it does:** **MAE** is the average mistake. **RMSE** squares the mistakes first, so the big mistake of 40 counts more and the number is higher.
+
 ## [example] Worked example: same data, different stories
 
 True: 10, 20, 30, 40. Predictions A: 12, 18, 33, 37 (errors 2, −2, 3, −3). Predictions B: 10, 20, 30, 50 (errors 0, 0, 0, −10).
@@ -119,7 +144,7 @@ True: 10, 20, 30, 40. Predictions A: 12, 18, 33, 37 (errors 2, −2, 3, −3). P
 
 Same MAE, but B has one big miss — RMSE doubles. If a single big miss is catastrophic (e.g. under-staffing a hospital), RMSE reveals the risk MAE hides.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

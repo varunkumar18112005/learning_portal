@@ -80,11 +80,36 @@ optimizer = torch.optim.AdamW([{"params": model.head.parameters(), "lr": 1e-3},
 criterion = torch.nn.CrossEntropyLoss(label_smoothing=0.1)
 ```
 
+## [simple] A simple program to start with
+
+Which picture is this one most similar to? Compare the pixels.
+
+```python
+import numpy as np
+
+examples = {
+    "vertical line":   np.array([[0, 1, 0], [0, 1, 0], [0, 1, 0]]),
+    "horizontal line": np.array([[0, 0, 0], [1, 1, 1], [0, 0, 0]]),
+}
+new_picture = np.array([[0, 1, 0], [0, 1, 0], [0, 1, 1]])
+
+for name, example in examples.items():
+    different = np.abs(example - new_picture).sum()
+    print(name, "- different pixels:", different)
+```
+
+```output
+vertical line - different pixels: 1
+horizontal line - different pixels: 5
+```
+
+**What it does:** The new picture differs from the vertical line in only 1 pixel, so that is the answer. Real models learn better features than single pixels.
+
 ## [example] Worked example: ECE
 
 Two confidence bins: 100 predictions at ~0.95 confidence with 85% accuracy; 50 at ~0.65 with 60% accuracy. ECE = (100/150)|0.95 − 0.85| + (50/150)|0.65 − 0.60| = 0.0667 + 0.0167 = **0.083** — the model is overconfident.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

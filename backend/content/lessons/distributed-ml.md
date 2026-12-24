@@ -76,11 +76,38 @@ feats.withColumn("churn_score", score("n_events", "avg_amount")).write.parquet("
 # Ray Data: ds.map_batches(EmbedderActor, concurrency=8, num_gpus=1, batch_size=256)
 ```
 
+## [simple] A simple program to start with
+
+Split a big job, let each computer do a part, then join the results.
+
+```python
+texts = ["cat dog cat", "dog dog", "cat bird"]        # one per computer
+
+def count_words(text):                                # map
+    counts = {}
+    for word in text.split():
+        counts[word] = counts.get(word, 0) + 1
+    return counts
+
+total = {}
+for part in map(count_words, texts):                  # reduce
+    for word, count in part.items():
+        total[word] = total.get(word, 0) + count
+
+print(total)
+```
+
+```output
+{'cat': 3, 'dog': 3, 'bird': 1}
+```
+
+**What it does:** Each computer counts its own text (**map**), and then the counts are added together (**reduce**). Spark works in this way with huge data.
+
 ## [example] Worked example: shuffle cost
 
 A join of 2 TB with 10 GB: shuffling both moves ~2 TB across the network; broadcasting the 10 GB table to 100 executors moves 1 TB but avoids shuffling 2 TB and the sort — and if the small side is 1 GB, broadcast moves only 100 GB. Choose broadcast when the small side fits in executor memory.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

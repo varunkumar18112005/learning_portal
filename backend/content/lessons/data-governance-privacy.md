@@ -97,11 +97,33 @@ Lawfulness/fairness/transparency, **purpose limitation**, **data minimisation**,
 - Delete local extracts when done; follow retention.
 - Consider fairness: could an analysis or model disadvantage a group?
 
+## [simple] A simple program to start with
+
+Hide personal details before you share data.
+
+```python
+def hide_email(email):
+    name, domain = email.split("@")
+    return name[0] + "***@" + domain
+
+customers = [("asha@example.com", 100), ("ben@example.com", 50)]
+
+for email, amount in customers:
+    print(hide_email(email), amount)
+```
+
+```output
+a***@example.com 100
+b***@example.com 50
+```
+
+**What it does:** The report still shows the amounts, but not who the people are. Share only what the reader really needs.
+
 ## [example] Worked example
 
 An HR dashboard shows average salary by department × gender × age band. One cell — "Finance, female, 55–64" — has a single person, so their salary is exposed. Fix: suppress cells with fewer than 10 employees, widen age bands, or only show department-level figures.
 
-## [python] Pseudonymise, generalise and check k-anonymity
+## [python_full] Full program (longer)
 
 ```python
 import hashlib

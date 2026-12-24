@@ -104,6 +104,29 @@ Common culprits: status fields updated after the event, "last modified" timestam
 
 Mitigate with private, freshly written evaluation sets, n-gram/embedding overlap checks, separate dev and test sets, and version control of eval data.
 
+## [simple] A simple program to start with
+
+Leakage means the model sees something that it will not have in real life.
+
+```python
+import pandas as pd
+
+patients = pd.DataFrame({
+    "age":            [30, 60, 45, 70],
+    "takes_medicine": [0, 1, 0, 1],
+    "is_ill":         [0, 1, 0, 1],
+})
+
+same = (patients["takes_medicine"] == patients["is_ill"]).mean()
+print("Medicine column matches the answer:", same * 100, "%")
+```
+
+```output
+Medicine column matches the answer: 100.0 %
+```
+
+**What it does:** 100% looks wonderful, but it is a trap. People get the medicine **after** the doctor finds the illness. For a new patient this column is still empty, so we must remove it.
+
 ## [example] Worked example: three leaks in a churn model
 
 A churn model reports AUC 0.97. Investigation finds:
@@ -114,7 +137,7 @@ A churn model reports AUC 0.97. Investigation finds:
 
 Honest AUC: 0.78 — still useful, and it matched production performance within one point after launch.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

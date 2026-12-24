@@ -75,11 +75,32 @@ with torch.no_grad():
     probs = ((i / i.norm(dim=-1, keepdim=True)) @ (t / t.norm(dim=-1, keepdim=True)).T * 100).softmax(-1)
 ```
 
+## [simple] A simple program to start with
+
+A multimodal model puts pictures and words in the same number space, so it can compare them.
+
+```python
+import math
+
+photo_of_a_dog = [9, 1]
+texts = {"a dog": [8, 1], "a car": [1, 9]}
+
+for text, numbers in texts.items():
+    print(text, "- distance:", round(math.dist(photo_of_a_dog, numbers), 1))
+```
+
+```output
+a dog - distance: 1.0
+a car - distance: 11.3
+```
+
+**What it does:** The numbers of the photo are close to the numbers of "a dog", so that text describes the photo. In a real model, one network reads the picture and another reads the text.
+
 ## [example] Worked example: contrastive logits
 
 Batch of 2 pairs, similarities S = [[0.9, 0.2], [0.3, 0.8]], τ = 0.1 → logits [[9, 2], [3, 8]]. Image-0 loss = −log(e⁹/(e⁹ + e²)) ≈ 0.0009; image-1 loss = −log(e⁸/(e³ + e⁸)) ≈ 0.0067. Both pairs already well matched.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

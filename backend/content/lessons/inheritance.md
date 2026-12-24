@@ -44,21 +44,21 @@ quiz:
 
 ## [overview] What is inheritance?
 
-**Inheritance** creates a new class (the **subclass** or child) from an existing one (the **base class** or parent). The child gets all the parent's attributes and methods, and can **add** new ones or **override** existing ones.
+**Inheritance** lets a new class use everything from a class you already have, and add something of its own.
 
 ```pysnippet
 class Animal:
-    def __init__(self, name):
-        self.name = name
-    def speak(self):
-        return "..."
+    def eat(self):
+        print("eating")
 
-class Dog(Animal):                 # Dog inherits from Animal
-    def speak(self):               # override
-        return f"{self.name} says woof"
-
-Dog("Rex").speak()                 # 'Rex says woof'
+class Dog(Animal):
+    def bark(self):
+        print("woof")
 ```
+
+`Dog(Animal)` means "a dog is an animal". So a `Dog` object can `bark()`, and it can also `eat()` without you writing it again.
+
+`Animal` is the **parent** class and `Dog` is the **child** class.
 
 ## [why] Why this matters for AI engineers
 
@@ -202,6 +202,8 @@ Bruno is eating
 Bruno says woof
 ```
 
+`Dog(Animal)` means that a dog is an animal. We did not write `eat` in `Dog`, but Bruno can still eat.
+
 ### Override: replace a parent's method
 
 ```python
@@ -225,6 +227,8 @@ meow
 some sound
 ```
 
+`Cat` has its own `sound`, so that one is used. `Fish` has none, so Python uses the one from `Animal`.
+
 ### Check the family of an object
 
 ```python
@@ -247,6 +251,8 @@ True
 True
 False
 ```
+
+`isinstance` asks "is this object one of these?". A car is a `Car` and also a `Vehicle`, but not a `str` (text).
 
 ### Several levels
 
@@ -274,6 +280,8 @@ charging
 boot open
 starting
 ```
+
+The electric car can charge (its own), open the boot (from `Car`) and start (from `Vehicle`).
 
 ### Two parents
 
@@ -325,6 +333,8 @@ Car().start()
 ```output
 engine running
 ```
+
+The car asks its engine to start. The engine is a part of the car, not its parent.
 
 ## [mistakes] Common mistakes
 

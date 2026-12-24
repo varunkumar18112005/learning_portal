@@ -79,11 +79,35 @@ splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(chunk_size=500, 
 chunks = splitter.split_documents(md)        # each chunk keeps {'h1': ..., 'h2': ...} metadata
 ```
 
+## [simple] A simple program to start with
+
+Long documents are cut into small pieces (chunks) that overlap a little.
+
+```python
+words = "one two three four five six seven eight nine ten".split()
+
+size = 4
+overlap = 1
+
+start = 0
+while start < len(words) - overlap:
+    print(words[start:start + size])
+    start = start + size - overlap
+```
+
+```output
+['one', 'two', 'three', 'four']
+['four', 'five', 'six', 'seven']
+['seven', 'eight', 'nine', 'ten']
+```
+
+**What it does:** Each piece has 4 words, and the last word of one piece is the first word of the next. The overlap helps when a sentence is cut in the middle.
+
 ## [example] Worked example: overlap arithmetic
 
 A 10,000-token document, chunk size 500, overlap 100 → stride 400 → ⌈(10,000 − 100)/400⌉ = 25 chunks, storing 12,500 tokens (25% more). Any fact shorter than 100 tokens appears whole in at least one chunk.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np, re

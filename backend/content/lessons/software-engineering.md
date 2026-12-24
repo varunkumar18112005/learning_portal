@@ -156,6 +156,25 @@ On every pull request: install from the lock file → lint/format check → type
 
 One shared preprocessing module (or a serialised pipeline containing preprocessing), the same library versions in training and serving images, and monitoring of live feature distributions.
 
+## [simple] A simple program to start with
+
+Good code has clear names, and a small test shows that it works.
+
+```python
+def add_tax(price):
+    return price + price * 10 / 100
+
+assert add_tax(100) == 110
+assert add_tax(0) == 0
+print("All tests passed")
+```
+
+```output
+All tests passed
+```
+
+**What it does:** `assert` means "this must be true". If you break `add_tax` by accident tomorrow, the test stops with an error, and you find the mistake at once.
+
 ## [example] Worked example: hardening a notebook model
 
 1. **Extract** feature code into `features.py` functions; write 8 unit tests including edge cases (empty text, emoji, missing fields).
@@ -189,6 +208,8 @@ print(price_after_discount(200, 10))
 180.0
 ```
 
+Both give 180, but only the second one tells you what it does.
+
 ### Check the input and fail with a clear message
 
 ```python
@@ -206,6 +227,8 @@ except ValueError as error:
 ```output
 Error: discount must be from 0 to 100, got 150
 ```
+
+A discount of 150% makes no sense. It is better to stop with a clear message than to return a wrong price.
 
 ### Write tests
 
@@ -234,6 +257,8 @@ passed: test_normal_discount
 passed: test_no_discount
 passed: test_free
 ```
+
+Each test checks one case. If all of them print "passed", the function does what we expect.
 
 ### See a test catch a mistake
 

@@ -106,6 +106,31 @@ $$\frac{\partial L}{\partial w} = \underbrace{2(a - y)}_{\partial L/\partial a}\
 
 Because intermediate products like $\frac{\partial L}{\partial z}$ are reused for every weight upstream, backprop computes all gradients for roughly the cost of one extra forward pass. That efficiency is what makes deep learning possible.
 
+## [simple] A simple program to start with
+
+When one change causes another change, multiply the two rates.
+
+```python
+km_per_litre = 15
+price_per_litre = 90
+
+def fuel_needed(km):
+    return km / km_per_litre
+
+def cost(litres):
+    return litres * price_per_litre
+
+print("Cost for 1 km:", cost(fuel_needed(1)))
+print("Chain rule:", (1 / km_per_litre) * price_per_litre)
+```
+
+```output
+Cost for 1 km: 6.0
+Chain rule: 6.0
+```
+
+**What it does:** Distance changes the fuel, and the fuel changes the cost. Rate of fuel per km × rate of cost per litre = cost per km. Both ways give 6.
+
 ## [example] Worked example: a two-layer chain
 
 $x = 2$, $h = 3x$ (so $h = 6$), $y = h^2$ (so $y = 36$), $L = \ln y$.
@@ -116,7 +141,7 @@ Chain: $\frac{dL}{dx} = \frac{1}{36}\cdot12\cdot3 = 1$.
 
 Check directly: $L = \ln(9x^2) = \ln9 + 2\ln x$, so $\frac{dL}{dx} = \frac{2}{x} = 1$ at $x = 2$ ✓.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

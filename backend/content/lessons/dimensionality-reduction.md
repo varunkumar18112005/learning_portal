@@ -112,6 +112,29 @@ Neural networks compressing input to a bottleneck code and reconstructing it; no
 
 Explained variance / reconstruction error, **trustworthiness** (are low-d neighbours true neighbours?), downstream model performance (cross-validated, reduction fitted inside folds), and visual sanity checks across seeds/parameters.
 
+## [simple] A simple program to start with
+
+Many columns often say nearly the same thing. We can use fewer.
+
+```python
+from sklearn.decomposition import PCA
+
+# height in cm, height in inches, weight in kg
+people = [[150, 59, 50], [160, 63, 58], [170, 67, 69], [180, 71, 80]]
+
+for columns in [1, 2]:
+    pca = PCA(n_components=columns).fit(people)
+    kept = pca.explained_variance_ratio_.sum() * 100
+    print(columns, "column(s) keep", round(kept, 1), "% of the information")
+```
+
+```output
+1 column(s) keep 99.9 % of the information
+2 column(s) keep 100.0 % of the information
+```
+
+**What it does:** Height in cm and in inches is the same thing written twice, and weight grows with height. So one new column can replace all three.
+
 ## [example] Worked example: how many components?
 
 Digits (8 × 8 images = 64 features), standardised. PCA explained variance: first 10 components ≈ 59%, 20 ≈ 79%, 30 ≈ 89%, 40 ≈ 95%.
@@ -120,7 +143,7 @@ Downstream logistic regression accuracy (5-fold CV, PCA fitted inside each fold)
 
 Pick ~30 components for a 2× smaller input with about one point of accuracy lost; use 2-D t-SNE/UMAP only for looking at the data (on these digits, t-SNE's 2-D map keeps neighbourhoods far better than 2-D PCA: trustworthiness ≈ 0.98 vs 0.81). The code below computes these values.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

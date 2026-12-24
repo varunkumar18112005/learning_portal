@@ -105,6 +105,39 @@ Tens of thousands of points are fine; for hundreds of thousands use `render_mode
 
 **Dash** wraps Plotly figures in a reactive web app with callbacks (dropdown → filtered chart). **Streamlit** (`st.plotly_chart(fig)`) and **Gradio** are quicker alternatives for ML demos.
 
+## [simple] A simple program to start with
+
+Plotly makes charts that react to the mouse. It stores the chart as plain data, and your web browser draws it.
+
+```python
+import json
+
+chart = {
+    "type": "bar",
+    "x": ["Apple", "Mango"],
+    "y": [45, 60],
+}
+print(json.dumps(chart, indent=2))
+print("Mouse on Mango shows:", chart["y"][chart["x"].index("Mango")])
+```
+
+```output
+{
+  "type": "bar",
+  "x": [
+    "Apple",
+    "Mango"
+  ],
+  "y": [
+    45,
+    60
+  ]
+}
+Mouse on Mango shows: 60
+```
+
+**What it does:** The web page has all the numbers, not only a picture. So it can show the exact value when you move the mouse over a bar.
+
 ## [example] Worked example: debugging semantic search
 
 1. Embed 2,000 support articles and 200 real user queries.
@@ -153,6 +186,8 @@ fig = px.scatter(phones, x="price", y="rating", size="sold", hover_name="model",
 fig.show()
 ```
 
+`size="sold"` makes the dot bigger when more phones were sold. Move the mouse over a dot to see its name.
+
 ### Bar chart
 
 ```python
@@ -162,6 +197,8 @@ fig = px.bar(x=["Apple", "Banana", "Mango"], y=[45, 80, 62],
              labels={"x": "Fruit", "y": "Pieces sold"}, title="Fruit sold today")
 fig.show()
 ```
+
+`x` holds the names, `y` holds the numbers, and `labels` gives the two sides better names.
 
 ### Heatmap with values
 
@@ -175,6 +212,8 @@ fig = px.imshow(visitors, text_auto=True, x=["Morning", "Noon", "Evening"],
                 y=["Weekday", "Weekend"], title="Visitors")
 fig.show()
 ```
+
+Each number becomes a coloured square, so the busiest time is easy to see.
 
 ### Save a chart as a web page
 

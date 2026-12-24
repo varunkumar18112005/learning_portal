@@ -100,11 +100,42 @@ If `orders` joins to both `order_items` (3 per order) and `payments` (2 per orde
 - Check key uniqueness: `SELECT key, COUNT(*) FROM t GROUP BY key HAVING COUNT(*) > 1`.
 - Reconcile totals with an independent query.
 
+## [simple] A simple program to start with
+
+A join puts two tables together with a column that they share.
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE customers (id INTEGER, name TEXT)")
+db.execute("CREATE TABLE orders (customer_id INTEGER, item TEXT)")
+db.execute("INSERT INTO customers VALUES (1, 'Asha'), (2, 'Ben')")
+db.execute("INSERT INTO orders VALUES (1, 'pen'), (1, 'book')")
+
+query = """
+SELECT customers.name, orders.item
+FROM customers
+LEFT JOIN orders ON customers.id = orders.customer_id
+ORDER BY customers.name, orders.item
+"""
+for row in db.execute(query):
+    print(row)
+```
+
+```output
+('Asha', 'book')
+('Asha', 'pen')
+('Ben', None)
+```
+
+**What it does:** Asha has two orders, so she is there twice. Ben has none. `LEFT JOIN` keeps him with an empty item (`None`); a normal `JOIN` would leave him out.
+
 ## [example] Worked example: revenue per customer with items and payments
 
 Tables: `customers`, `orders`, `order_items` (price × qty), `payments` (split payments). The naive query joins everything and sums item revenue — and overstates it for every order with more than one payment. The fixed query aggregates items and payments per order in CTEs first.
 
-## [python] Joins, anti-joins and fan-out in SQLite
+## [python_full] Full program (longer)
 
 ```python
 import sqlite3

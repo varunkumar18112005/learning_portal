@@ -136,6 +136,30 @@ LLM APIs stream tokens via **Server-Sent Events** (`Content-Type: text/event-str
 
 Version the path (`/v1/`), use nouns for resources, return consistent error bodies (`{"error": {"code": "...", "message": "..."}}`), validate inputs (422 with details), document with OpenAPI, and add health endpoints for load balancers.
 
+## [simple] A simple program to start with
+
+An API is like a waiter: you send a request, and it brings back an answer.
+
+```python
+menu = {"tea": 10, "coffee": 20}
+
+def api(address):
+    item = address.replace("/price/", "")
+    if item in menu:
+        return 200, menu[item]
+    return 404, "not found"
+
+print(api("/price/tea"))
+print(api("/price/pizza"))
+```
+
+```output
+(200, 10)
+(404, 'not found')
+```
+
+**What it does:** You ask for an address and get two things: a **status code** and the data. 200 means "here it is", and 404 means "we do not have that".
+
 ## [example] Worked example: robust embedding client
 
 Embedding 1 million documents through an API with a limit of 3,000 requests/minute, 100 texts per request:
@@ -201,6 +225,8 @@ print(server("GET", "/books"))
 (200, {1: 'Python Basics', 2: 'Learn SQL', 3: 'Git Guide'})
 ```
 
+`GET` reads: book 1 exists (200), book 9 does not (404). `POST` adds a new book and answers with 201, "created".
+
 ### React to the status code
 
 ```python
@@ -229,6 +255,8 @@ for status in [200, 401, 404, 429, 500]:
 500 -> the server has a problem, try again later
 ```
 
+Numbers from 200 to 299 mean success, 400 to 499 mean that your request has a problem, and 500 or more mean that the server has a problem.
+
 ### Try again when the server is busy
 
 ```python
@@ -255,6 +283,8 @@ try 1: status 503, waiting 0.1 s
 try 2: status 503, waiting 0.2 s
 worked on try 3
 ```
+
+After each failure we wait twice as long as before. The third try works.
 
 ### Collect results that come in pages
 
@@ -284,6 +314,8 @@ page 2 ['item 4', 'item 5', 'item 6']
 page 3 ['item 7']
 total: 7
 ```
+
+We ask for page 1, 2, 3 and so on, until a page is empty. Then we have everything.
 
 ## [mistakes] Common mistakes
 

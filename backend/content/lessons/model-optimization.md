@@ -75,11 +75,36 @@ fast = torch.compile(model, mode="max-autotune")
 # structured pruning: torch.nn.utils.prune.ln_structured(layer, "weight", amount=0.3, n=2, dim=0)
 ```
 
+## [simple] A simple program to start with
+
+Many weights are almost zero. Remove them, and the model gets smaller.
+
+```python
+weights = [0.9, 0.01, -0.7, 0.02, -0.03, 0.5]
+
+pruned = [w if abs(w) > 0.1 else 0 for w in weights]
+print("After pruning:", pruned)
+print("Zeros:", pruned.count(0), "of", len(pruned))
+
+inputs = [1, 1, 1, 1, 1, 1]
+print("Answer before:", round(sum(w * x for w, x in zip(weights, inputs)), 2))
+print("Answer after:", round(sum(w * x for w, x in zip(pruned, inputs)), 2))
+```
+
+```output
+After pruning: [0.9, 0, -0.7, 0, 0, 0.5]
+Zeros: 3 of 6
+Answer before: 0.7
+Answer after: 0.7
+```
+
+**What it does:** Half of the weights became 0 and the answer did not change. This is called **pruning**.
+
 ## [example] Worked example: size budget
 
 A 110M-parameter FP32 model = 440 MB. Dynamic INT8 → ~110 MB. Distil to a 6-layer student (66M) and quantize → ~66 MB — a 6.7× reduction, typically retaining 95–97% of the teacher's accuracy on in-domain tasks.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import time, warnings

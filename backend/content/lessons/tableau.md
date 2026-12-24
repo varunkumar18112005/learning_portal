@@ -102,6 +102,35 @@ Extract filters → data source filters → **context filters** → **FIXED LODs
 ### Publishing
 Tableau Public (public), Tableau Server/Cloud (permissions, schedules, subscriptions, data-driven alerts).
 
+## [simple] A simple program to start with
+
+In Tableau you drag a field to choose how the numbers are grouped.
+
+```python
+sales = [
+    {"region": "North", "item": "Pen", "amount": 10},
+    {"region": "North", "item": "Bag", "amount": 90},
+    {"region": "South", "item": "Pen", "amount": 30},
+]
+
+def drag(field):
+    totals = {}
+    for sale in sales:
+        name = sale[field]
+        totals[name] = totals.get(name, 0) + sale["amount"]
+    return totals
+
+print("Drag Region:", drag("region"))
+print("Drag Item:", drag("item"))
+```
+
+```output
+Drag Region: {'North': 100, 'South': 30}
+Drag Item: {'Pen': 40, 'Bag': 90}
+```
+
+**What it does:** The data stays the same. When you drag another field, Tableau groups the same rows in a new way and draws the chart again.
+
 ## [example] Worked example: customer cohorts in Tableau
 
 1. `First Order Date = { FIXED [Customer ID] : MIN([Order Date]) }`.
@@ -126,6 +155,71 @@ Percent of total    SUM([Sales]) / TOTAL(SUM([Sales]))
 
 The formulas in `{ }` are level-of-detail expressions. `FIXED [Customer]` gives one answer per customer, whatever the chart shows.
 
-### The same idea in Python
+## [python_full] The same idea in Python
 
 Below is the same calculations in pandas, which you can run in the browser.
+
+```python
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(19)
+n = 3000
+orders = pd.DataFrame({
+    "customer": rng.integers(1, 500, n),
+    "region": rng.choice(["East", "West"], n),
+    "category": rng.choice(["Furniture", "Office", "Tech"], n),
+    "order_date": pd.Timestamp("2023-01-01") + pd.to_timedelta(rng.integers(0, 730, n), unit="D"),
+    "sales": rng.gamma(2, 80, n).round(2),
+})
+orders["region"] = orders.groupby("customer")["region"].transform("first")   # one region per customer
+
+# View level of detail: region x category, SUM(sales)
+view = orders.groupby(["region", "category"], as_index=False)["sales"].sum()
+
+# EXCLUDE [category]: region total shown on every region x category row
+view["region_total"] = view.groupby("region")["sales"].transform("sum")
+# Table calculation: percent of total within region (Compute Using: category)
+view["pct_of_region"] = 100 * view["sales"] / view["region_total"]
+print(view.round(1).to_string(index=False))
+
+# INCLUDE [customer]: average of per-customer sales, shown at the region level
+per_customer = orders.groupby(["region", "customer"])["sales"].sum()
+print("\nAvg sales per customer by region (INCLUDE):", per_customer.groupby("region").mean().round(1).to_dict())
+print("Avg sales per ORDER by region (plain AVG):  ", orders.groupby("region")["sales"].mean().round(1).to_dict())
+
+# FIXED [customer]: first order date -> cohort quarter; retention heatmap
+orders["first_order"] = orders.groupby("customer")["order_date"].transform("min")
+orders["cohort"] = orders["first_order"].dt.to_period("Q").astype(str)
+orders["q_since"] = ((orders["order_date"].dt.year - orders["first_order"].dt.year) * 4
+                     + (orders["order_date"].dt.quarter - orders["first_order"].dt.quarter))
+cohort = orders.pivot_table(index="cohort", columns="q_since", values="customer", aggfunc="nunique")
+retention = cohort.div(cohort[0], axis=0) * 100          # table calc: / first value in row
+print("\nRetention % by cohort (first 4 quarters):\n", retention.iloc[:4, :4].round(0))
+
+# Order of operations: a dimension filter on category does NOT change a FIXED LOD
+fixed_cust_total = orders.groupby("customer")["sales"].transform("sum")
+tech = orders["category"] == "Tech"
+print("\nCustomer 7 FIXED total (unchanged by category filter):", round(fixed_cust_total[orders["customer"] == 7].iloc[0], 2),
+      "| customer 7 Tech-only sales:", round(orders.loc[tech & (orders["customer"] == 7), "sales"].sum(), 2))
+```
+
+The output distinguishes three numbers that are easy to confuse: average sales **per order**, average sales **per customer** (an INCLUDE LOD) and the region total repeated on each row (an EXCLUDE LOD). The cohort heatmap is built from a FIXED first-order date plus a "divide by first value in row" table calculation, and the last line shows why a FIXED value ignores a normal dimension filter: it's computed before that filter in Tableau's order of operations.
+
+## [mistakes] Common mistakes
+
+- **Mixing aggregate and non-aggregate** values in one calculation (`[Profit] / SUM([Sales])` error).
+- **Row-level ratios** (`[Profit]/[Sales]`) averaged instead of aggregate ratios.
+- **Table calculations computed along the wrong direction** (check Compute Using).
+- **Expecting dimension filters to affect FIXED LODs** — use context filters.
+- **COUNT vs COUNTD** for customers.
+- **Live connections to slow sources** for heavy dashboards — use extracts.
+- **Overloaded dashboards** with dozens of sheets and filters.
+
+## [summary] Summary
+
+- Build views by dragging fields to shelves; the view's dimensions set its level of detail.
+- Dimensions vs measures; discrete (headers) vs continuous (axes).
+- Calculated fields for logic; **table calculations** for computations on the view; **LOD expressions** (FIXED/INCLUDE/EXCLUDE) for other granularities.
+- Know the order of operations (context filters, FIXED, dimension filters, INCLUDE/EXCLUDE, table calcs).
+- Parameters and dashboard actions add interactivity; publish on Tableau Public for your portfolio.

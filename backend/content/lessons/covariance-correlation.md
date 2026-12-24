@@ -107,6 +107,28 @@ For a data matrix $\mathbf{X}$ ($n\times d$, columns centred): $\boldsymbol\Sigm
 
 Correlations arise from **confounders** (a common cause), **reverse causation**, **selection bias** or pure chance (test enough pairs and some will correlate). A model can exploit a correlation that breaks in production when the confounder changes.
 
+## [simple] A simple program to start with
+
+Correlation tells you if two things go up and down together. It is between -1 and 1.
+
+```python
+import numpy as np
+
+hours_studied = [1, 2, 3, 4, 5]
+marks = [40, 50, 55, 70, 80]
+hours_on_phone = [9, 7, 6, 4, 2]
+
+print("Study and marks:", round(np.corrcoef(hours_studied, marks)[0, 1], 2))
+print("Phone and marks:", round(np.corrcoef(hours_on_phone, marks)[0, 1], 2))
+```
+
+```output
+Study and marks: 0.99
+Phone and marks: -1.0
+```
+
+**What it does:** Close to 1 means they rise together. Close to -1 means one rises while the other falls. Close to 0 means there is no straight-line link.
+
 ## [example] Worked example
 
 $x = (1, 2, 3, 4)$, $y = (2, 4, 5, 9)$.
@@ -117,7 +139,7 @@ $x = (1, 2, 3, 4)$, $y = (2, 4, 5, 9)$.
 4. $s_x = \sqrt{5/3}\approx1.291$, $s_y = \sqrt{26/3}\approx2.944$.
 5. $r = 3.667/(1.291\times2.944) \approx 0.965$: a strong positive linear relationship, and $r^2 \approx 0.93$ of y's variance is explained by a line in x.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

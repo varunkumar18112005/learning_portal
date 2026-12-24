@@ -95,6 +95,31 @@ One page; headline matching the role ("Data Analyst — SQL, Power BI, Python");
 | Project/take-home | 2–3 minute story per project; presentation practice |
 | Behavioural | 6–8 STAR stories: conflict, ambiguity, mistake, impact, prioritisation |
 
+## [simple] A simple program to start with
+
+A good project has a question, data, a finding and advice. Check yours.
+
+```python
+project = {
+    "question": "Why do customers leave?",
+    "data": "1000 customers from a shop",
+    "finding": "Late deliveries cause most of it",
+    "advice": "",
+}
+
+for part, text in project.items():
+    print(part, "->", "done" if text else "MISSING")
+```
+
+```output
+question -> done
+data -> done
+finding -> done
+advice -> MISSING
+```
+
+**What it does:** Many beginners show charts but forget the advice. Two or three complete projects are better than ten unfinished ones.
+
 ## [example] Worked example: a 4-project portfolio
 
 1. **E-commerce SQL deep dive** (PostgreSQL): revenue trends, cohort retention, RFM segments; written brief with 3 recommendations.
@@ -102,7 +127,7 @@ One page; headline matching the role ("Data Analyst — SQL, Power BI, Python");
 3. **A/B test analysis** (Python): SRM check, conversion test, CIs, segment analysis, launch recommendation.
 4. **Funnel and churn case** (GA4 sample data): funnel drop-offs by device, churn drivers, estimated impact of fixes.
 
-## [python] Check a project's README against a rubric
+## [python_full] Full program (longer)
 
 ```python
 import re

@@ -88,6 +88,27 @@ out, h_n = gru(torch.randn(8, 100, 50))        # out: (8, 100, 128), h_n: (2, 8,
 print(sum(p.numel() for p in gru.parameters()))  # PyTorch uses two bias vectors per gate
 ```
 
+## [simple] A simple program to start with
+
+A GRU uses one gate to mix the old memory with the new information.
+
+```python
+def update(old, new, gate):
+    return (1 - gate) * old + gate * new
+
+print("Gate 0.0:", update(old=10, new=50, gate=0.0))
+print("Gate 0.5:", update(old=10, new=50, gate=0.5))
+print("Gate 1.0:", update(old=10, new=50, gate=1.0))
+```
+
+```output
+Gate 0.0: 10.0
+Gate 0.5: 30.0
+Gate 1.0: 50.0
+```
+
+**What it does:** Gate 0 keeps the old memory. Gate 1 replaces it. Any value in between mixes the two. It is simpler than an LSTM.
+
 ## [example] Worked example: one GRU step (scalar)
 
 $h_{t-1} = 1.0$. Suppose $z = \sigma(-1) = 0.269$, $r = \sigma(2) = 0.881$ and the candidate pre-activation (using $r \cdot h_{t-1}$) is 0.5 → $\tilde{h} = \tanh(0.5) = 0.462$.
@@ -96,7 +117,7 @@ $h_t = (1 - 0.269) \cdot 1.0 + 0.269 \cdot 0.462 = 0.731 + 0.124 = 0.855$.
 
 The unit kept 73% of its memory and blended in 27% of the candidate. Gradient along the direct path: × 0.731.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

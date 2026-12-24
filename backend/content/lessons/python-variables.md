@@ -44,26 +44,27 @@ quiz:
 
 ## [overview] What are variables and data types?
 
-A **variable** in Python is a **name that refers to an object**. Assignment binds the name:
+A **variable** is a name for a value. You choose the name, write `=`, and then write the value:
 
 ```pysnippet
-learning_rate = 0.001      # name -> float object
-epochs = 10                # name -> int object
-model_name = "bert-base"   # name -> str object
+name = "Asha"      # text
+age = 20           # a whole number
+height = 1.62      # a number with a decimal point
+is_student = True  # yes or no
 ```
 
-Every object has a **type** that decides what you can do with it. The core built-in types:
+After that, you can use the name instead of the value.
 
-| Type | Example | Notes |
+Every value has a **type**. The four basic types are:
+
+| Type | What it holds | Example |
 |---|---|---|
-| `int` | `42`, `-7`, `10**100` | arbitrary precision |
-| `float` | `3.14`, `1e-3`, `float('nan')` | 64-bit IEEE 754 |
-| `bool` | `True`, `False` | a subclass of int (True == 1) |
-| `str` | `"hello"`, `'a'` | immutable Unicode text |
-| `NoneType` | `None` | "no value" |
-| `complex` | `2+3j` | rarely used in ML |
+| `int` | whole numbers | `42`, `-7` |
+| `float` | decimal numbers | `3.14` |
+| `str` | text, in quotes | `"hello"` |
+| `bool` | yes or no | `True`, `False` |
 
-Containers (`list`, `tuple`, `dict`, `set`) are covered in their own lesson.
+There is also `None`, which means "no value yet".
 
 ## [why] Why this matters for AI engineers
 
@@ -179,6 +180,8 @@ print(type(None))
 <class 'NoneType'>
 ```
 
+`type()` tells you what kind of value you have: `int` is a whole number, `float` is a decimal, `str` is text, `bool` is yes or no, and `NoneType` is "no value".
+
 ### Convert from one type to another
 
 Text that looks like a number is still text. Convert it before you calculate.
@@ -200,6 +203,8 @@ print(str(100) + "%")
 100%
 ```
 
+`"250" * 2` repeats the text, so you get `250250`. `int(price)` makes it a real number, and then `* 2` gives 500.
+
 ### Create several variables and swap them
 
 ```python
@@ -214,6 +219,8 @@ print("after: ", x, y)
 before: 5 10
 after:  10 5
 ```
+
+`x, y = 5, 10` puts 5 in `x` and 10 in `y`. `x, y = y, x` exchanges the two values in one step.
 
 ### Print variables inside text with an f-string
 

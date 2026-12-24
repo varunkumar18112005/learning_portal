@@ -44,26 +44,21 @@ quiz:
 
 ## [overview] What are comprehensions?
 
-A **comprehension** builds a collection from an iterable in one expression:
+A **list comprehension** is a short way to make a new list from an old one. These two programs do the same thing:
 
 ```pysnippet
-squares = [x * x for x in range(10)]                    # list
-evens = [x for x in numbers if x % 2 == 0]               # with a filter
-lengths = {word: len(word) for word in words}            # dict
-unique_lengths = {len(word) for word in words}           # set
-total = sum(x * x for x in range(10))                    # generator expression
+# the long way
+doubled = []
+for number in [1, 2, 3]:
+    doubled.append(number * 2)
+
+# the short way
+doubled = [number * 2 for number in [1, 2, 3]]
 ```
 
-General form: `[expression for item in iterable if condition]`.
+Read the short one like a sentence: "`number * 2` **for** each `number` **in** the list". You can add `if` at the end to keep only some items.
 
-It replaces the common pattern:
-
-```pysnippet
-result = []
-for item in iterable:
-    if condition:
-        result.append(expression)
-```
+If the short form is hard to read, use the normal loop. Both are correct.
 
 ## [why] Why this matters for AI engineers
 
@@ -172,6 +167,8 @@ print([name.title() for name in names])
 ['Asha', 'Ben', 'Chen']
 ```
 
+The part before `for` says what to do with each item: `n * n` gives the square, and `name.title()` makes the first letter big.
+
 ### Keep only some items
 
 ```python
@@ -188,6 +185,8 @@ print([w for w in words if len(w) > 4])
 ['elephant', 'computer']
 ```
 
+The `if` at the end is a filter. Only the numbers that are even, and only the words longer than 4 letters, go into the new list.
+
 ### Choose between two results
 
 With `if ... else`, the condition goes **before** `for`.
@@ -200,6 +199,8 @@ print(["pass" if m >= 40 else "fail" for m in marks])
 ```output
 ['pass', 'fail', 'pass']
 ```
+
+Every mark gives a result: "pass" for 72, "fail" for 35 and "pass" for 90.
 
 ### Dictionary and set comprehensions
 
@@ -217,6 +218,8 @@ print({len(w) for w in words})      # a set: each length once
 {'pen': 11.0, 'book': 55.0, 'bag': 440.0}
 {3, 4}
 ```
+
+Curly brackets with `item: price` make a dictionary. Curly brackets with single values make a set, so the length 3 ("tea" and "sun") is there only once.
 
 ### Flatten a list of lists
 
@@ -243,6 +246,8 @@ print(total)
 ```output
 338350
 ```
+
+This adds 1×1 + 2×2 + 3×3 and so on up to 100×100.
 
 ### When a normal loop is better
 

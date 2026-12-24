@@ -109,6 +109,33 @@ Estimated per token as $\log\pi(y_t) - \log\pi_{\text{ref}}(y_t)$ on sampled tex
 - **PSI (population stability index)**: $\sum(p - q)\log(p/q)$, the symmetric KL used in credit-risk and drift monitoring.
 - **Wasserstein distance**: a true metric that behaves well even when supports don't overlap.
 
+## [simple] A simple program to start with
+
+KL divergence tells you how different a guess is from the truth.
+
+```python
+import math
+
+def kl(truth, guess):
+    total = 0
+    for t, g in zip(truth, guess):
+        total = total + t * math.log(t / g)
+    return round(total, 3)
+
+truth = [0.7, 0.3]           # 70% tea, 30% coffee
+print("Same guess:", kl(truth, [0.7, 0.3]))
+print("Close guess:", kl(truth, [0.6, 0.4]))
+print("Bad guess:", kl(truth, [0.1, 0.9]))
+```
+
+```output
+Same guess: 0.0
+Close guess: 0.022
+Bad guess: 1.033
+```
+
+**What it does:** 0 means that the two are the same. The worse the guess, the bigger the number.
+
 ## [example] Worked example: drift in a categorical feature
 
 Device type in training data $p$ = (mobile 0.6, desktop 0.3, tablet 0.1). Last week in production $q$ = (0.75, 0.2, 0.05).
@@ -118,7 +145,7 @@ $$= 0.6(-0.223) + 0.3(0.405) + 0.1(0.693) = -0.134 + 0.122 + 0.069 = 0.057\text{
 
 PSI $= \text{KL}(p\|q) + \text{KL}(q\|p) \approx 0.057 + 0.052 = 0.109$. A common rule of thumb: PSI < 0.1 stable, 0.1–0.25 moderate shift (investigate), > 0.25 significant shift.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

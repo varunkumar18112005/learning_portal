@@ -94,6 +94,29 @@ Git version control, branches and pull requests with code review, CI that builds
 ### Metrics / semantic layer
 Define metrics (revenue, active customers) once in code so BI tools query consistent definitions.
 
+## [simple] A simple program to start with
+
+Clean the data once, test it, and let everyone use the same table.
+
+```python
+raw = [{"id": 1, "state": " PAID "}, {"id": 2, "state": "open"}]
+
+clean = [{"id": row["id"], "status": row["state"].strip().lower()} for row in raw]
+print(clean)
+
+ids = [row["id"] for row in clean]
+print("Each id is there once:", len(ids) == len(set(ids)))
+print("Only known statuses:", all(row["status"] in {"paid", "open"} for row in clean))
+```
+
+```output
+[{'id': 1, 'status': 'paid'}, {'id': 2, 'status': 'open'}]
+Each id is there once: True
+Only known statuses: True
+```
+
+**What it does:** The first part cleans the text. The last two lines are tests that run every day. dbt is a tool that does this with SQL.
+
 ## [example] Worked example
 
 Problem: three dashboards compute "orders" differently. Solution: build `fct_orders` with one row per order (grain documented), net revenue logic, status standardised in `stg_orders`, and tests (unique order_id, not null customer_id, relationships to dim_customers, accepted status values). Point all dashboards to `fct_orders`. A source system renames `state` to `status` → only `stg_orders` changes, tests confirm everything still holds.
@@ -110,7 +133,7 @@ from {{ source('shop', 'orders') }}
 where not is_test
 ```
 
-## [python] A mini dbt: models with refs, a DAG, and tests
+## [python_full] Full program (longer)
 
 ```python
 import sqlite3

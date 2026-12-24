@@ -111,6 +111,27 @@ encoder = SentenceTransformer("all-MiniLM-L6-v2")           # pretrained text en
 clf = LogisticRegression(max_iter=1000).fit(encoder.encode(train_texts), train_labels)
 ```
 
+## [simple] A simple program to start with
+
+Start from a model that already knows something similar.
+
+```python
+def practice(skill, days):
+    for day in range(days):
+        skill = skill + (100 - skill) * 0.1
+    return round(skill)
+
+print("New learner after 10 days:", practice(skill=0, days=10))
+print("Guitar player learning violin:", practice(skill=60, days=10))
+```
+
+```output
+New learner after 10 days: 65
+Guitar player learning violin: 86
+```
+
+**What it does:** The second person starts with a skill of 60 because music is familiar. In the same time they get further. A model that was trained on millions of pictures helps you in the same way.
+
 ## [example] Worked example: how much data transfer saves
 
 A team needs a defect classifier for 4 defect types with 800 labelled images.
@@ -124,7 +145,7 @@ A team needs a defect classifier for 4 defect types with 800 labelled images.
 
 (Illustrative but typical numbers.) The last row shows why learning rates for pretrained weights must be small.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

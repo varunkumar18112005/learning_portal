@@ -80,11 +80,33 @@ For a rate like conversion, overall change = **rate effect** (segments' rates ch
 ### 6. Communicate
 Headline (what happened, size, cause), evidence (one chart per step), confidence, impact, recommended action and owner, and what you'll monitor.
 
+## [simple] A simple program to start with
+
+When a number falls, split it into groups to find where it happened.
+
+```python
+last_week = {"iPhone": 100, "Android": 100, "Web": 50}
+this_week = {"iPhone": 101, "Android": 60, "Web": 49}
+
+print("All:", sum(last_week.values()), "->", sum(this_week.values()))
+for device in last_week:
+    print(device, this_week[device] - last_week[device])
+```
+
+```output
+All: 250 -> 210
+iPhone 1
+Android -40
+Web -1
+```
+
+**What it does:** The total fell by 40, and Android alone fell by 40. So we do not need to look everywhere; we check what changed in the Android app.
+
 ## [example] Worked example
 
 Weekly orders −8%. Data validated. Same week last year was flat, so not seasonal. Decomposition: sessions +2%, conversion −10%, AOV flat. Segmentation: conversion fell only on Android (−35%) and only on app version 7.4, released Tuesday. Event: a payment SDK update in 7.4. Fix: hotfix and rollback; estimated lost orders 1,900.
 
-## [python] Decomposition, segmentation and rate vs mix effects
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

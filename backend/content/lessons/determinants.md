@@ -99,6 +99,25 @@ For larger matrices, computers use **LU decomposition**: factor $\mathbf{A} = \m
 
 Determinants of big matrices overflow or underflow quickly (a 200×200 matrix with 0.5 on the diagonal has det $= 0.5^{200} \approx 6\times10^{-61}$). Use `np.linalg.slogdet`, which returns the sign and the log of the absolute value.
 
+## [simple] A simple program to start with
+
+For a 2 × 2 matrix, the determinant is `a*d - b*c`.
+
+```python
+def determinant(a, b, c, d):
+    return a * d - b * c
+
+print(determinant(3, 0, 0, 2))
+print(determinant(1, 2, 2, 4))
+```
+
+```output
+6
+0
+```
+
+**What it does:** The first matrix makes areas 6 times bigger. The second gives 0: its second row (2, 4) is only twice its first row (1, 2), so it squashes everything onto a line and cannot be undone.
+
 ## [example] Worked example
 
 Let $\mathbf{A} = \begin{bmatrix} 2 & 1 \\ 1 & 3 \end{bmatrix}$.
@@ -108,7 +127,7 @@ Let $\mathbf{A} = \begin{bmatrix} 2 & 1 \\ 1 & 3 \end{bmatrix}$.
 3. Non-zero, so invertible, with $\det(\mathbf{A}^{-1}) = 1/5$.
 4. The eigenvalues are $\frac{5 \pm \sqrt{5}}{2} \approx 3.618$ and $1.382$; their product is $5$ ✓.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

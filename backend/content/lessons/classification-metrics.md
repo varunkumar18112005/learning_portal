@@ -93,6 +93,34 @@ Imagine a metal detector at an airport.
 
 **F1** gives one score that is only good if both are good.
 
+## [simple] A simple program to start with
+
+Accuracy is not enough. Precision and recall show which kind of mistakes you make.
+
+```python
+real    = ["spam", "spam", "spam", "ok", "ok", "ok"]
+guessed = ["spam", "spam", "ok",   "spam", "ok", "ok"]
+
+pairs = list(zip(real, guessed))
+correct = sum(r == g for r, g in pairs)
+caught = pairs.count(("spam", "spam"))
+
+print("Accuracy:", round(correct / len(real), 2))
+print("Precision:", round(caught / guessed.count("spam"), 2))
+print("Recall:", round(caught / real.count("spam"), 2))
+```
+
+```output
+Accuracy: 0.67
+Precision: 0.67
+Recall: 0.67
+```
+
+**What it does:**
+
+- **Precision**: when it says "spam", how often is it right? 2 of 3.
+- **Recall**: of all the real spam, how much did it catch? 2 of 3.
+
 ## [analogy] Real-world analogy
 
 A fishing net. **Recall** is the share of fish in the lake you caught. **Precision** is the share of your catch that is actually fish (not boots and weeds). A huge net with tiny holes catches every fish (high recall) and lots of junk (low precision). A spear catches only fish (high precision) but very few of them (low recall).
@@ -178,7 +206,7 @@ Move the threshold over the score distributions and watch the confusion matrix, 
 
 ::viz[roc]
 
-## [python] Python implementation
+## [python_full] Full program (longer)
 
 Compute every metric from scratch, compare with scikit-learn, and find the cost-optimal threshold:
 

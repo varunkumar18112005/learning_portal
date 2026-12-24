@@ -103,6 +103,32 @@ A and B are independent ⇔ $P(A\mid B) = P(A)$. **Conditional independence**: $
 
 A trend can reverse when you condition on a third variable. A model can be better than another in every user segment yet worse overall if the segments have different sizes. Always check conditional metrics, not just aggregates.
 
+## [simple] A simple program to start with
+
+A conditional probability looks at only part of the data: "given that this is true, how likely is that?"
+
+```python
+days = [
+    ("cloudy", "rain"), ("cloudy", "rain"), ("cloudy", "dry"),
+    ("sunny", "dry"), ("sunny", "dry"), ("sunny", "dry"),
+]
+
+cloudy_days = [day for day in days if day[0] == "cloudy"]
+rainy = [day for day in cloudy_days if day[1] == "rain"]
+
+print("Cloudy days:", len(cloudy_days))
+print("Rain on those days:", len(rainy))
+print("Chance of rain if cloudy:", round(len(rainy) / len(cloudy_days), 2))
+```
+
+```output
+Cloudy days: 3
+Rain on those days: 2
+Chance of rain if cloudy: 0.67
+```
+
+**What it does:** First keep only the cloudy days. Then count the rain in those days only: 2 out of 3.
+
 ## [example] Worked example: a contingency table
 
 A classifier evaluated on 1,000 emails:
@@ -119,7 +145,7 @@ A classifier evaluated on 1,000 emails:
 - **False-positive rate** $= P(\text{pred spam}\mid\text{ham}) = 30/800 = 0.0375$.
 - Total probability check: $P(\text{pred spam}) = 0.8\times0.2 + 0.0375\times0.8 = 0.16 + 0.03 = 0.19$ ✓.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

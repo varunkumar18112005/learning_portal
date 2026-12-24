@@ -83,11 +83,45 @@ out = train_tf(image=img, bboxes=boxes, labels=labels)
 # torchvision: transforms.v2.RandAugment(num_ops=2, magnitude=9), v2.MixUp / v2.CutMix on batches
 ```
 
+## [simple] A simple program to start with
+
+Make more training pictures by changing the ones that you have.
+
+```python
+import numpy as np
+
+picture = np.array([
+    [1, 0, 0],
+    [1, 1, 0],
+])
+print("Original:")
+print(picture)
+print("Flipped:")
+print(np.fliplr(picture))
+print("Turned:")
+print(np.rot90(picture))
+```
+
+```output
+Original:
+[[1 0 0]
+ [1 1 0]]
+Flipped:
+[[0 0 1]
+ [0 1 1]]
+Turned:
+[[0 0]
+ [0 1]
+ [1 1]]
+```
+
+**What it does:** A flipped cat is still a cat. One picture became three, so the model sees more variety without new photos.
+
 ## [example] Worked example: flipping a box
 
 Image width 640, box [100, 50, 220, 200]. Horizontal flip → x1' = 640 − 220 = 420, x2' = 640 − 100 = 540 → [420, 50, 540, 200].
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np, warnings

@@ -80,11 +80,35 @@ loss = bce(model(x), y) + dice(model(x), y)
 # SAM: from segment_anything import sam_model_registry, SamPredictor; predictor.predict(point_coords=..., box=...)
 ```
 
+## [simple] A simple program to start with
+
+Segmentation gives a label to every pixel.
+
+```python
+import numpy as np
+
+picture = np.array([
+    [20, 30, 200],
+    [25, 210, 220],
+])
+mask = picture > 100
+print(np.where(mask, "road", "grass"))
+print("Road covers", mask.sum(), "of", mask.size, "pixels")
+```
+
+```output
+[['grass' 'grass' 'road']
+ ['grass' 'road' 'road']]
+Road covers 3 of 6 pixels
+```
+
+**What it does:** Bright pixels are called road and dark pixels are called grass. A real model learns the labels from many marked pictures.
+
 ## [example] Worked example: mIoU
 
 Classes: road IoU 0.95, car 0.80, person 0.40 → mIoU = (0.95 + 0.80 + 0.40)/3 = **0.717**, even though pixel accuracy may exceed 95% because road dominates.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

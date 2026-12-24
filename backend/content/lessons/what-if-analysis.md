@@ -101,6 +101,33 @@ Objective (max/min a cell), variable cells, constraints (budget ≤ 100k, each c
 ### Monte Carlo
 Replace single-value inputs with distributions (`=NORM.INV(RAND(), mean, sd)`), recalculate thousands of times (a data table of iterations), and summarise: average profit, 5th–95th percentile range, probability of a loss.
 
+## [simple] A simple program to start with
+
+Change one number and see what happens to the result.
+
+```python
+def profit(price, customers):
+    return price * customers - 500           # 500 is the rent
+
+for price in [10, 15, 20]:
+    print("Price", price, "-> profit", profit(price, customers=60))
+
+# Goal seek: which price gives a profit of 1000?
+price = 0
+while profit(price, 60) < 1000:
+    price = price + 1
+print("Price for a profit of 1000:", price)
+```
+
+```output
+Price 10 -> profit 100
+Price 15 -> profit 400
+Price 20 -> profit 700
+Price for a profit of 1000: 25
+```
+
+**What it does:** The first part is a **data table**: many prices, many results. The second part works backwards from the goal, which Excel calls **Goal Seek**.
+
 ## [example] Worked example: launching a subscription box
 
 Inputs: price 30/month, variable cost 18/box, fixed costs 24,000/month, expected subscribers 2,500 (uncertain: 1,500–3,500), cost may rise 10%.
@@ -127,6 +154,71 @@ Inputs: price 30/month, variable cost 18/box, fixed costs 24,000/month, expected
 - **Data table:** write some prices down a column and unit numbers across a row, put `=B5` in the corner, select the whole block and choose **Data → What-If Analysis → Data Table**. Use `B4` as the row input and `B1` as the column input.
 - **Scenarios:** choose **Data → What-If Analysis → Scenario Manager** to save a best case and a worst case.
 
-### The same idea in Python
+## [python_full] The same idea in Python
 
 Below is the same analysis in Python, which you can run in the browser.
+
+```python
+import numpy as np
+import pandas as pd
+
+base = {"price": 30.0, "var_cost": 18.0, "fixed": 24000.0, "subs": 2500.0}
+def profit(price, var_cost, fixed, subs):
+    return subs * (price - var_cost) - fixed
+
+print("Base profit:", profit(**base))
+
+# Goal Seek: subscribers needed for profit = 0 (bisection, like Excel's iterative search)
+lo, hi = 0.0, 10000.0
+for _ in range(60):
+    mid = (lo + hi) / 2
+    if profit(**{**base, "subs": mid}) < 0:
+        lo = mid
+    else:
+        hi = mid
+print(f"Goal Seek break-even subscribers: {hi:,.1f}  (formula: {base['fixed'] / (base['price'] - base['var_cost']):,.1f})")
+
+# Two-variable data table: price x subscribers
+prices = [26, 28, 30, 32, 34]
+subs = [1500, 2000, 2500, 3000, 3500]
+table = pd.DataFrame([[profit(p, base["var_cost"], base["fixed"], s) for p in prices] for s in subs],
+                     index=pd.Index(subs, name="subs"), columns=pd.Index(prices, name="price"))
+print("\nProfit data table:\n", table.astype(int))
+
+# Tornado: swing in profit when each input moves between a low and high estimate
+ranges = {"price": (27, 33), "var_cost": (16.2, 19.8), "fixed": (21600, 26400), "subs": (1500, 3500)}
+swings = []
+for k, (low, high) in ranges.items():
+    p_low, p_high = profit(**{**base, k: low}), profit(**{**base, k: high})
+    swings.append({"input": k, "profit_low": p_low, "profit_high": p_high, "swing": abs(p_high - p_low)})
+print("\nTornado (largest swing first):\n", pd.DataFrame(swings).sort_values("swing", ascending=False).to_string(index=False))
+
+# Monte Carlo: uncertain subscribers and variable cost
+rng = np.random.default_rng(0)
+n = 20000
+sim_subs = rng.triangular(1500, 2500, 3500, n)
+sim_cost = rng.normal(18, 1.0, n)
+sim = profit(base["price"], sim_cost, base["fixed"], sim_subs)
+print(f"\nMonte Carlo ({n:,} runs): mean profit {sim.mean():,.0f}, "
+      f"5th–95th pct [{np.percentile(sim, 5):,.0f}, {np.percentile(sim, 95):,.0f}], "
+      f"P(loss) = {np.mean(sim < 0):.1%}")
+```
+
+The tornado output shows which assumption deserves research: the subscriber estimate dominates, so a pre-launch waitlist test would be far more valuable than negotiating fixed costs. The Monte Carlo summary turns a single "base profit 6,000" into a range and a **probability of loss** — a much more honest basis for a decision.
+
+## [mistakes] Common mistakes
+
+- **Hard-coded numbers inside formulas** — scenarios and data tables can't change them.
+- **Inputs scattered across sheets** — users can't see or change assumptions.
+- **Only a base case** — no sense of risk.
+- **Varying inputs by unrealistic ranges** in sensitivity (±10% for everything when volume is far more uncertain than rent).
+- **Ignoring relationships between inputs** (higher price usually means lower volume — model elasticity).
+- **Treating model outputs as facts** — always state the assumptions next to the result.
+
+## [summary] Summary
+
+- Build models as **inputs → calculations → outputs → checks**.
+- **Goal Seek** finds the input for a target; **Scenario Manager** compares input sets; **Data Tables** show sensitivity across one or two inputs.
+- **Tornado** sensitivity ranks which assumptions matter; **Solver** optimises under constraints.
+- **Monte Carlo** turns uncertain inputs into a distribution of outcomes and risk probabilities.
+- Break-even volume = fixed costs / contribution margin per unit.

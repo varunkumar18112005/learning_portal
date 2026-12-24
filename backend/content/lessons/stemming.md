@@ -96,6 +96,30 @@ for stemmer in [PorterStemmer(), SnowballStemmer("english"), LancasterStemmer()]
     print(type(stemmer).__name__, [stemmer.stem(w) for w in words])
 ```
 
+## [simple] A simple program to start with
+
+Stemming cuts off the end of a word.
+
+```python
+def stem(word):
+    for ending in ["ing", "ed", "s"]:
+        if word.endswith(ending):
+            return word[:-len(ending)]
+    return word
+
+for word in ["playing", "played", "plays", "play"]:
+    print(word, "->", stem(word))
+```
+
+```output
+playing -> play
+played -> play
+plays -> play
+play -> play
+```
+
+**What it does:** All four words become "play", so a search for one of them finds them all. It is quick, but sometimes wrong: "running" would become "runn".
+
 ## [example] Worked example: stemming improves recall
 
 Query: "connecting devices". Documents: (1) "how to connect a device", (2) "device connections explained", (3) "printer setup".
@@ -103,7 +127,7 @@ Query: "connecting devices". Documents: (1) "how to connect a device", (2) "devi
 - No stemming: "devices" ≠ "device" and "connecting" ≠ "connect", so **no document shares a term** with the query.
 - With stemming: query → `connect devic`; doc 1 → `connect devic`, doc 2 → `devic connect explain` → **docs 1 and 2 match**.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import re

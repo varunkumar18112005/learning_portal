@@ -95,6 +95,29 @@ Read them aloud: the bias moves according to the average error; each weight move
 
 $\frac{\partial f}{\partial x}$, $f_x$ and $\partial_x f$ all mean the same thing.
 
+## [simple] A simple program to start with
+
+When there are two inputs, change only one and keep the other the same.
+
+```python
+def area(length, width):
+    return length * width
+
+small = 0.001
+change_length = (area(5 + small, 3) - area(5, 3)) / small
+change_width = (area(5, 3 + small) - area(5, 3)) / small
+
+print("If the length grows:", round(change_length, 2))
+print("If the width grows:", round(change_width, 2))
+```
+
+```output
+If the length grows: 3.0
+If the width grows: 5.0
+```
+
+**What it does:** A room is 5 long and 3 wide. Making it 1 longer adds 3 to the area. Making it 1 wider adds 5. Each answer is one partial derivative.
+
 ## [example] Worked example: one gradient-descent step
 
 Data: one point $x = 2$, $y = 5$. Model $\hat{y} = wx + b$, start at $w = 1$, $b = 0$, learning rate 0.05.
@@ -104,7 +127,7 @@ Data: one point $x = 2$, $y = 5$. Model $\hat{y} = wx + b$, start at $w = 1$, $b
 3. Update: $w = 1 - 0.05(-12) = 1.6$, $b = 0 - 0.05(-6) = 0.3$.
 4. New prediction $1.6 \cdot 2 + 0.3 = 3.5$; new loss $(3.5 - 5)^2 = 2.25$. The loss dropped from 9 to 2.25.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

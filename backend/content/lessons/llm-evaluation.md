@@ -93,11 +93,41 @@ First explain your reasoning briefly, then output: SCORE: <1-5>"""
 # Frameworks: OpenAI Evals, promptfoo, DeepEval, RAGAS, Inspect, LangSmith, Braintrust
 ```
 
+## [simple] A simple program to start with
+
+Test a model with questions when you already know the answers.
+
+```python
+tests = [
+    ("Capital of France?", "Paris"),
+    ("2 + 2?", "4"),
+    ("Largest planet?", "Jupiter"),
+]
+model_answers = ["It is Paris.", "4", "Saturn"]
+
+correct = 0
+for (question, right), answer in zip(tests, model_answers):
+    ok = right in answer
+    correct = correct + ok
+    print(question, answer, "->", "correct" if ok else "wrong")
+
+print("Score:", correct, "of", len(tests))
+```
+
+```output
+Capital of France? It is Paris. -> correct
+2 + 2? 4 -> correct
+Largest planet? Saturn -> wrong
+Score: 2 of 3
+```
+
+**What it does:** Each answer is checked in the same way every time. After you change the prompt or the model, run the same test again and compare the scores.
+
 ## [example] Worked example: is B really better?
 
 100 questions; A correct on 79, B on 82. Paired breakdown: both right 74, only A 5, only B 8, both wrong 13. McNemar compares 5 vs 8: χ² = (|5 − 8| − 1)²/(5 + 8) = 4/13 = 0.31 → p ≈ 0.58 — no evidence of a real difference. You'd need many more items (or a bigger effect).
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np, re

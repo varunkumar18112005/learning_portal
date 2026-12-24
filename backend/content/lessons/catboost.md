@@ -113,6 +113,25 @@ model.fit(train, eval_set=valid, use_best_model=True)
 print(model.get_best_iteration(), model.get_feature_importance(prettified=True).head())
 ```
 
+## [simple] A simple program to start with
+
+CatBoost turns words into numbers. A simple way is to use the average result of each word.
+
+```python
+orders = [("Delhi", 1), ("Delhi", 0), ("Pune", 1), ("Pune", 1)]     # 1 = returned
+
+for city in ["Delhi", "Pune"]:
+    results = [returned for name, returned in orders if name == city]
+    print(city, "->", sum(results) / len(results))
+```
+
+```output
+Delhi -> 0.5
+Pune -> 1.0
+```
+
+**What it does:** In Delhi, 1 of 2 orders came back, so Delhi becomes 0.5. In Pune, both came back, so Pune becomes 1.0. CatBoost does this in a more careful way, so that the answer does not leak.
+
 ## [example] Worked example: ordered statistics vs naive encoding
 
 Category "rare_merchant" appears 3 times with targets 1, 1, 0; prior p = 0.1, a = 1.
@@ -151,6 +170,85 @@ print("will it be returned?", model.predict(new_order))
 
 You pass text columns such as `city` as they are. CatBoost encodes them for you.
 
-### How it works inside
+## [python_full] How it works inside
 
 Below is how CatBoost turns categories into numbers without leaking the answer, in a version you can run in the browser.
+
+```python
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import train_test_split
+
+def ordered_ts(categories, y, prior, a=1.0, seed=0):
+    """CatBoost-style ordered target statistic: each row uses only rows earlier in a random permutation."""
+    order = np.random.default_rng(seed).permutation(len(y))
+    sums, counts, out = {}, {}, np.empty(len(y))
+    for i in order:
+        c = categories[i]
+        out[i] = (sums.get(c, 0.0) + a * prior) / (counts.get(c, 0) + a)
+        sums[c] = sums.get(c, 0.0) + y[i]
+        counts[c] = counts.get(c, 0) + 1
+    return out
+
+# Practice question: rows in permutation order with targets 1, 0, 1, 1
+cats, ys, sums, cnt, res = ["A"] * 4, [1, 0, 1, 1], 0.0, 0, []
+for t in ys:
+    res.append((sums + 0.5) / (cnt + 1))
+    sums += t
+    cnt += 1
+print("ordered TS for A with targets 1,0,1,1:", np.round(res, 3).tolist())
+
+# Simulated payments data: a high-cardinality merchant feature with real but noisy signal
+rng = np.random.default_rng(0)
+n, n_merchants = 30_000, 6000
+merchant_rate = rng.beta(0.5, 8, n_merchants)
+merchant = rng.zipf(1.3, n) % n_merchants
+amount = rng.lognormal(3, 1, n)
+p = np.clip(merchant_rate[merchant] + 0.02 * (amount > 100), 0, 1)
+y = (rng.random(n) < p).astype(int)
+df = pd.DataFrame({"merchant": merchant, "amount": amount})
+tr_idx, te_idx = train_test_split(np.arange(n), test_size=0.3, random_state=0)
+tr, te = df.iloc[tr_idx].copy(), df.iloc[te_idx].copy()
+y_tr, y_te = y[tr_idx], y[te_idx]
+prior = y_tr.mean()
+
+# 1) naive target encoding: each training row's own label leaks into its feature
+stats = pd.DataFrame({"m": tr.merchant.values, "y": y_tr}).groupby("m").y.agg(["sum", "count"])
+naive_map = (stats["sum"] + prior) / (stats["count"] + 1)
+tr["te_naive"] = tr.merchant.map(naive_map).values
+te["te"] = te.merchant.map(naive_map).fillna(prior).values
+# 2) ordered target statistics (CatBoost), averaged over 4 permutations
+tr["te_ordered"] = np.mean([ordered_ts(tr.merchant.values, y_tr, prior, seed=s) for s in range(4)], axis=0)
+
+print(f"\n{'encoding':18s} train AUC  test AUC")
+for col in ["te_naive", "te_ordered"]:
+    m = HistGradientBoostingClassifier(max_iter=200, random_state=0).fit(tr[[col, "amount"]].values, y_tr)
+    tr_auc = roc_auc_score(y_tr, m.predict_proba(tr[[col, "amount"]].values)[:, 1])
+    te_auc = roc_auc_score(y_te, m.predict_proba(te[["te", "amount"]].values)[:, 1])
+    print(f"{col:18s} {tr_auc:9.3f} {te_auc:9.3f}")
+print("naive encoding looks great in training but generalises worse: its training feature contains the label")
+
+# Symmetric (oblivious) tree inference: d tests -> d-bit leaf index -> table lookup
+features = np.array([[120.0, 1, 0.3], [15.0, 0, 0.9], [300.0, 1, 0.05]])
+tests = [(0, 100.0), (1, 0.5), (2, 0.2)]                    # (feature, threshold) shared by every node at each depth
+leaf_values = np.linspace(-0.4, 0.4, 2 ** len(tests))
+idx = sum(((features[:, f] > thr).astype(int) << d) for d, (f, thr) in enumerate(tests))
+print("\noblivious tree leaf indices:", idx.tolist(), "-> values", leaf_values[idx].round(3).tolist())
+```
+
+## [mistakes] Common mistakes
+
+- **One-hot or label-encoding high-cardinality categoricals before passing them to CatBoost** — pass raw categories via `cat_features`.
+- **Naive target encoding** elsewhere in the pipeline — leaks the target.
+- **Mismatched category types** (int in training, string in serving).
+- **Ignoring early stopping** or using the test set as eval set.
+- **Using Ordered boosting on huge data** when Plain is much faster with similar accuracy — benchmark.
+
+## [summary] Key takeaways
+
+- CatBoost encodes categoricals with ordered target statistics — each row uses only earlier rows, so no target leakage.
+- Ordered boosting reduces prediction shift; symmetric trees give fast, regularised models.
+- It automatically combines categorical features and performs well with defaults.
+- Choose it for data rich in (high-cardinality) categorical features; benchmark against LightGBM/XGBoost.

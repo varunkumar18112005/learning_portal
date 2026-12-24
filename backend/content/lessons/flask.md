@@ -145,6 +145,33 @@ Flask apps are **WSGI** applications. Serve with `gunicorn -w 4 -b 0.0.0.0:8000 
 | Templates, ecosystem | mature, extensive | API-focused |
 | Best for | demos, server-rendered tools, legacy services | new ML/LLM APIs |
 
+## [simple] A simple program to start with
+
+A website connects each address with a function. Flask does this with `@app.get`.
+
+```python
+pages = {}
+
+def home():
+    return "Welcome!"
+
+def about():
+    return "We sell books."
+
+pages["/"] = home
+pages["/about"] = about
+
+print(pages["/"]())
+print(pages["/about"]())
+```
+
+```output
+Welcome!
+We sell books.
+```
+
+**What it does:** When somebody opens `/about`, the function `about` runs and its text goes to the browser. In Flask you write `@app.get("/about")` above the function.
+
 ## [example] Worked example: image classifier demo
 
 1. `create_app()` loads a small image model once and registers a blueprint.
@@ -201,6 +228,8 @@ Hello Asha
 404
 ```
 
+`<name>` in the address becomes the input of the function. An address that does not exist gives 404.
+
 ### Return JSON
 
 ```python
@@ -225,6 +254,8 @@ print(client.get("/products?max_price=100").get_json())
 [{'name': 'pen', 'price': 10}, {'name': 'bag', 'price': 750}]
 [{'name': 'pen', 'price': 10}]
 ```
+
+`request.args` holds the part after `?` in the address. With `max_price=100`, only the pen is left.
 
 ### Receive data and check it
 
@@ -255,6 +286,8 @@ print(reply.status_code, reply.get_json())
 200 {'bmi': 22.0}
 400 {'error': 'weight and height are required'}
 ```
+
+We read the data, check that both numbers are there, and only then calculate. If one is missing, the answer is 400.
 
 ### Show an HTML page
 

@@ -87,12 +87,35 @@ tok = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct")
 print(tok.apply_chat_template(ds[0]["messages"], tokenize=False))   # the exact training/inference format
 ```
 
+## [simple] A simple program to start with
+
+A base model only continues text. Instruction tuning teaches it to do what you ask.
+
+```python
+request = "Name a fruit."
+
+base_model = {request: "Name a vegetable. Name an animal."}
+tuned_model = {request: "Apple"}
+
+print("Request:", request)
+print("Before:", base_model[request])
+print("After:", tuned_model[request])
+```
+
+```output
+Request: Name a fruit.
+Before: Name a vegetable. Name an animal.
+After: Apple
+```
+
+**What it does:** Before, the model thinks it is reading a list of tasks and writes more of them. After seeing many pairs of request and answer, it answers. (These answers are written by hand to show the difference.)
+
 ## [example] Worked example: Self-Instruct filtering
 
 Existing pool: "Write a poem about the sea." New candidate: "Write a short poem about the ocean."
 ROUGE-L uses the longest common subsequence (LCS) of words: "write a poem about the" = 5 words. Precision 5/7, recall 5/6 → F = 2PR/(P+R) = 0.769 > 0.7 → **rejected** as a near-duplicate. "Summarise this contract in three bullet points." shares almost nothing → kept.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

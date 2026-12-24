@@ -105,6 +105,35 @@ The inverse CDF (quantile function) is used for sampling: if $U\sim\text{Uniform
 
 If $X$ is random, so is $g(X)$: a model's loss on a random example is itself a random variable. Its average over the data distribution is the **expected risk**.
 
+## [simple] A simple program to start with
+
+A random variable is a number that depends on chance.
+
+```python
+import random
+random.seed(3)
+
+def heads_in_three_tosses():
+    heads = 0
+    for toss in range(3):
+        if random.choice(["head", "tail"]) == "head":
+            heads = heads + 1
+    return heads
+
+for game in range(5):
+    print("Game", game + 1, "- heads:", heads_in_three_tosses())
+```
+
+```output
+Game 1 - heads: 2
+Game 2 - heads: 2
+Game 3 - heads: 1
+Game 4 - heads: 1
+Game 5 - heads: 2
+```
+
+**What it does:** Before each game we do not know the number of heads. It can be 0, 1, 2 or 3. That number is a random variable.
+
 ## [example] Worked example
 
 Joint PMF of $X$ = "user clicked" and $Y$ = "user bought":
@@ -118,7 +147,7 @@ Joint PMF of $X$ = "user clicked" and $Y$ = "user bought":
 2. Conditional: $P(Y=1\mid X=1) = 0.10/0.38 \approx 0.263$; $P(Y=1\mid X=0) = 0.02/0.62 \approx 0.032$.
 3. Independence check: $P(X=1)P(Y=1) = 0.0456 \ne 0.10$, so not independent. Clicking makes buying about 8× more likely, which is useful information for a purchase-prediction model.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

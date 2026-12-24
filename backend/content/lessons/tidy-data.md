@@ -116,6 +116,31 @@ Aggregations and joins only make sense when you know the grain. Joining `orders`
 - No merged cells, no blank rows/columns, no totals, no colour-as-data.
 - Codes and lookup values in separate tables (products, regions).
 
+## [simple] A simple program to start with
+
+In tidy data, each row is one fact. It is easier to work with.
+
+```python
+import pandas as pd
+
+wide = pd.DataFrame({"shop": ["A", "B"], "Jan": [10, 20], "Feb": [30, 40]})
+tidy = wide.melt(id_vars="shop", var_name="month", value_name="sales")
+
+print(tidy)
+print("Total for Feb:", tidy[tidy["month"] == "Feb"]["sales"].sum())
+```
+
+```output
+  shop month  sales
+0    A   Jan     10
+1    B   Jan     20
+2    A   Feb     30
+3    B   Feb     40
+Total for Feb: 70
+```
+
+**What it does:** `melt` turns the month columns into rows. Now each row says: this shop, this month, this amount.
+
 ## [example] Worked example: tidying a sales report
 
 A regional manager sends a sheet with months as columns, a "Total" row, and a column mixing product and size ("Latte-L"). Steps:
@@ -126,7 +151,7 @@ A regional manager sends a sheet with months as columns, a "Total" row, and a co
 4. Convert month names to real dates.
 5. Now any question is a simple group-by — and the totals can be **checked** against the original total row.
 
-## [python] Tidy a messy table with pandas
+## [python_full] Full program (longer)
 
 ```python
 import pandas as pd

@@ -75,11 +75,34 @@ for s in segments:
 # diarisation: pyannote.audio Pipeline.from_pretrained("pyannote/speaker-diarization-3.1")(wav)
 ```
 
+## [simple] A simple program to start with
+
+Speech recognition writes one letter for each short moment of sound, then cleans up the repeats.
+
+```python
+heard = "hh_e_ll_l_oo"          # _ means silence
+
+text = ""
+previous = ""
+for letter in heard:
+    if letter != previous and letter != "_":
+        text = text + letter
+    previous = letter
+
+print(text)
+```
+
+```output
+hello
+```
+
+**What it does:** A long "hh" becomes one h. The silence between the two l's tells us that there are really two of them. The result is "hello".
+
 ## [example] Worked example: CTC collapse
 
 Frame outputs: `h h _ e e _ l l _ l o o` → collapse repeats: `h _ e _ l _ l o` → remove blanks: **hello**. The blank between the two l's is what allows a double letter.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -100,6 +100,29 @@ Gram–Schmidt turns any independent vectors into an orthonormal set: take each 
 
 For **centred** data vectors, orthogonality is the same as zero correlation: the covariance is proportional to the dot product.
 
+## [simple] A simple program to start with
+
+Two vectors are orthogonal (at a right angle) when their dot product is 0.
+
+```python
+def dot(a, b):
+    return a[0] * b[0] + a[1] * b[1]
+
+east = [1, 0]
+north = [0, 1]
+north_east = [1, 1]
+
+print("east and north:", dot(east, north))
+print("east and north-east:", dot(east, north_east))
+```
+
+```output
+east and north: 0
+east and north-east: 1
+```
+
+**What it does:** East and north form a right angle, so the answer is 0. East and north-east partly point the same way, so the answer is not 0.
+
 ## [example] Worked example: regression as projection
 
 Fit $y = w x$ (no intercept) to points $x = (1, 2, 3)$, $y = (2, 3, 7)$.
@@ -111,7 +134,7 @@ Fit $y = w x$ (no intercept) to points $x = (1, 2, 3)$, $y = (2, 3, 7)$.
 
 The least-squares fit is exactly the projection that leaves a perpendicular residual.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

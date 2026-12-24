@@ -77,11 +77,34 @@ results = search.search(search_text="parental leave", vector_queries=[Vectorized
 # az ml online-endpoint update -n churn --traffic "blue=90 green=10"
 ```
 
+## [simple] A simple program to start with
+
+On Azure, a workspace holds your data, your models and your endpoints. Here is the idea without an account.
+
+```python
+workspace = {"data": {}, "models": {}, "endpoints": {}}
+
+workspace["data"]["prices"] = [100, 200, 300]
+workspace["models"]["average:1"] = sum(workspace["data"]["prices"]) / 3
+workspace["endpoints"]["price-api"] = "average:1"
+
+model_name = workspace["endpoints"]["price-api"]
+print("The endpoint uses:", model_name)
+print("Answer:", workspace["models"][model_name])
+```
+
+```output
+The endpoint uses: average:1
+Answer: 200.0
+```
+
+**What it does:** `average:1` is a name with a version number. The endpoint points to one version, so you can change to a new one later. This program only imitates Azure.
+
 ## [example] Worked example: TPM planning
 
 Peak 40 requests/min × (2,000 prompt + 500 completion tokens) = 100K TPM needed; request `max_tokens` 1,000 reserves more against quota → budget ~120K TPM; choose a 150K TPM deployment (or provisioned throughput if steady) and implement retry-after handling.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

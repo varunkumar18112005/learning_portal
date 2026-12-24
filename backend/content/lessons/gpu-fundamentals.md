@@ -88,11 +88,34 @@ print(torch.cuda.max_memory_allocated() / 1e9, "GB peak")
 # profiling: torch.profiler.profile(activities=[CPU, CUDA]) ; nsys profile python train.py ; nvidia-smi dmon
 ```
 
+## [simple] A simple program to start with
+
+A GPU is fast because it does very many small calculations at the same time.
+
+```python
+import math
+
+calculations = 1000
+
+def time_needed(workers):
+    return math.ceil(calculations / workers)
+
+print("CPU with 8 workers:", time_needed(8), "steps")
+print("GPU with 1000 workers:", time_needed(1000), "step")
+```
+
+```output
+CPU with 8 workers: 125 steps
+GPU with 1000 workers: 1 step
+```
+
+**What it does:** A CPU has a few strong workers. A GPU has thousands of simple ones. Training a model is mostly multiplication that can be shared, so the GPU wins.
+
 ## [example] Worked example: decode speed bound
 
 8B model in BF16 = 16 GB of weights. GPU bandwidth 3.35 TB/s → reading all weights takes 16/3350 s ≈ 4.8 ms → at batch 1, at most ~**209 tokens/s** per sequence (before KV cache reads and overheads). Batch 32 shares each read → up to ~32× the aggregate tokens/s until compute becomes the limit.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import time

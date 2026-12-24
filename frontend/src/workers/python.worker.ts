@@ -113,7 +113,8 @@ self.onmessage = async (e: MessageEvent) => {
     self.postMessage({ id, type: "status", status: "loading-packages" });
     await py.loadPackagesFromImports((setup ?? "") + "\n" + code);
     if (/matplotlib/.test(code)) {
-      await py.runPythonAsync("import matplotlib\nmatplotlib.use('AGG')");
+      // Charts are shown under the output, so plt.show()'s "non-interactive" warning would only confuse learners.
+      await py.runPythonAsync("import matplotlib, warnings\nmatplotlib.use('AGG')\nwarnings.filterwarnings('ignore', message='.*non-interactive.*')");
     }
     await py.runPythonAsync(HARNESS);
     self.postMessage({ id, type: "status", status: "running" });

@@ -107,6 +107,29 @@ $\mathbf{A}\mathbf{x}$ (shape $(m \times n)(n) \rightarrow (m)$) is the same rul
 
 Each of the $n \cdot m$ outputs needs $k$ multiply-adds, so the cost is $n \cdot k \cdot m$. A layer mapping 4096 → 4096 features for a batch of 2048 tokens costs about $2048 \times 4096 \times 4096 \approx 3.4 \times 10^{10}$ multiply-adds. This is why GPUs, which run thousands of these in parallel, are essential.
 
+## [simple] A simple program to start with
+
+Matrix multiplication can work out several bills at once.
+
+```python
+import numpy as np
+
+quantities = np.array([
+    [2, 1],      # Asha buys 2 pens, 1 book
+    [0, 3],      # Ben buys 0 pens, 3 books
+])
+prices = np.array([10, 50])
+
+bills = quantities @ prices
+print(bills)
+```
+
+```output
+[ 70 150]
+```
+
+**What it does:** The `@` sign multiplies each row by the prices and adds the results. Asha: 2×10 + 1×50 = 70. Ben: 0×10 + 3×50 = 150.
+
 ## [example] Worked example: a tiny neural layer
 
 A batch of 2 inputs with 3 features each passes through a layer with 2 outputs:
@@ -122,7 +145,7 @@ Row 2: $(0 + 2 + 0,\ 0 + 0 + 1) = (2, 1)$.
 
 Add the bias (broadcast): $\mathbf{Y} = \begin{bmatrix} 1.5 & 0.5 \\ 2.5 & 0.5 \end{bmatrix}$, shape (2, 2). One matrix multiplication processed the whole batch.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

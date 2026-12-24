@@ -105,6 +105,31 @@ Ship when the effect is statistically significant **and** practically meaningful
 
 ::viz[confidence-intervals]
 
+## [simple] A simple program to start with
+
+Show version A to half of the visitors and version B to the other half, then compare.
+
+```python
+a_visitors, a_buyers = 1000, 50
+b_visitors, b_buyers = 1000, 80
+
+a_rate = a_buyers / a_visitors
+b_rate = b_buyers / b_visitors
+both = (a_buyers + b_buyers) / (a_visitors + b_visitors)
+error = (both * (1 - both) * (1 / a_visitors + 1 / b_visitors)) ** 0.5
+z = (b_rate - a_rate) / error
+
+print("A:", a_rate * 100, "%   B:", b_rate * 100, "%")
+print("z =", round(z, 2), "->", "B is better" if z > 1.96 else "not sure yet")
+```
+
+```output
+A: 5.0 %   B: 8.0 %
+z = 2.72 -> B is better
+```
+
+**What it does:** `z` says how big the difference is compared with normal luck. Above 1.96, we are fairly sure that the difference is real.
+
 ## [example] Worked example: a new checkout button
 
 - Baseline conversion 4.0%, MDE 10% relative → ≈ 39,500 users per group (see practice question); with 12,000 eligible users per day split in two, that's about 7 days → run **14 days** (two full weeks).
@@ -114,7 +139,7 @@ Ship when the effect is statistically significant **and** practically meaningful
 
 The simulation below draws its own random sample with a true +10% lift, so its observed numbers differ from this example — which is itself a useful reminder of how much results vary from test to test.
 
-## [python] Power, SRM, analysis and the peeking problem
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

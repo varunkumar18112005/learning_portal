@@ -126,6 +126,28 @@ Length, punctuation and keyword counts; sentiment; TF-IDF + SVD; sentence embedd
 3. Evaluate with cross-validation (time-aware where needed); keep features that help.
 4. Check importance and stability; monitor feature distributions in production.
 
+## [simple] A simple program to start with
+
+Make new columns that say more than the original ones.
+
+```python
+import pandas as pd
+
+houses = pd.DataFrame({"price": [300000, 200000], "size": [100, 50], "built": [2000, 2015]})
+
+houses["price_per_metre"] = houses["price"] / houses["size"]
+houses["age"] = 2025 - houses["built"]
+print(houses[["price_per_metre", "age"]])
+```
+
+```output
+   price_per_metre  age
+0           3000.0   25
+1           4000.0   10
+```
+
+**What it does:** The second house is cheaper, but it costs more per square metre. That is easier to see in the new column.
+
 ## [example] Worked example: predicting store sales
 
 Raw: daily sales per store, promotions, store metadata.
@@ -142,7 +164,7 @@ Raw: daily sales per store, promotions, store metadata.
 
 A model on raw columns only (store ID, date, promo) scored a mean absolute percentage error of 24%; with these features, 11%. Validation used a rolling time-based split, and every lag/rolling feature was shifted so the target never leaked.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -96,6 +96,27 @@ print(lem.lemmatize("running"), lem.lemmatize("running", pos="v"), lem.lemmatize
 | speed | very fast | slower |
 | best for | search recall, quick BoW | analytics, rich morphology, interpretability |
 
+## [simple] A simple program to start with
+
+Lemmatization changes a word to its dictionary form.
+
+```python
+dictionary = {"ran": "run", "running": "run", "better": "good", "mice": "mouse"}
+
+for word in ["ran", "running", "better", "mice", "table"]:
+    print(word, "->", dictionary.get(word, word))
+```
+
+```output
+ran -> run
+running -> run
+better -> good
+mice -> mouse
+table -> table
+```
+
+**What it does:** It looks the word up, so it knows that "mice" is "mouse". Cutting off the ending could never do that. If a word is not in the dictionary, it stays the same.
+
 ## [example] Worked example
 
 Sentence: "The children were running and saw better results."
@@ -111,7 +132,7 @@ Sentence: "The children were running and saw better results."
 
 Counting lemmas instead of surface forms merges "run/running/ran" into one term for analytics.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import re

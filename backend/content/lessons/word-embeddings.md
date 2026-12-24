@@ -108,6 +108,33 @@ model.wv.most_similar("king", topn=5)
 model.wv.most_similar(positive=["king", "woman"], negative=["man"], topn=1)   # analogy
 ```
 
+## [simple] A simple program to start with
+
+An embedding turns a word into numbers. Similar words get similar numbers.
+
+```python
+import math
+
+words = {              # royal, animal
+    "king":  [9, 0],
+    "queen": [8, 1],
+    "cat":   [0, 9],
+}
+
+def distance(a, b):
+    return round(math.dist(words[a], words[b]), 1)
+
+print("king and queen:", distance("king", "queen"))
+print("king and cat:", distance("king", "cat"))
+```
+
+```output
+king and queen: 1.4
+king and cat: 12.7
+```
+
+**What it does:** "king" and "queen" are close to each other; "cat" is far away. Here we chose the numbers ourselves. A real model learns hundreds of numbers for each word.
+
 ## [example] Worked example: cosine similarity and an analogy
 
 Toy 3-d vectors: king (0.9, 0.8, 0.1), queen (0.9, 0.1, 0.8), man (0.2, 0.9, 0.1), woman (0.2, 0.1, 0.9).
@@ -116,7 +143,7 @@ Toy 3-d vectors: king (0.9, 0.8, 0.1), queen (0.9, 0.1, 0.8), man (0.2, 0.9, 0.1
 - cos with queen: dot = 0.81 + 0 + 0.72 = 1.53; norms √1.62 = 1.273 and √1.46 = 1.208 → cos = 1.53 / 1.538 = 0.995.
 - The "royalty" dimension stayed, the "male" dimension was swapped for "female".
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

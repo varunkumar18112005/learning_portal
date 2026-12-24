@@ -111,6 +111,29 @@ Most failed dinners are caused by skipping the first two steps — and most fail
 - Agree the decision and how its effect will be measured.
 - Follow up: did it work? What did we learn? This feeds the next **Ask**.
 
+## [simple] A simple program to start with
+
+Every analysis follows the same steps: ask, prepare, clean, analyse, share.
+
+```python
+question = "Which day sells the most?"               # ask
+raw = ["Mon,10", "Tue,25", "Tue,25", "Wed,15"]        # prepare
+
+clean = {}                                           # clean: no repeats
+for line in raw:
+    day, amount = line.split(",")
+    clean[day] = int(amount)
+
+best = max(clean, key=clean.get)                     # analyse
+print(question, "->", best)                          # share
+```
+
+```output
+Which day sells the most? -> Tue
+```
+
+**What it does:** "Tue" was in the data twice by mistake. The dictionary keeps it only once. Always start with the question, not with the data.
+
 ## [example] Worked example: "Why are support tickets rising?"
 
 - **Ask**: Support lead wants to know whether to hire. Decision: hire 2 agents or fix root causes. Metric: tickets per 1,000 orders (not raw tickets — order volume grew).
@@ -122,7 +145,7 @@ Most failed dinners are caused by skipping the first two steps — and most fail
 
 The Python below walks through Process → Analyse on a small simulated ticket log.
 
-## [python] Process and analyse a ticket log
+## [python_full] Full program (longer)
 
 ```python
 import pandas as pd

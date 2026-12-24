@@ -83,11 +83,38 @@ data = pytesseract.image_to_data(img, output_type=pytesseract.Output.DICT)   # w
 # PaddleOCR: from paddleocr import PaddleOCR; PaddleOCR(lang="en").ocr("invoice.png")
 ```
 
+## [simple] A simple program to start with
+
+OCR reads letters from a picture. The simplest way is to compare shapes.
+
+```python
+letters = {
+    "I": ["010", "010", "010"],
+    "L": ["100", "100", "111"],
+    "T": ["111", "010", "010"],
+}
+
+def read(picture):
+    def same_pixels(letter):
+        return sum(a == b for a, b in zip("".join(letters[letter]), "".join(picture)))
+    return max(letters, key=same_pixels)
+
+print(read(["111", "010", "010"]))
+print(read(["100", "100", "110"]))
+```
+
+```output
+T
+L
+```
+
+**What it does:** Each letter is a small pattern of 0 and 1. We choose the letter with the most equal pixels. The second picture has one wrong pixel, but it is still read as L.
+
 ## [example] Worked example: CTC collapse
 
 Frames: `_ c c _ a a t _ t` → merge repeats → `_ c _ a t _ t` → remove blanks → **"catt"**. The blank between the two t's keeps the double letter — that's how CTC spells "letter" with two t's.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

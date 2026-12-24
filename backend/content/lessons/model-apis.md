@@ -111,11 +111,35 @@ def predict(req: PredictRequest):                       # plain def -> runs in t
 # run: uvicorn app:app --workers 4 ; test: fastapi.testclient.TestClient(app).post("/v1/predict", json={...})
 ```
 
+## [simple] A simple program to start with
+
+An API lets other programs ask your model a question.
+
+```python
+def predict_price(size):
+    return 2 * size
+
+def handle_request(request):
+    if "size" not in request:
+        return {"status": 400, "error": "size is missing"}
+    return {"status": 200, "price": predict_price(request["size"])}
+
+print(handle_request({"size": 100}))
+print(handle_request({"colour": "blue"}))
+```
+
+```output
+{'status': 200, 'price': 200}
+{'status': 400, 'error': 'size is missing'}
+```
+
+**What it does:** A request comes in, we check it, call the model and send an answer. 200 means "ok" and 400 means "your request has a mistake". FastAPI does the same over the internet.
+
 ## [example] Worked example: batching arithmetic
 
 A GPU model takes 20 ms for a batch of 1 and 30 ms for a batch of 16. Unbatched: 50 requests/s per GPU stream. Batched (16 per 30 ms) ≈ 533 requests/s, at the cost of waiting up to the batch window (e.g. 5 ms) — a 10× throughput gain for a small latency cost.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import json, time, uuid

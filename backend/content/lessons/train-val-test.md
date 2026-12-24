@@ -104,6 +104,31 @@ Common practice: retrain the chosen configuration on train + validation, then ev
 
 Fit scalers, imputers, encoders and feature selection on training data only; apply to validation and test (pipelines do this automatically).
 
+## [simple] A simple program to start with
+
+Keep some data hidden, so that you can test the model fairly.
+
+```python
+from sklearn.model_selection import train_test_split
+
+data = list(range(1, 11))
+
+train, rest = train_test_split(data, test_size=0.4, random_state=0)
+validation, test = train_test_split(rest, test_size=0.5, random_state=0)
+
+print("Learn from:", train)
+print("Choose settings with:", validation)
+print("Final exam:", test)
+```
+
+```output
+Learn from: [2, 7, 8, 4, 1, 6]
+Choose settings with: [9, 3]
+Final exam: [5, 10]
+```
+
+**What it does:** It is like school: you study with the exercises (train), practise with a mock test (validation) and then take the real exam (test). You must not see the exam questions before.
+
 ## [example] Worked example: three ways to split the same data
 
 A churn dataset: 50,000 rows, one row per customer-month, 10,000 customers, two years.
@@ -114,7 +139,7 @@ A churn dataset: 50,000 rows, one row per customer-month, 10,000 customers, two 
 
 Production AUC after launch: 0.80. Only the third split predicted reality; the first overstated performance by 11 points. The code below reproduces the same pattern on simulated data (random split ≈ 0.76, grouped ≈ 0.60).
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

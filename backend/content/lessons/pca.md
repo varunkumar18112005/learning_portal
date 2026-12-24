@@ -84,6 +84,32 @@ Imagine a cloud of points shaped like a flattened rugby ball floating in 3-D. Mo
 
 PCA finds these natural axes of the cloud: the longest one first (PC1), then the next longest at a right angle (PC2), and so on. If the ball is very flat, you can describe each point using just its position along PC1 and PC2 — two numbers instead of three — and lose almost nothing.
 
+## [simple] A simple program to start with
+
+PCA turns many columns into fewer columns and keeps most of the information.
+
+```python
+from sklearn.decomposition import PCA
+
+# maths marks, science marks
+students = [[50, 52], [60, 61], [70, 69], [80, 82], [90, 91]]
+
+pca = PCA(n_components=1)
+smaller = pca.fit_transform(students)
+
+print("Before:", len(students[0]), "columns")
+print("After:", len(smaller[0]), "column")
+print("Information kept:", round(pca.explained_variance_ratio_[0] * 100, 1), "%")
+```
+
+```output
+Before: 2 columns
+After: 1 column
+Information kept: 99.9 %
+```
+
+**What it does:** A student with high maths marks here also has high science marks. So one number per student is almost as good as two.
+
 ## [analogy] Real-world analogy
 
 Photographing a sculpture: you want a single photo that shows as much of its shape as possible. You walk around it and pick the angle where the sculpture looks **widest and most spread out** — a photo from the end would show only a small blob. PCA picks the "camera angle" (projection) that preserves the most spread.
@@ -167,7 +193,7 @@ PCA's directions are eigenvectors; explore what eigenvectors mean geometrically 
 
 ::viz[vector-transform]
 
-## [python] Python implementation
+## [python_full] Full program (longer)
 
 PCA from scratch via eigendecomposition and via SVD, verified against scikit-learn:
 

@@ -130,6 +130,33 @@ for epoch in range(30):
 
 Standardise numeric features; embed categorical features (learned embedding vectors) or one-hot encode them; handle missing values explicitly.
 
+## [simple] A simple program to start with
+
+Data moves forward through the layers, from input to output.
+
+```python
+import numpy as np
+
+inputs = np.array([1, 2])
+layer1 = np.array([[1, 0, 2], [1, 3, 0]])
+layer2 = np.array([1, 1, 1])
+
+hidden = np.maximum(0, inputs @ layer1)
+output = hidden @ layer2
+
+print("2 inputs:", inputs)
+print("3 hidden values:", hidden)
+print("1 output:", output)
+```
+
+```output
+2 inputs: [1 2]
+3 hidden values: [3 6 2]
+1 output: 11
+```
+
+**What it does:** `@` multiplies the inputs by the weights of the layer. 2 numbers become 3, and 3 numbers become 1. Nothing goes backwards.
+
 ## [example] Worked example: shapes and a forward pass
 
 Batch of 2 examples with 3 features → hidden 2 units (ReLU) → 2 classes (softmax).
@@ -142,7 +169,7 @@ $X = \begin{pmatrix}1 & 0 & 2 \\ 0 & 1 & 1\end{pmatrix}$, $W^{(1)} = \begin{pmat
 
 Shapes: (2,3)·(3,2) → (2,2) → (2,2)·(2,2) → (2,2). Parameters: 3·2 + 2 + 2·2 + 2 = 14.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

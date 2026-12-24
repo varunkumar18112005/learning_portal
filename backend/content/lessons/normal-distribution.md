@@ -108,6 +108,30 @@ $$-\log p(y\mid\hat{y}) = \frac{(y - \hat{y})^2}{2\sigma^2} + \log(\sigma\sqrt{2
 
 Minimising the negative log-likelihood with fixed $\sigma$ is minimising squared error.
 
+## [simple] A simple program to start with
+
+In a normal distribution, most values are close to the average.
+
+```python
+import random
+random.seed(1)
+
+heights = [random.gauss(165, 10) for i in range(10000)]
+
+near = [h for h in heights if 155 <= h <= 175]
+wide = [h for h in heights if 145 <= h <= 185]
+
+print("Within 10 cm of the average:", round(len(near) / 100), "%")
+print("Within 20 cm of the average:", round(len(wide) / 100), "%")
+```
+
+```output
+Within 10 cm of the average: 68 %
+Within 20 cm of the average: 96 %
+```
+
+**What it does:** `random.gauss(165, 10)` makes heights with an average of 165 and a spread (standard deviation) of 10. About 68% are within one spread and about 95% are within two.
+
 ## [example] Worked example
 
 API latency is roughly $\mathcal{N}(200\text{ ms}, 15^2)$.
@@ -117,7 +141,7 @@ API latency is roughly $\mathcal{N}(200\text{ ms}, 15^2)$.
 3. 3σ alert threshold: $200 + 3\times15 = 245$ ms. Under the model, about 0.13% of normal requests exceed it, roughly 13 false alarms per 10,000 requests.
 4. Reality check: real latencies are usually right-skewed with heavy tails, so far more than 0.13% will exceed 245 ms. Use percentiles (p95, p99) from data rather than trusting the normal tail.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

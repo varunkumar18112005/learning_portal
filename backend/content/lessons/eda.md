@@ -118,6 +118,33 @@ Plot the target rate and key features over time (drift, seasonality, pipeline ch
 
 Document findings as decisions: "drop 2% duplicate rows; log-transform income; target rate drifted from 6% to 9% → time-based split; `refund_amount` is leaky → remove; PR-AUC as the main metric".
 
+## [simple] A simple program to start with
+
+Look at your data before you do anything else.
+
+```python
+import pandas as pd
+
+sales = pd.DataFrame({
+    "city": ["Delhi", "Delhi", "Pune", "Pune", "Pune"],
+    "amount": [100, 200, 50, 70, 60],
+})
+print("Rows:", len(sales))
+print("Smallest and largest:", sales["amount"].min(), sales["amount"].max())
+print(sales.groupby("city")["amount"].mean())
+```
+
+```output
+Rows: 5
+Smallest and largest: 50 200
+city
+Delhi    150.0
+Pune      60.0
+Name: amount, dtype: float64
+```
+
+**What it does:** Three simple questions: how much data is there, what is the range, and how do the groups differ? Delhi has bigger sales on average.
+
 ## [example] Worked example: Simpson's paradox in EDA
 
 | Segment | 2023 customers | 2023 avg order | 2024 customers | 2024 avg order |
@@ -128,7 +155,7 @@ Document findings as decisions: "drop 2% duplicate rows; log-transform income; t
 
 Both segments' averages rose, but the overall average fell by 45% because the mix shifted toward small businesses. A model or dashboard built on the aggregate alone would draw the wrong conclusion; EDA by segment reveals the truth.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

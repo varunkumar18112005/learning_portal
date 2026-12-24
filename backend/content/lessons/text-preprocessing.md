@@ -97,6 +97,27 @@ sentences = [s.text for s in doc.sents]
 lemmas = [t.lemma_ for t in doc if not t.is_punct]
 ```
 
+## [simple] A simple program to start with
+
+Clean the text before you use it.
+
+```python
+text = "  Hello, WORLD!  This is   GREAT.  "
+
+text = text.lower()
+for mark in ",.!":
+    text = text.replace(mark, "")
+words = text.split()
+
+print(words)
+```
+
+```output
+['hello', 'world', 'this', 'is', 'great']
+```
+
+**What it does:** We make all letters small, remove the punctuation and split the text into words. Now "WORLD!" and "world" count as the same word.
+
 ## [example] Worked example: one review, two pipelines
 
 Raw: `<p>I did NOT like the café... 😡 Visit https://x.co or mail me@ex.com!!!</p>`
@@ -107,7 +128,7 @@ Raw: `<p>I did NOT like the café... 😡 Visit https://x.co or mail me@ex.com!!
 
 The code below reproduces these outputs and shows a classifier failing completely when "not" is dropped.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import re, unicodedata

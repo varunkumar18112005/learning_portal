@@ -110,6 +110,28 @@ Logistic regression: $p(y = 1\mid\mathbf{x}) = \sigma(\mathbf{w}^\top\mathbf{x})
 
 Minimising the average NLL is equivalent to minimising $\text{KL}(p_{\text{data}}\,\|\,p_\theta)$: making the model distribution as close as possible to the empirical data distribution.
 
+## [simple] A simple program to start with
+
+Maximum likelihood asks: which value explains the data best?
+
+```python
+# We tossed a coin 10 times and saw 7 heads.
+def likelihood(chance):
+    return chance ** 7 * (1 - chance) ** 3
+
+for chance in [0.3, 0.5, 0.7, 0.9]:
+    print(chance, "->", round(likelihood(chance), 5))
+```
+
+```output
+0.3 -> 8e-05
+0.5 -> 0.00098
+0.7 -> 0.00222
+0.9 -> 0.00048
+```
+
+**What it does:** The largest number belongs to 0.7. So the best guess for the chance of heads is 0.7, which is also 7 out of 10.
+
 ## [example] Worked example: a click-through rate
 
 An ad was shown 200 times and clicked 9 times. Model: each impression is Bernoulli($p$).
@@ -119,7 +141,7 @@ An ad was shown 200 times and clicked 9 times. Model: each impression is Bernoul
 3. Check the second derivative: $-\frac{9}{p^2} - \frac{191}{(1-p)^2} < 0$ ⇒ maximum.
 4. The NLL at the MLE (the "loss") is $-(9\log0.045 + 191\log0.955)\approx36.7$ nats, or 0.184 nats per impression, which is exactly the binary cross-entropy of predicting 0.045 for every impression.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

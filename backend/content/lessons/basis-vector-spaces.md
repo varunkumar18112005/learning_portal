@@ -101,6 +101,26 @@ If the basis is **orthonormal** (perpendicular unit vectors), $\mathbf{B}^{-1} =
 
 where r is the rank.
 
+## [simple] A simple program to start with
+
+Basis vectors are the building blocks from which you can make every other vector.
+
+```python
+import numpy as np
+
+right = np.array([1, 0])
+up = np.array([0, 1])
+
+point = 3 * right + 2 * up
+print(point)
+```
+
+```output
+[3 2]
+```
+
+**What it does:** Take 3 steps to the right and 2 steps up, and you reach the point (3, 2). With only `right` and `up`, you can reach any point on the page.
+
 ## [example] Worked example
 
 Basis $\mathbf{b}_1 = (1, 1)$, $\mathbf{b}_2 = (1, -1)$. Find the coordinates of $\mathbf{v} = (3, 1)$.
@@ -112,7 +132,7 @@ Basis $\mathbf{b}_1 = (1, 1)$, $\mathbf{b}_2 = (1, -1)$. Find the coordinates of
 
 Normalising the basis to unit length, $\frac{1}{\sqrt2}(1, 1)$ and $\frac{1}{\sqrt2}(1, -1)$, makes it orthonormal; then coordinates are dot products: $(3 + 1)/\sqrt2 \approx 2.83$ and $(3 - 1)/\sqrt2 \approx 1.41$.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

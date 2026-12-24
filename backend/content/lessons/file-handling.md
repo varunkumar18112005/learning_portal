@@ -44,27 +44,25 @@ quiz:
 
 ## [overview] What is file handling?
 
-Files are how data enters and leaves your programs. The core tool is `open()`, used inside a `with` block so the file is always closed:
+**File handling** means saving information in a file and reading it back. Variables disappear when the program ends; a file stays.
 
 ```pysnippet
-with open("notes.txt", "w", encoding="utf-8") as f:
-    f.write("first line\n")
+with open("notes.txt", "w") as file:
+    file.write("Buy milk")
 
-with open("notes.txt", encoding="utf-8") as f:
-    for line in f:
-        print(line.rstrip("\n"))
+with open("notes.txt", "r") as file:
+    print(file.read())
 ```
 
-Modes:
+The letter tells Python what you want to do:
 
-| Mode | Meaning |
+| Letter | Meaning |
 |---|---|
-| `"r"` | read text (default) |
-| `"w"` | write text — **truncates** existing file |
-| `"a"` | append text |
-| `"x"` | create; fail if the file exists |
-| `"rb"`, `"wb"` | read / write **binary** (images, pickles, model weights) |
-| `"r+"` | read and write |
+| `"r"` | read the file |
+| `"w"` | write a new file (old text is removed) |
+| `"a"` | add to the end of the file |
+
+`with` closes the file for you when you finish.
 
 ## [why] Why this matters for AI engineers
 
@@ -213,6 +211,8 @@ print("lines:", lines, "words:", words)
 lines: 2 words: 7
 ```
 
+The loop reads one line at a time. `line.split()` cuts the line into words, and `len` counts them.
+
 ### Write and read a CSV file
 
 CSV is a simple table: one row per line, with commas between the columns.
@@ -260,6 +260,8 @@ dark 14
 True
 ```
 
+`json.dump` writes the dictionary to the file and `json.load` reads it back. The last line shows that nothing has changed.
+
 ### Handle a missing file
 
 ```python
@@ -273,6 +275,8 @@ except FileNotFoundError:
 ```output
 That file does not exist
 ```
+
+Opening a file that does not exist gives a `FileNotFoundError`. We catch it and show a friendly message.
 
 ### Work with paths and folders
 
@@ -293,6 +297,8 @@ for path in sorted(folder.glob("*.txt")):
 feb.txt 12 bytes
 jan.txt 12 bytes
 ```
+
+`mkdir` makes the folder. `folder / "jan.txt"` joins a folder and a file name. `glob("*.txt")` finds all the text files.
 
 ## [mistakes] Common mistakes
 

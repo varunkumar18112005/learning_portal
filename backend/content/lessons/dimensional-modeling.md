@@ -116,13 +116,35 @@ Questions like *"latte sales by region on weekends"* are answered by filtering a
 ### Star schema vs one big table
 Wide flat tables are convenient for some tools and ML, but they duplicate attributes, make SCD handling and governance harder, and invite double counting when grains are mixed. Many teams keep a star schema as the core and generate flat tables from it.
 
+## [simple] A simple program to start with
+
+Keep the numbers in one table (facts) and the descriptions in others (dimensions).
+
+```python
+products = {1: "Pen", 2: "Book"}               # dimension: what is it?
+sales = [(1, 10), (2, 50), (1, 20)]            # fact: product id, amount
+
+totals = {}
+for product_id, amount in sales:
+    name = products[product_id]
+    totals[name] = totals.get(name, 0) + amount
+
+print(totals)
+```
+
+```output
+{'Pen': 30, 'Book': 50}
+```
+
+**What it does:** The sales table keeps only the id, so it stays small. If a product gets a new name, we change it in one place. This design is called a **star schema**.
+
 ## [example] Worked example: why region totals change with SCD type
 
 Customer 7 lived in **Lisbon** (South region) until March, then moved to **Porto** (North region). Their January–February sales should arguably stay in the South.
 - With **type 1** (overwrite), all their history moves to the North: last quarter's regional report changes retroactively.
 - With **type 2**, January–February facts point to the Lisbon version of the customer and March onwards to the Porto version.
 
-## [python] A star schema with SCD type 2 in SQLite
+## [python_full] Full program (longer)
 
 ```python
 import sqlite3

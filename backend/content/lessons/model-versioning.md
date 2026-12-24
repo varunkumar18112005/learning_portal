@@ -67,11 +67,35 @@ Software teams wouldn't ship code without git tags; models deserve the same. But
 - **Retention**: keep production versions and their data for audit windows; prune experiments.
 - **Documentation**: model cards (intended use, training data, metrics by slice, limitations).
 
+## [simple] A simple program to start with
+
+Give each model a version, so you know which one is in use and can go back.
+
+```python
+models = {
+    "v1": {"accuracy": 0.90},
+    "v2": {"accuracy": 0.85},
+}
+live = "v2"
+print("Live:", live, models[live])
+
+if models["v2"]["accuracy"] < models["v1"]["accuracy"]:
+    live = "v1"
+    print("v2 is worse, go back to", live)
+```
+
+```output
+Live: v2 {'accuracy': 0.85}
+v2 is worse, go back to v1
+```
+
+**What it does:** We keep the old model and its score. When the new one is worse, going back takes one line. Without versions, the old model would be lost.
+
 ## [example] Worked example: compatibility
 
 v2 contract inputs: `{age: int, income: float, region: str}`. v3 adds optional `tenure: int = 0` → minor (2→3 minor bump, compatible). v4 renames `income` → `annual_income` → **major** (clients break). v4 should be released as `3.0.0`-style major with a migration period (serve both routes).
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import hashlib, json, time

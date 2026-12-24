@@ -113,6 +113,28 @@ Name a cell `TaxRate` and write `=B2*TaxRate` — clearer than `=B2*$F$1` and sa
 ### Useful shortcuts (Excel, Windows)
 `Ctrl+Arrow` jump to edge of data · `Ctrl+Shift+Arrow` select to edge · `Ctrl+T` create Table · `F4` toggle `$` · `F2` edit cell · `Ctrl+`` ` show formulas · `Alt+=` AutoSum.
 
+## [simple] A simple program to start with
+
+A spreadsheet formula uses the cells in its own row. Here it is with the same idea in Python.
+
+```python
+rows = [
+    {"item": "Pen", "quantity": 4, "price": 10},
+    {"item": "Book", "quantity": 2, "price": 50},
+]
+
+for number, row in enumerate(rows, start=2):
+    total = row["quantity"] * row["price"]
+    print(f"=B{number}*C{number}", "->", row["item"], total)
+```
+
+```output
+=B2*C2 -> Pen 40
+=B3*C3 -> Book 100
+```
+
+**What it does:** When you copy `=B2*C2` down, it becomes `=B3*C3`. If a cell must not move, such as a tax rate, write it with dollar signs: `$F$1`.
+
 ## [example] Worked example: an order calculator
 
 Inputs: tax rate in `F1` (20%) and a discount threshold in `F2` (100). Order lines in `A:C` (product, quantity, unit price).
@@ -125,7 +147,7 @@ G2  =E2*(1+$F$1)                   total incl. tax
 
 If you forgot the `$` in `$F$1`, copying `G2` down would refer to `F2`, `F3`, … — the threshold or empty cells — silently producing wrong totals. The Python below reproduces the calculation and shows that bug.
 
-## [python] Relative vs absolute references, simulated
+## [python_full] Full program (longer)
 
 ```python
 import pandas as pd

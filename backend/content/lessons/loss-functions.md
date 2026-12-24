@@ -100,6 +100,28 @@ Drag points far away in the regression simulation and watch how strongly the squ
 
 Metrics like accuracy, F1 and AUC are piecewise-constant in the weights (zero gradient almost everywhere). We minimise a smooth **surrogate** (cross-entropy, hinge) that correlates with the metric, then tune thresholds on validation data.
 
+## [simple] A simple program to start with
+
+A loss is one number that says how wrong the predictions are.
+
+```python
+real_prices = [100, 200, 300]
+guesses = [110, 190, 330]
+
+total = 0
+for real, guess in zip(real_prices, guesses):
+    error = real - guess
+    total = total + error ** 2
+
+print("Mean squared error:", round(total / 3, 1))
+```
+
+```output
+Mean squared error: 366.7
+```
+
+**What it does:** The errors are -10, 10 and -30. We square them so that they are all positive and big mistakes count more. A smaller loss is better.
+
 ## [example] Worked example
 
 Three predictions of house prices (in \$k): truth (300, 250, 400), predicted (310, 240, 520).
@@ -111,7 +133,7 @@ Three predictions of house prices (in \$k): truth (300, 250, 400), predicted (31
 
 Under MSE the third house supplies 99% of the loss, so the model will contort itself to fix that one prediction. Huber and MAE spread attention more evenly.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

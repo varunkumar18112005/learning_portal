@@ -101,11 +101,37 @@ hits = client.query_points("docs", query=qvec, limit=10,
                            query_filter=models.Filter(must=[models.FieldCondition(key="lang", match=models.MatchValue(value="de"))]))
 ```
 
+## [simple] A simple program to start with
+
+A vector database stores lists of numbers and finds the closest one.
+
+```python
+import math
+
+database = {
+    "red apple": [9, 1],
+    "green apple": [8, 2],
+    "fast car": [1, 9],
+}
+
+def search(vector, how_many):
+    ordered = sorted(database, key=lambda name: math.dist(database[name], vector))
+    return ordered[:how_many]
+
+print(search([9, 2], how_many=2))
+```
+
+```output
+['red apple', 'green apple']
+```
+
+**What it does:** We sort everything by distance and take the closest two. A real vector database uses a clever index, so it does not have to compare with every item.
+
 ## [example] Worked example: memory budget
 
 10M chunks × 1024-d float32 = 41 GB for vectors alone; HNSW with M = 32 adds ≈ 10M × 32 × 2 × 4 bytes ≈ 2.6 GB of links (layer 0 has 2M links). With int8 scalar quantisation, vectors drop to 10 GB; with PQ (128 bytes/vector), 1.3 GB — keeping full vectors on disk for rescoring.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

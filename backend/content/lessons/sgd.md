@@ -109,6 +109,31 @@ With a constant learning rate, SGD doesn't settle exactly at the minimum: it bou
 - **Normalise inputs**: badly scaled features make SGD zig-zag.
 - **Data parallelism**: each GPU computes gradients on its own slice of the batch; gradients are averaged (all-reduce), equivalent to one large batch.
 
+## [simple] A simple program to start with
+
+Stochastic gradient descent learns from one example at a time.
+
+```python
+import random
+random.seed(1)
+
+data = [(1, 2), (2, 4), (3, 6), (4, 8)]     # y is always 2 * x
+weight = 0
+
+for step in range(50):
+    x, y = random.choice(data)
+    error = weight * x - y
+    weight = weight - 0.02 * error * x
+
+print("Learned weight:", round(weight, 2))
+```
+
+```output
+Learned weight: 2.0
+```
+
+**What it does:** At each step we pick one random example, see the error and correct the weight a little. It finds the rule "multiply by 2" without looking at all the data each time.
+
 ## [example] Worked example
 
 Fit $y = wx$ to three points $(1, 2), (2, 4), (3, 6)$ with squared loss $\frac12(wx - y)^2$, starting at $w = 0$, $\eta = 0.1$, batch size 1.
@@ -121,7 +146,7 @@ Per-example gradient: $(wx - y)x$.
 
 After one epoch (three updates) $w$ is already near the true value 2. Full-batch GD, with the same learning rate, would have taken just **one** step using the average gradient $-(2 + 8 + 18)/3 = -9.33$, reaching $w = 0.93$.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

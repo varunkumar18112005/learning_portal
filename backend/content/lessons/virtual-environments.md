@@ -120,6 +120,29 @@ Notebooks run in a kernel tied to one environment. Register the venv as a kernel
 - Rebuild environments from scratch occasionally to catch undeclared dependencies.
 - For deployment, build a Docker image from the lock file.
 
+## [simple] A simple program to start with
+
+Two projects may need different versions of the same package. Give each project its own box.
+
+```python
+project_a = {"pandas": "1.5"}
+project_b = {"pandas": "2.2"}
+
+print("Project A uses pandas", project_a["pandas"])
+print("Project B uses pandas", project_b["pandas"])
+
+project_b["pandas"] = "2.3"               # upgrade only B
+print("A is still on", project_a["pandas"])
+```
+
+```output
+Project A uses pandas 1.5
+Project B uses pandas 2.2
+A is still on 1.5
+```
+
+**What it does:** Each dictionary is like a virtual environment. An upgrade in project B does not break project A.
+
 ## [example] Worked example: "works on my machine"
 
 A teammate's training run gives different accuracy and a deprecation warning.

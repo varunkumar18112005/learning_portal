@@ -131,6 +131,31 @@ Lineage tools (OpenLineage/Marquez, dbt docs, Unity Catalog, DataHub) record whi
 
 Versioning conflicts with deletion obligations (GDPR right to erasure). Plan retention: expire old versions, use deletion vectors/rewrites in table formats, and document how deletions propagate to snapshots and trained models.
 
+## [simple] A simple program to start with
+
+Versioning lets you go back to the data that you used before.
+
+```python
+import copy
+
+versions = {}
+data = [10, 20, 30]
+versions["v1"] = copy.copy(data)
+
+data.append(9999)          # a mistake!
+versions["v2"] = copy.copy(data)
+
+print("v2:", versions["v2"])
+print("Go back to v1:", versions["v1"])
+```
+
+```output
+v2: [10, 20, 30, 9999]
+Go back to v1: [10, 20, 30]
+```
+
+**What it does:** We keep a copy with a name each time the data changes. When we find a mistake in v2, we can still use v1. Tools such as DVC do this for big files.
+
 ## [example] Worked example: a label correction round
 
 A sentiment dataset (v3, hash `a1f…`, 50k examples) trains model M3 (F1 0.86).
@@ -139,7 +164,7 @@ A sentiment dataset (v3, hash `a1f…`, 50k examples) trains model M3 (F1 0.86).
 2. M4 trained on v4 reaches F1 0.88 on the **fixed, versioned** test set `test-v2`.
 3. A month later, a stakeholder asks why predictions changed for product reviews. The registry shows M4 ← dataset v4 ← labelling round 4; the diff shows 300 product-review labels flipped from neutral to negative after a guideline update. Question answered in minutes.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import hashlib, io, json

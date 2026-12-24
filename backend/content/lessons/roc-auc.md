@@ -107,6 +107,31 @@ Plots precision vs recall; baseline precision = positive rate. **Average precisi
 - **Uncertainty**: compute confidence intervals (bootstrap, DeLong) before declaring a winner.
 - **Multi-class**: one-vs-rest or one-vs-one averaging (macro/weighted).
 
+## [simple] A simple program to start with
+
+AUC asks: does the model give a higher score to the ill person than to the healthy one?
+
+```python
+ill = [0.9, 0.8, 0.4]
+healthy = [0.5, 0.3, 0.1]
+
+good_pairs = 0
+for a in ill:
+    for b in healthy:
+        if a > b:
+            good_pairs = good_pairs + 1
+
+print("Good pairs:", good_pairs, "of", len(ill) * len(healthy))
+print("AUC:", round(good_pairs / (len(ill) * len(healthy)), 2))
+```
+
+```output
+Good pairs: 8 of 9
+AUC: 0.89
+```
+
+**What it does:** We compare every ill person with every healthy person. An AUC of 1 is perfect. 0.5 is the same as guessing.
+
 ## [example] Worked example: ROC by hand
 
 Scores and labels (sorted): 0.9 (+), 0.8 (−), 0.7 (+), 0.4 (+), 0.3 (−), 0.2 (−). 3 positives, 3 negatives.
@@ -123,7 +148,7 @@ Scores and labels (sorted): 0.9 (+), 0.8 (−), 0.7 (+), 0.4 (+), 0.3 (−), 0.2
 
 Area: from FPR 0 to 0.33 the curve is at TPR 0.33 → 0.111; from 0.33 to 1.0 at TPR 1.0 → 0.667. **AUC = 0.778** = 7/9 correctly ordered pairs.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

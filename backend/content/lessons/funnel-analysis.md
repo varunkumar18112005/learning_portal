@@ -87,11 +87,30 @@ Estimated gain = users reaching the step × plausible uplift × downstream conve
 ### Tools
 SQL on event tables; GA4 funnel explorations; product analytics tools (Amplitude, Mixpanel); pandas.
 
+## [simple] A simple program to start with
+
+A funnel shows at which step people leave.
+
+```python
+steps = [("Visit", 1000), ("Add to cart", 300), ("Pay", 60)]
+
+for (step, people), (next_step, next_people) in zip(steps, steps[1:]):
+    percent = round(next_people / people * 100)
+    print(step, "->", next_step, ":", percent, "% continue")
+```
+
+```output
+Visit -> Add to cart : 30 % continue
+Add to cart -> Pay : 20 % continue
+```
+
+**What it does:** 30% put something in the cart, but only 20% of those pay. So the payment page is a good place to look for problems.
+
 ## [example] Worked example
 
 Mobile checkout→purchase is 52% vs desktop 74%. Mobile has 55% of checkouts. Raising mobile to 65% would add ≈ 0.55 × 6,000 × 0.13 ≈ 430 purchases per period. Session recordings show the address form errors on small screens → fix and A/B test.
 
-## [python] A strict, windowed user funnel from raw events
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

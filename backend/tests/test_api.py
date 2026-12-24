@@ -79,7 +79,7 @@ def test_modules_and_lessons(client):
     t = client.get("/api/topics/self-attention").json()
     lesson = t["lesson"]
     keys = [s["key"] for s in lesson["sections"]]
-    for k in ["overview", "math", "derivation", "example", "simulation", "python", "mistakes", "summary", "research"]:
+    for k in ["overview", "math", "derivation", "example", "simulation", "simple", "python_full", "mistakes", "summary", "research"]:
         assert k in keys
     assert lesson["has_quiz"] and lesson["practice"] and lesson["interview"]
     assert client.get("/api/topics/does-not-exist").status_code == 404

@@ -44,23 +44,24 @@ quiz:
 
 ## [overview] What is object-oriented programming?
 
-**Object-oriented programming (OOP)** organises code around **objects** that bundle **data** (attributes) with **behaviour** (methods). A **class** is the blueprint; an **object** (instance) is one thing built from it.
+**Object-oriented programming** keeps the data and the actions that belong together in one place.
+
+- A **class** is a plan, like the drawing of a house.
+- An **object** is a real thing made from the plan, like the house itself.
 
 ```pysnippet
-class Counter:
-    def __init__(self, start=0):      # constructor: set up the new object
-        self.count = start            # instance attribute
+class Dog:
+    def __init__(self, name):
+        self.name = name
 
-    def increment(self, by=1):        # method
-        self.count += by
-        return self.count
+    def bark(self):
+        print(self.name, "says woof")
 
-c = Counter()          # create an instance
-c.increment()          # 1
-c.increment(5)         # 6
+my_dog = Dog("Rex")
+my_dog.bark()
 ```
 
-The four classic OOP principles — **encapsulation, abstraction, inheritance, polymorphism** — each get their own lesson next.
+`__init__` runs when you make the object and saves its details. `self` means "this object". A function inside a class is called a **method**.
 
 ## [why] Why this matters for AI engineers
 
@@ -231,6 +232,8 @@ area: 20
 perimeter: 18
 ```
 
+The object remembers its width and height, so `room.area()` needs no input.
+
 ### Print an object in a readable way
 
 ```python
@@ -309,6 +312,8 @@ print("items:", len(cart.items), "total:", cart.total())
 ```output
 items: 2 total: 760
 ```
+
+The cart keeps a list of `Item` objects. `total()` goes through the list and adds up their prices.
 
 ### dataclass: less typing for classes that hold data
 

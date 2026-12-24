@@ -49,17 +49,16 @@ quiz:
 
 ## [overview] What are strings?
 
-A **string** (`str`) is an **immutable sequence of Unicode characters**:
+A **string** is text. You write it inside quotes:
 
 ```pysnippet
-s = "Large Language Model"
-s2 = 'single quotes work too'
-doc = """Triple quotes
-span multiple lines."""
-path = r"C:\data\new"          # raw string: backslashes are literal
+name = "Asha"
+city = 'Chennai'
 ```
 
-Strings support indexing, slicing, iteration, `in`, concatenation (`+`), repetition (`*`) and dozens of methods. Because they're immutable, every method **returns a new string**.
+Each letter has a position, and counting starts at **0**. In `"Asha"`, position 0 is `A` and position 1 is `s`.
+
+You can join strings, cut out a part, change them to capital letters, search in them and more. A string itself never changes: `name.upper()` gives you a **new** string and leaves `name` as it was.
 
 ## [why] Why this matters for AI engineers
 
@@ -88,6 +87,8 @@ s[::2]             # every second character
 ```
 
 Slices never raise IndexError; out-of-range bounds are clipped.
+
+`word[0:3]` starts at position 0 and stops **before** position 3, so you get three letters. A step of `-1` reads the word backwards.
 
 ### Essential methods
 
@@ -229,6 +230,8 @@ print(" | ".join(fruits))
 apple | banana | mango
 ```
 
+`split(",")` cuts the text at every comma and gives a list. `join` does the opposite and puts ` | ` between the items.
+
 ### Format numbers in an f-string
 
 ```python
@@ -247,6 +250,8 @@ Rating: 87.6%
 |Laptop    |    Laptop|
 ```
 
+`,.2f` adds a comma for thousands and keeps 2 decimals. `.1%` shows a percentage. `<10` and `>10` fill up to 10 places with spaces.
+
 ### Check what a string contains
 
 ```python
@@ -263,6 +268,8 @@ True
 True
 ```
 
+`isdigit` asks "only digits?" and `isalpha` asks "only letters?". `in` looks for a character anywhere in the text.
+
 ### Is it a palindrome?
 
 ```python
@@ -278,6 +285,8 @@ else:
 ```output
 Level reads the same backwards
 ```
+
+We change the word to small letters and compare it with itself read backwards. "level" is the same in both directions.
 
 ### Count the vowels
 
@@ -296,6 +305,8 @@ print("Vowels:", vowels)
 Vowels: 6
 ```
 
+The loop looks at one letter at a time. If the letter is one of a, e, i, o, u, we add 1.
+
 ### Find patterns with re
 
 `re` searches for a pattern instead of exact text. `\d+` means "one or more digits".
@@ -313,6 +324,8 @@ print(re.search(r"Order (\d+)", message).group(1))
 ['1523', '12', '98765']
 1523
 ```
+
+`findall` gives every number in the text. `search` finds the number that comes after the word "Order".
 
 ## [mistakes] Common mistakes
 

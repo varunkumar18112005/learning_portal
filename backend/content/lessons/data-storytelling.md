@@ -97,6 +97,34 @@ Ranges and confidence statements, assumptions made explicit, what you couldn't m
 ### 8. The recommendation
 Specific action + owner + timing + expected impact + how you'll measure it.
 
+## [simple] A simple program to start with
+
+Do not only show a number. Say what happened, why, and what to do.
+
+```python
+customers = 1000
+left = 80
+left_after_bad_support = 60
+
+print("Number only:", left / customers * 100, "% of the customers left")
+print()
+print("Story:")
+print("-", left, "customers left this month.")
+print("-", round(left_after_bad_support / left * 100), "% of them had a bad support call.")
+print("- Improve support first.")
+```
+
+```output
+Number only: 8.0 % of the customers left
+
+Story:
+- 80 customers left this month.
+- 75 % of them had a bad support call.
+- Improve support first.
+```
+
+**What it does:** The number makes people ask "so what?" The story gives them a reason and a next step.
+
 ## [example] Worked example: from findings to story
 
 Findings from a churn analysis: (1) churn rose from 3.1% to 3.8% per month; (2) customers not completing onboarding churn 2.3× more; (3) 35% don't complete onboarding; (4) step 3 (connecting a bank account) is where most drop off; (5) many other small correlations.
@@ -108,7 +136,7 @@ Story:
 - **Resolution**: simplify step 3 and A/B test; estimated churn reduction shown with a range.
 - Finding (5) goes in the appendix.
 
-## [python] Generate the headline numbers and an action-titled chart
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

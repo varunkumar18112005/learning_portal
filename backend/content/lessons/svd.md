@@ -120,6 +120,28 @@ Centre the data, $\mathbf{X}_c = \mathbf{X} - \bar{\mathbf{x}}$, and take $\math
 
 ::viz[pca]
 
+## [simple] A simple program to start with
+
+SVD breaks a table into simple patterns, ordered from most to least important.
+
+```python
+import numpy as np
+
+ratings = np.array([
+    [5, 5, 1],
+    [4, 4, 1],
+    [1, 1, 5],
+])
+U, sizes, V = np.linalg.svd(ratings)
+print("Importance of each pattern:", sizes.round(2))
+```
+
+```output
+Importance of each pattern: [9.5  4.56 0.  ]
+```
+
+**What it does:** Rows are people and columns are films. The first two numbers are large and the last is 0, so two patterns are enough to describe the whole table.
+
 ## [example] Worked example: a tiny recommender
 
 Ratings of 4 users for 3 films (two users like action, two like romance):
@@ -128,7 +150,7 @@ $$\mathbf{R} = \begin{bmatrix} 5 & 4 & 0 \\ 4 & 5 & 1 \\ 0 & 1 & 5 \\ 1 & 0 & 4 
 
 The SVD gives singular values of roughly 9.26, 6.19 and 1.40. The first two capture $\frac{9.26^2 + 6.19^2}{9.26^2 + 6.19^2 + 1.40^2} \approx 98.5\%$ of the energy. So a rank-2 model, with an "action" factor and a "romance" factor, explains almost everything. Each user becomes a 2-number taste vector and each film a 2-number profile; a predicted rating is their dot product. Run the code below to see the exact numbers.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

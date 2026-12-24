@@ -91,6 +91,8 @@ list(filter(lambda x: x > 0, nums))
 
 In Python, comprehensions are usually clearer: `[x * 2 for x in nums]`, `[x for x in nums if x > 0]`.
 
+Read `lambda n: n * 10` as "take n, give back n times 10".
+
 ### functools.reduce
 
 `reduce(lambda acc, x: acc * x, nums, 1)` folds a sequence into one value — often clearer as a loop or `math.prod`.
@@ -166,6 +168,8 @@ print(area(4, 5))
 20
 ```
 
+Write the inputs before the colon, separated by commas. The result comes after the colon.
+
 ### Sort a list of dictionaries
 
 ```python
@@ -185,6 +189,8 @@ Asha 82
 Ben 67
 ```
 
+The lambda tells `sorted` to compare the marks. `reverse=True` puts the highest first.
+
 ### Sort by two things
 
 Highest marks first, and by name when the marks are equal:
@@ -197,6 +203,8 @@ print(sorted(students, key=lambda s: (-s[1], s[0])))
 ```output
 [('Chen', 91), ('Asha', 82), ('Ben', 82)]
 ```
+
+The minus sign in `-s[1]` turns the order round, so high marks come first. When the marks are equal, the name decides.
 
 ### map and filter
 
@@ -236,6 +244,8 @@ print(actions["multiply"](6, 3))
 18
 ```
 
+Each word in the dictionary has a small function. `actions["add"]` finds the function, and `(6, 3)` runs it.
+
 ### A surprise with lambdas in a loop
 
 ```python
@@ -250,6 +260,8 @@ print([f() for f in functions])         # i=i saves the current value
 [2, 2, 2]
 [0, 1, 2]
 ```
+
+In the first line, all three functions look at `i` only when they run, and by then `i` is 2. Writing `i=i` keeps the value from each round.
 
 ## [mistakes] Common mistakes
 

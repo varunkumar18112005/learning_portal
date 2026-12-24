@@ -111,11 +111,33 @@ One page agreed with the stakeholder:
 | Data | orders, customers, loyalty_members |
 | Deliverable / date | 2-page memo + chart, 14 June |
 
+## [simple] A simple program to start with
+
+The answer depends on what a word means. "Active user" can be counted in two ways.
+
+```python
+users = [
+    {"name": "Asha", "logins": 5, "orders": 1},
+    {"name": "Ben", "logins": 1, "orders": 0},
+    {"name": "Chen", "logins": 3, "orders": 0},
+]
+
+print("Active = has logged in:", sum(u["logins"] > 0 for u in users))
+print("Active = has ordered:", sum(u["orders"] > 0 for u in users))
+```
+
+```output
+Active = has logged in: 3
+Active = has ordered: 1
+```
+
+**What it does:** The same data gives 3 or 1. Ask "what do you mean by active?" before you count.
+
 ## [example] Worked example: why definitions change conclusions
 
 A manager asks: "How many active users do we have, and is it growing?" Three reasonable definitions — any login, any purchase, and three or more logins — can give very different numbers and even **opposite trends**. The code below shows this on a small simulated activity log.
 
-## [python] Same data, different definitions
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

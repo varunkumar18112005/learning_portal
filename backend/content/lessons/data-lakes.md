@@ -119,6 +119,32 @@ df = pd.read_parquet("s3://lake/silver/orders/", columns=["order_id", "amount"],
 duckdb.sql("SELECT country, SUM(amount) FROM 'lake/silver/orders/*/*.parquet' GROUP BY country")
 ```
 
+## [simple] A simple program to start with
+
+A data lake stores every kind of file just as it is. You decide how to read it later.
+
+```python
+import json
+
+lake = {
+    "sales.csv": "pen,10\nbook,50",
+    "user.json": '{"name": "Asha", "age": 20}',
+}
+
+for name, content in lake.items():
+    if name.endswith(".csv"):
+        print(name, "->", [line.split(",") for line in content.split("\n")])
+    else:
+        print(name, "->", json.loads(content))
+```
+
+```output
+sales.csv -> [['pen', '10'], ['book', '50']]
+user.json -> {'name': 'Asha', 'age': 20}
+```
+
+**What it does:** The lake holds a CSV file and a JSON file together. Only when we read a file do we look at its kind and choose how to open it.
+
 ## [example] Worked example: reproducible training data with time travel
 
 A team trains a fraud model monthly from a Delta table `silver.transactions` that receives late updates (chargebacks) and GDPR deletions.
@@ -128,7 +154,7 @@ A team trains a fraud model monthly from a Delta table `silver.transactions` tha
 3. Chargebacks arriving later update labels via `MERGE`; the next training run uses version 1907 with corrected labels.
 4. A GDPR deletion request removes a customer's rows with `DELETE`; old versions are vacuumed after the retention period, so time travel respects deletion obligations.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import os, tempfile, hashlib, json

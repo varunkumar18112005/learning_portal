@@ -118,6 +118,35 @@ An agent observes state $s$, takes action $a$, receives reward $r$ and next stat
 
 Weak supervision (noisy programmatic labels), active learning (choose what to label), transfer learning (reuse pretrained models), online learning (update continuously), multi-task and few-/zero-shot learning (LLM prompting).
 
+## [simple] A simple program to start with
+
+Two main types: with answers (supervised) and without answers (unsupervised).
+
+```python
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.cluster import KMeans
+
+weights = [[1], [2], [50], [60]]              # kg
+
+# Supervised: we give the answers
+model = KNeighborsClassifier(n_neighbors=1)
+model.fit(weights, ["cat", "cat", "person", "person"])
+print("3 kg is a", model.predict([[3]])[0])
+
+# Unsupervised: no answers, it only makes groups
+groups = KMeans(n_clusters=2, n_init=10, random_state=0).fit_predict(weights)
+print("First two in the same group:", groups[0] == groups[1])
+print("First and last in the same group:", groups[0] == groups[3])
+```
+
+```output
+3 kg is a cat
+First two in the same group: True
+First and last in the same group: False
+```
+
+**What it does:** The first model learned the names because we gave them. The second had no names, but it still saw that there are two groups.
+
 ## [example] Worked example: one product, several learning types
 
 A customer-support platform:
@@ -128,7 +157,7 @@ A customer-support platform:
 4. **Semi-supervised**: pseudo-labelling 200k confident tickets raises macro F1 to 0.86 on the labelled test set.
 5. **Reinforcement (bandit)**: the reply-suggestion feature learns which of several suggestion styles agents accept most, balancing exploration and exploitation.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import warnings

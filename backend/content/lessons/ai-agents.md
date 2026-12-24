@@ -99,11 +99,40 @@ for step in range(20):                                    # budget
     messages.append({"role": "user", "content": results})
 ```
 
+## [simple] A simple program to start with
+
+An agent works in a loop: think, act, look at the result, repeat.
+
+```python
+goal = 20
+number = 5
+
+for step in range(1, 10):
+    if number == goal:                       # check
+        print("Goal reached!")
+        break
+    if number * 2 <= goal:                   # think
+        action = "double"
+        number = number * 2                  # act
+    else:
+        action = "add 1"
+        number = number + 1
+    print("step", step, action, "->", number)
+```
+
+```output
+step 1 double -> 10
+step 2 double -> 20
+Goal reached!
+```
+
+**What it does:** Nobody wrote down the exact steps. The agent looks at where it is and chooses the next action. In a real agent, a language model makes that choice. The limit of 9 steps stops it from running for ever.
+
 ## [example] Worked example: budgeting an agent
 
 Average task: 12 steps; each step sends ~6,000 input tokens (growing context) and gets 400 output tokens. Tokens ≈ 12 × 6,400 = 76,800 per task. At illustrative prices of $3 / $15 per million input/output tokens: 12 × (6,000 × 3 + 400 × 15)/1e6 = $0.29 per task. Prompt caching of the stable prefix and context compaction can cut input cost substantially; a step cap of 30 bounds the worst case at ~$0.72.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np, re, json

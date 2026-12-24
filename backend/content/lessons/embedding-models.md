@@ -85,11 +85,36 @@ train = [InputExample(texts=["query: " + q, "passage: " + pos]) for q, pos in pa
 model.fit(train_objectives=[(DataLoader(train, batch_size=64, shuffle=True), losses.MultipleNegativesRankingLoss(model))], epochs=1)
 ```
 
+## [simple] A simple program to start with
+
+An embedding model turns a text into numbers. Here is a tiny one that you can read.
+
+```python
+topics = {
+    "food": {"pizza", "bread", "eat"},
+    "sport": {"ball", "goal", "run"},
+}
+
+def embed(text):
+    words = set(text.split())
+    return [len(words & topic_words) for topic_words in topics.values()]
+
+print("eat pizza and bread:", embed("eat pizza and bread"))
+print("run with the ball:", embed("run with the ball"))
+```
+
+```output
+eat pizza and bread: [3, 0]
+run with the ball: [0, 2]
+```
+
+**What it does:** The first number is "how much food" and the second is "how much sport". A real model has hundreds of numbers and learns what each one should mean.
+
 ## [example] Worked example: nDCG
 
 Top-3 results with graded relevance (3 = perfect, 1 = partial): [1, 3, 0]. DCG = 1/log₂2 + 3/log₂3 + 0 = 1 + 1.893 = 2.893. Ideal order [3, 1, 0]: IDCG = 3 + 1/log₂3 = 3.631. nDCG@3 = 0.797.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

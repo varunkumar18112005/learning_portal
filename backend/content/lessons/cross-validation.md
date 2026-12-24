@@ -114,13 +114,34 @@ res = cross_validate(pipe, X, y, cv=StratifiedKFold(5, shuffle=True, random_stat
 
 $k$ times the training cost (and $k_{\text{outer}} \times k_{\text{inner}} \times \#\text{configs}$ for nested CV). For large data or deep learning, a single well-designed holdout is usually enough.
 
+## [simple] A simple program to start with
+
+Test the model several times, each time on a different part of the data.
+
+```python
+from sklearn.model_selection import KFold
+
+students = ["Asha", "Ben", "Chen", "Dev", "Eva", "Farid"]
+
+for train, test in KFold(n_splits=3).split(students):
+    print("Learn from:", [students[i] for i in train], "Test on:", [students[i] for i in test])
+```
+
+```output
+Learn from: ['Chen', 'Dev', 'Eva', 'Farid'] Test on: ['Asha', 'Ben']
+Learn from: ['Asha', 'Ben', 'Eva', 'Farid'] Test on: ['Chen', 'Dev']
+Learn from: ['Asha', 'Ben', 'Chen', 'Dev'] Test on: ['Eva', 'Farid']
+```
+
+**What it does:** Everyone is used for testing exactly once. You take the average of the 3 scores, which is more reliable than one test.
+
 ## [example] Worked example: why one split isn't enough
 
 A 300-row dataset (the one in the code below): logistic regression evaluated with 20 different random 80/20 splits gives accuracies from 0.63 to 0.78 — a 15-point range from luck alone. A single 5-fold run gives fold scores between 0.65 and 0.78 (mean 0.71 ± 0.05); 5-fold CV repeated 5 times gives 0.72 ± 0.05.
 
 A random forest scores 0.83 ± 0.05 under the same repeated CV. The +0.11 difference is about twice the fold-to-fold spread, so it's a real improvement. A gap of 0.02 would not have been: always compare differences with the noise.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

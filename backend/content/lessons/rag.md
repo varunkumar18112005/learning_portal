@@ -88,6 +88,32 @@ An open-book exam. A student (the LLM) is smart but hasn't memorised your compan
 
 If the librarian brings the wrong pages, even a brilliant student will answer badly — so most of the work is making the librarian good.
 
+## [simple] A simple program to start with
+
+RAG: first find the right text, then give it to the model together with the question.
+
+```python
+notes = [
+    "New employees get 20 vacation days.",
+    "The office opens at 9.",
+]
+question = "How many vacation days do I get?"
+
+def shared_words(note):
+    return len(set(note.lower().split()) & set(question.lower().split()))
+
+best_note = max(notes, key=shared_words)
+prompt = f"Use this text: {best_note}\nQuestion: {question}"
+print(prompt)
+```
+
+```output
+Use this text: New employees get 20 vacation days.
+Question: How many vacation days do I get?
+```
+
+**What it does:** 1. **Retrieve**: find the note that shares the most words with the question. 2. **Generate**: send the note and the question to the model. Now it can answer from your own documents.
+
 ## [analogy] Real-world analogy
 
 A doctor consulting clinical guidelines: she knows medicine in general (pretrained knowledge), but for a specific dosing question she looks up the current hospital protocol (retrieval), reads the relevant section (context), and gives an answer referencing the protocol (citation). When the protocol is updated, she doesn't need to go back to medical school — she just reads the new version.
@@ -184,7 +210,7 @@ A real (small) RAG pipeline running in your browser: a document set is chunked a
 
 ::viz[rag-pipeline]
 
-## [python] Python implementation
+## [python_full] Full program (longer)
 
 A complete minimal RAG retriever (TF-IDF + cosine) with chunking, retrieval, RRF and prompt construction — runnable here. Swap TF-IDF for a neural embedding model in production.
 

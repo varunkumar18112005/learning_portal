@@ -115,6 +115,31 @@ Train briefly while increasing $\eta$ exponentially from $10^{-7}$ to $1$; plot 
 | Full fine-tuning (BERT/LLM) | 1e-5 – 5e-5 |
 | LoRA fine-tuning | 1e-4 – 3e-4 |
 
+## [simple] A simple program to start with
+
+The learning rate is the size of each step.
+
+```python
+def train(learning_rate):
+    x = 0
+    for step in range(20):
+        slope = 2 * (x - 5)
+        x = x - learning_rate * slope
+    return round(x, 2)
+
+print("Too small:", train(0.001))
+print("Good:", train(0.1))
+print("Too big:", train(1.1))
+```
+
+```output
+Too small: 0.2
+Good: 4.94
+Too big: -186.69
+```
+
+**What it does:** The best answer is 5. Tiny steps have hardly moved. Good steps arrive. Steps that are too big jump over the answer and get further away each time.
+
 ## [example] Worked example
 
 $f(w) = 5w^2$, $w_0 = 1$, gradient $10w$, so $w_{t+1} = (1 - 10\eta)w_t$.
@@ -128,7 +153,7 @@ $f(w) = 5w^2$, $w_0 = 1$, gradient $10w$, so $w_{t+1} = (1 - 10\eta)w_t$.
 
 The stability limit is $2/L = 2/10 = 0.2$. Real networks have many curvatures at once: the LR must respect the sharpest direction while making progress in the flattest, which is why adaptive optimisers and normalisation help.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

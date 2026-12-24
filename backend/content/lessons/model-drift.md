@@ -72,11 +72,36 @@ A spam filter trained last year: if people now send more emails (P(X) changes) t
 - **Label-based**: DDM tracks error rate p and std s; warning when p + s > p_min + 2 s_min, drift at 3 s_min. ADWIN adaptively shrinks a window when sub-window means differ.
 - **Responses**: fix data bugs; recalibrate or adjust priors for label shift ($p'(y|x) \propto p(y|x) \cdot \pi'_y / \pi_y$); importance weighting $w(x) = p_{new}(x)/p_{old}(x)$ (estimated via domain classifier odds) for covariate shift; retrain on recent window for concept drift; online/incremental learning for fast-changing streams.
 
+## [simple] A simple program to start with
+
+Drift means the new data no longer looks like the data the model learned from.
+
+```python
+training_ages = [20, 22, 25, 23, 21]
+new_ages = [45, 50, 48, 52, 47]
+
+def average(numbers):
+    return sum(numbers) / len(numbers)
+
+difference = abs(average(new_ages) - average(training_ages))
+print("Training average:", average(training_ages))
+print("New average:", average(new_ages))
+print("Drift!" if difference > 10 else "Looks the same")
+```
+
+```output
+Training average: 22.2
+New average: 48.4
+Drift!
+```
+
+**What it does:** The model learned from young people and now gets older people. Its answers may be wrong, so we should train it again with new data.
+
 ## [example] Worked example: prior shift correction
 
 Model trained with 10% positives outputs p = 0.5 for a case. In production, prevalence is 30%. Adjusted odds = 1 × (0.3/0.7)/(0.1/0.9) = 3.857 → p' = 3.857/4.857 = **0.794**.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

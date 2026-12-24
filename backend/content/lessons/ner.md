@@ -101,6 +101,31 @@ ner = pipeline("token-classification", model="dslim/bert-base-NER", aggregation_
 ner("Ada Lovelace joined Acme Corp in London")
 ```
 
+## [simple] A simple program to start with
+
+Named entity recognition finds names of people, places and companies in a text.
+
+```python
+people = {"Asha", "Ben"}
+places = {"Chennai", "Paris"}
+
+sentence = "Asha met Ben in Paris"
+
+for word in sentence.split():
+    if word in people:
+        print(word, "-> person")
+    elif word in places:
+        print(word, "-> place")
+```
+
+```output
+Asha -> person
+Ben -> person
+Paris -> place
+```
+
+**What it does:** This program uses lists of names. A real model learns from examples and also uses the words around a name, so it can find names that are not in any list.
+
 ## [example] Worked example: entity-level scoring
 
 Gold entities: [Ada Lovelace]PER, [Acme Corp]ORG, [London]LOC. Predicted: [Ada Lovelace]PER, [Acme]ORG, [London]LOC, [May]PER.
@@ -111,7 +136,7 @@ Gold entities: [Ada Lovelace]PER, [Acme Corp]ORG, [London]LOC. Predicted: [Ada L
 
 Token accuracy might be 90%+ on the same output — that's why entity-level metrics are used.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

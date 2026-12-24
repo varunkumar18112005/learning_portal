@@ -98,6 +98,27 @@ By hand: row-reduce to echelon form and count the non-zero rows. On a computer: 
 
 The best rank-k approximation (the Eckart–Young theorem) keeps the top k singular values: $\mathbf{A}_k = \sum_{i=1}^{k} \sigma_i \mathbf{u}_i\mathbf{v}_i^\top$. Storage drops from $mn$ numbers to $k(m + n + 1)$.
 
+## [simple] A simple program to start with
+
+Rank counts how many rows bring new information.
+
+```python
+import numpy as np
+
+useful = np.array([[1, 2], [3, 5]])
+repeated = np.array([[1, 2], [2, 4]])
+
+print("Rank of first:", np.linalg.matrix_rank(useful))
+print("Rank of second:", np.linalg.matrix_rank(repeated))
+```
+
+```output
+Rank of first: 2
+Rank of second: 1
+```
+
+**What it does:** In the second matrix, row 2 is row 1 multiplied by 2. It tells us nothing new, so the rank is 1 and not 2.
+
 ## [example] Worked example
 
 $$\mathbf{A} = \begin{bmatrix} 1 & 2 & 3 \\ 2 & 4 & 6 \\ 1 & 0 & 1 \end{bmatrix}$$
@@ -107,7 +128,7 @@ $$\mathbf{A} = \begin{bmatrix} 1 & 2 & 3 \\ 2 & 4 & 6 \\ 1 & 0 & 1 \end{bmatrix}
 3. Rank–nullity: the null space has dimension 3 − 2 = 1. Indeed $\mathbf{x} = (1, 1, -1)$ gives $\mathbf{A}\mathbf{x} = (1 + 2 - 3,\ 2 + 4 - 6,\ 1 + 0 - 1) = \mathbf{0}$.
 4. Consequence: column 3 = column 1 + column 2. One column is redundant.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

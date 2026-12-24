@@ -14,12 +14,13 @@ import { MASTERY_META, cn } from "@/lib/utils";
 type Part = { key: string; title: string };
 
 /** Shown open. Everything else is optional depth, folded until the learner opens it. */
-const ESSENTIAL = new Set(["overview", "intuition", "easy", "example", "simulation", "python", "summary", "assessment"]);
+const ESSENTIAL = new Set(["overview", "intuition", "simple", "easy", "example", "simulation", "python", "summary", "assessment"]);
 const FULL_KEY = "lesson-show-full";
 const TITLES: Record<string, string> = {
-  why: "Why this matters", technical: "How it works, in detail",
+  why: "Why this matters", technical: "How it works, in detail", python_full: "Full program (longer, optional)",
   assessment: "Quick quiz",
-};
+};
+
 
 function Reveal({ label, children }: { label: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -64,7 +65,10 @@ export default function LessonPage() {
   const sentSections = useRef(new Set<string>());
   const [full, setFull] = useState(() => localStorage.getItem(FULL_KEY) === "1");
   const [opened, setOpened] = useState<Set<string>>(new Set());
-  const isOpen = (key: string) => full || ESSENTIAL.has(key) || opened.has(key);
+  // The simple starter program replaces the longer worked example as the thing to read first.
+  const hasSimple = !!data?.lesson?.sections.some((s) => s.key === "simple");
+  const isEssential = (key: string) => ESSENTIAL.has(key) && !(key === "example" && hasSimple);
+  const isOpen = (key: string) => full || isEssential(key) || opened.has(key);
   const toggleFull = () => { localStorage.setItem(FULL_KEY, full ? "0" : "1"); setFull(!full); setOpened(new Set()); };
 
   useEffect(() => {
@@ -79,7 +83,7 @@ export default function LessonPage() {
   const lesson = data?.lesson;
   const parts: Part[] = useMemo(() => {
     if (!lesson) return [];
-    const out: Part[] = lesson.sections.filter((s) => s.key !== "next" && s.key !== "assessment").map((s) => ({ key: s.key, title: s.key === "why" ? TITLES.why : s.key === "technical" && /^(how it works|detailed technical)/i.test(s.title) ? TITLES.technical : s.title }));
+    const out: Part[] = lesson.sections.filter((s) => s.key !== "next" && s.key !== "assessment").map((s) => ({ key: s.key, title: s.key === "why" ? TITLES.why : s.key === "python_full" ? TITLES.python_full : s.key === "technical" && /^(how it works|detailed technical)/i.test(s.title) ? TITLES.technical : s.title }));
     if (lesson.practice.length && !out.some((p) => p.key === "practice")) out.push({ key: "practice", title: "Practice problems" });
     if (lesson.interview.length && !out.some((p) => p.key === "interview")) out.push({ key: "interview", title: "Interview questions" });
     if (lesson.has_quiz) out.push({ key: "assessment", title: TITLES.assessment });
@@ -255,7 +259,7 @@ export default function LessonPage() {
         <div ref={observe} className="mt-10">
           {parts.map((p, i) => {
             const shown = isOpen(p.key);
-            const optional = !ESSENTIAL.has(p.key) && !full;
+            const optional = !isEssential(p.key) && !full;
             const afterFold = i > 0 && !isOpen(parts[i - 1].key);
             return (
               <section key={p.key} id={`s-${p.key}`} data-key={p.key} data-open={shown ? "1" : "0"} className={cn("scroll-mt-24", i > 0 && (shown ? "mt-12" : afterFold ? "mt-2" : "mt-10"))}>

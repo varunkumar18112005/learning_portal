@@ -108,6 +108,29 @@ model = AutoModelForCausalLM.from_pretrained("meta-llama/Llama-3.1-8B", torch_dt
 print(model.model.layers[0])        # self_attn (q_proj, k_proj, v_proj, o_proj), mlp (gate_proj, up_proj, down_proj), norms
 ```
 
+## [simple] A simple program to start with
+
+A language model goes through the same few steps for every word it writes.
+
+```python
+vocabulary = ["cat", "dog", "sat"]
+numbers = {"cat": [1, 0], "dog": [0, 1], "sat": [1, 1]}
+
+def score_next(word):
+    x, y = numbers[word]                       # 1. word -> numbers
+    x, y = x, x + y                            # 2. a layer changes them
+    return [x * a + y * b for a, b in numbers.values()]   # 3. score each word
+
+scores = score_next("cat")
+print("Scores:", dict(zip(vocabulary, scores)))
+```
+
+```output
+Scores: {'cat': 1, 'dog': 1, 'sat': 2}
+```
+
+**What it does:** 1. The word becomes numbers. 2. Layers change the numbers. 3. Every word in the vocabulary gets a score. After "cat", the word "sat" has the highest score, so it comes next. The real model has the same shape, with many more layers and numbers.
+
 ## [example] Worked example: will it fit on one 80 GB GPU?
 
 8B-class model (config above), bf16, serving 16 concurrent chats with 8k tokens of context each:
@@ -117,7 +140,7 @@ print(model.model.layers[0])        # self_attn (q_proj, k_proj, v_proj, o_proj)
 - Total ≈ 33 GB + overhead → fits on one 80 GB GPU with headroom. With full MHA (32 KV heads) the cache would be ≈ 69 GB and the total ≈ 85 GB — it would not fit.
 - Decode speed bound for one stream on 3.35 TB/s HBM: 3,350 / 16 ≈ 209 tokens/s (real numbers are lower).
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

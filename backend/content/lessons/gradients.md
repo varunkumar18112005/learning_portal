@@ -111,6 +111,27 @@ $$\mathbf{w}_{t+1} = \mathbf{w}_t - \eta\,\nabla L(\mathbf{w}_t)$$
 
 If $\|\mathbf{g}\| > c$, rescale: $\mathbf{g} \leftarrow \mathbf{g}\cdot\frac{c}{\|\mathbf{g}\|}$. The direction stays; the step is capped.
 
+## [simple] A simple program to start with
+
+A gradient is a list with one slope for each input.
+
+```python
+def height(x, y):
+    return x**2 + 3 * y
+
+small = 0.001
+slope_x = (height(2 + small, 1) - height(2, 1)) / small
+slope_y = (height(2, 1 + small) - height(2, 1)) / small
+
+print("Gradient:", [round(slope_x, 2), round(slope_y, 2)])
+```
+
+```output
+Gradient: [4.0, 3.0]
+```
+
+**What it does:** Imagine standing on a hill at (2, 1). The gradient `[4, 3]` points in the direction where the hill goes up fastest. To go down, walk the opposite way.
+
 ## [example] Worked example: two steps of gradient descent
 
 Minimise $f(x, y) = x^2 + 2y^2$ from $(4, 2)$ with $\eta = 0.1$. $\nabla f = (2x, 4y)$.
@@ -123,7 +144,7 @@ Minimise $f(x, y) = x^2 + 2y^2$ from $(4, 2)$ with $\eta = 0.1$. $\nabla f = (2x
 
 The loss drops each step. Notice $y$ shrinks faster (factor 0.6 per step) than $x$ (factor 0.8) because the surface is steeper in $y$.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

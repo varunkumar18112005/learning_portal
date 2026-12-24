@@ -111,6 +111,39 @@ Ask: is the variable discrete or continuous? Bounded? A count? Symmetric or skew
 
 Real data (incomes, latencies, word frequencies) often have **heavier tails** than the normal: extreme values occur far more often. Log-normal, power-law (Zipf) and Student-t distributions model these. Assuming normality where tails are heavy underestimates the risk of extremes.
 
+## [simple] A simple program to start with
+
+A distribution shows how often each result happens.
+
+```python
+import random
+random.seed(1)
+
+counts = {}
+for i in range(1000):
+    total = random.randint(1, 6) + random.randint(1, 6)
+    counts[total] = counts.get(total, 0) + 1
+
+for total in range(2, 13):
+    print(total, "#" * (counts[total] // 10))
+```
+
+```output
+2 ##
+3 #####
+4 #######
+5 ###########
+6 ##############
+7 ################
+8 #############
+9 ###########
+10 #######
+11 #######
+12 ##
+```
+
+**What it does:** We roll two dice 1000 times and count each total. A total of 7 is the most common, because there are many ways to make it. The picture is the distribution.
+
 ## [example] Worked example: is the model reliable?
 
 A classifier has 90% accuracy per example, independently. On a batch of 10:
@@ -120,7 +153,7 @@ A classifier has 90% accuracy per example, independently. On a batch of 10:
 3. $P(X = 9) = 10\cdot0.9^9\cdot0.1\approx0.387$.
 4. $P(X\le7) \approx 0.070$: about 7% of batches will look "bad" (≤ 70%) purely by chance. Don't panic about a single small batch.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

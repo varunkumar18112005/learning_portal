@@ -108,6 +108,28 @@ Counts, proportions, mode; contingency tables (cross-tabs) for two categories.
 
 ::viz[distributions]
 
+## [simple] A simple program to start with
+
+A few numbers can describe a whole list.
+
+```python
+import statistics
+
+salaries = [30, 32, 35, 38, 400]
+
+print("Mean:", statistics.mean(salaries))
+print("Median:", statistics.median(salaries))
+print("Smallest and largest:", min(salaries), max(salaries))
+```
+
+```output
+Mean: 107
+Median: 35
+Smallest and largest: 30 400
+```
+
+**What it does:** The mean is 107, but nobody earns about 107. One very high salary pulls it up. The median (the middle value, 35) describes a normal worker much better.
+
 ## [example] Worked example: describing order values
 
 An online shop's order values are right-skewed: most orders 20–80, a few corporate orders over 1,000. A good summary:
@@ -118,7 +140,7 @@ These are exactly the numbers produced by the simulated order data in the Python
 
 This tells the reader the typical order, the usual range and the tail, and explains why mean and median differ.
 
-## [python] Summaries of a skewed distribution
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -98,11 +98,36 @@ Stay curious and respectful; separate the person from the problem; use evidence;
 ### Building trust
 Consistency, reliability (meet deadlines), honesty about uncertainty and mistakes (correct errors quickly and openly), and learning the business domain.
 
+## [simple] A simple program to start with
+
+Put the answer first, then the reason, then the next step.
+
+```python
+def report(answer, reason, next_step):
+    print("Answer:", answer)
+    print("Why:", reason)
+    print("Next:", next_step)
+
+report(
+    answer="Sales fell 8% in May.",
+    reason="Two shops were closed for repairs.",
+    next_step="Both open again on 1 June. No action needed.",
+)
+```
+
+```output
+Answer: Sales fell 8% in May.
+Why: Two shops were closed for repairs.
+Next: Both open again on 1 June. No action needed.
+```
+
+**What it does:** A busy manager reads the first line and already knows the main thing. Leave out details about how you calculated it, unless they ask.
+
 ## [example] Worked example
 
 Request: "Why did sales drop?" Intake reveals: the regional director needs to explain the Q2 shortfall at a board meeting on Friday. Scope: Q2 vs plan and vs Q2 last year, by region and category. Wednesday: share a draft with the main finding (two stores closed for renovation account for 60% of the gap). Friday: a one-page brief with the answer, the drivers, and what's expected for Q3.
 
-## [python] A request triage scorer
+## [python_full] Full program (longer)
 
 ```python
 import pandas as pd

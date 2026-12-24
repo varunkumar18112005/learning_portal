@@ -95,6 +95,26 @@ The **step function** $H(x)$ (0 for $x < 0$, 1 for $x \ge 0$) has left limit 0 a
 
 Differentiable ⇒ continuous, but not the other way round. $|x|$ and ReLU are continuous with a **corner** at 0, where the slope from the left (0) and the right (1) disagree.
 
+## [simple] A simple program to start with
+
+A limit is the value that a function gets closer and closer to.
+
+```python
+def f(x):
+    return (x**2 - 1) / (x - 1)
+
+for x in [1.1, 1.01, 1.001]:
+    print(x, "->", round(f(x), 4))
+```
+
+```output
+1.1 -> 2.1
+1.01 -> 2.01
+1.001 -> 2.001
+```
+
+**What it does:** We cannot use x = 1, because that would divide by zero. But as x gets close to 1, the answer gets close to 2. So the limit is 2.
+
 ## [example] Worked example
 
 Evaluate $\lim_{x\to2}\frac{x^2 - 4}{x - 2}$.
@@ -105,7 +125,7 @@ Evaluate $\lim_{x\to2}\frac{x^2 - 4}{x - 2}$.
 
 Numerical check: $x = 2.1 \Rightarrow 4.1$; $x = 2.01 \Rightarrow 4.01$; $x = 1.999 \Rightarrow 3.999$. The values close in on 4, even though $f(2)$ itself is undefined: a "hole" in the graph.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

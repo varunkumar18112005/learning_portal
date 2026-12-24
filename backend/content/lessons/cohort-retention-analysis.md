@@ -90,11 +90,33 @@ Track each year's intake of students separately. "Class of 2024" — how many ar
 2. Activity per customer per period → period index = months between activity and cohort.
 3. Count distinct customers per cohort × index ÷ cohort size.
 
+## [simple] A simple program to start with
+
+A cohort is a group that started at the same time. How many are still here later?
+
+```python
+cohorts = {
+    "January": [100, 40, 30],        # month 0, month 1, month 2
+    "February": [100, 60, 50],
+}
+
+for name, users in cohorts.items():
+    percent = [round(u / users[0] * 100) for u in users]
+    print(name, percent)
+```
+
+```output
+January [100, 40, 30]
+February [100, 60, 50]
+```
+
+**What it does:** After one month, 40% of the January group are left, but 60% of the February group. Something that changed in February made people stay.
+
 ## [example] Worked example
 
 An app changed onboarding in April. Month-1 retention: Jan 40%, Feb 41%, Mar 39%, **Apr 47%, May 48%**. Month-3 retention for April cohorts also improved (31% → 36%). The jump begins exactly with the April cohorts, while calendar-month effects would hit all cohorts at once — strong evidence that onboarding helped (ideally confirmed by an A/B test).
 
-## [python] Cohort table, retention curves and censoring
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -94,6 +94,30 @@ lid = fasttext.load_model("lid.176.bin")
 lid.predict("ceci est une phrase")   # (('__label__fr',), ...)
 ```
 
+## [simple] A simple program to start with
+
+FastText cuts words into small parts, so it can handle new words.
+
+```python
+def parts(word):
+    return {word[i:i + 3] for i in range(len(word) - 2)}
+
+known = "playing"
+new = "played"
+
+print(sorted(parts(known)))
+print(sorted(parts(new)))
+print("Shared:", sorted(parts(known) & parts(new)))
+```
+
+```output
+['ayi', 'ing', 'lay', 'pla', 'yin']
+['aye', 'lay', 'pla', 'yed']
+Shared: ['lay', 'pla']
+```
+
+**What it does:** The program has never seen "played", but it shares the parts "lay" and "pla" with "playing". So it can guess that the two words are related.
+
 ## [example] Worked example: shared n-grams
 
 "kicked" (unseen) vs "kicking" (seen), n = 3:
@@ -103,7 +127,7 @@ lid.predict("ceci est une phrase")   # (('__label__fr',), ...)
 
 They share 3 of the 6 n-grams of "kicked" (`<ki, kic, ick`), and "kicked" also shares `ed>`-style endings with every other past-tense verb. So its composed vector is near both "kicking" (same verb) and other "-ed" words (same tense).
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

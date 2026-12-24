@@ -105,6 +105,34 @@ out = model.generate(**ids, num_beams=5, max_new_tokens=40, length_penalty=1.0)
 print(tok.batch_decode(out, skip_special_tokens=True))
 ```
 
+## [simple] A simple program to start with
+
+Seq2seq turns one sequence into another: read everything first, then write.
+
+```python
+dictionary = {"I": "je", "eat": "mange", "bread": "du pain"}
+
+def encoder(sentence):
+    return sentence.split()            # read and remember
+
+def decoder(memory):
+    output = []
+    for word in memory:                # write one part at a time
+        output.append(dictionary[word])
+    return " ".join(output)
+
+memory = encoder("I eat bread")
+print("Memory:", memory)
+print("French:", decoder(memory))
+```
+
+```output
+Memory: ['I', 'eat', 'bread']
+French: je mange du pain
+```
+
+**What it does:** The **encoder** reads the input and the **decoder** writes the output. A real model does not use a dictionary; it learns from many translated sentences.
+
 ## [example] Worked example: BLEU-style precision
 
 Reference: "the cat is on the mat". Candidate: "the cat the cat on the mat".
@@ -113,7 +141,7 @@ Reference: "the cat is on the mat". Candidate: "the cat the cat on the mat".
 - Bigrams: candidate has "the cat"×2, "cat the", "cat on", "on the", "the mat"; reference bigrams: the cat, cat is, is on, on the, the mat → clipped matches: the cat (1), on the (1), the mat (1) = 3 / 6 = 0.5.
 - Repetition is penalised by **clipping** counts to the reference. (The code below adds add-one smoothing for n > 1, so it prints p2 = 4/7 = 0.571.)
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

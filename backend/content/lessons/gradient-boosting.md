@@ -117,6 +117,28 @@ Binning continuous features into ≤ 255 buckets makes split finding fast ($O(\t
 | feature importance, SHAP support | not suited to raw images/text/audio |
 | fast inference | can't extrapolate beyond training targets |
 
+## [simple] A simple program to start with
+
+Boosting builds small models one by one. Each new one repairs the mistakes that are left.
+
+```python
+real = [10, 20, 60]
+guess = [30, 30, 30]             # start with the average
+
+for round_number in range(1, 4):
+    mistakes = [r - g for r, g in zip(real, guess)]
+    guess = [g + 0.5 * m for g, m in zip(guess, mistakes)]
+    print("Round", round_number, guess)
+```
+
+```output
+Round 1 [20.0, 25.0, 45.0]
+Round 2 [15.0, 22.5, 52.5]
+Round 3 [12.5, 21.25, 56.25]
+```
+
+**What it does:** In every round we see how wrong we are and fix half of it. The guesses move closer and closer to 10, 20 and 60. In the real method, a small tree predicts the mistakes.
+
 ## [example] Worked example: boosting by hand
 
 Targets: $y = (10, 20, 30, 40)$ for $x = (1, 2, 3, 4)$. Learning rate η = 0.5, trees are stumps (one split).
@@ -127,7 +149,7 @@ Targets: $y = (10, 20, 30, 40)$ for $x = (1, 2, 3, 4)$. Learning rate η = 0.5, 
 
 Squared error falls each round: 500 → 200 → 100 (sum of squared residuals). That's boosting: repeatedly fitting what's left.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

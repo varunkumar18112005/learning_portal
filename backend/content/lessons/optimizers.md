@@ -115,6 +115,34 @@ Typical $\lambda$: 0.01–0.1. Biases and normalisation weights are usually excl
 
 **Lion** (sign-based, less memory), **Adafactor** (factorised second moments, much less memory), **Shampoo/SOAP** (approximate second-order), **8-bit Adam** (quantised states).
 
+## [simple] A simple program to start with
+
+An optimizer decides how to take each step. Momentum remembers its speed, like a rolling ball.
+
+```python
+def slope(x):
+    return 2 * (x - 5)
+
+x = 0
+for step in range(20):
+    x = x - 0.02 * slope(x)
+print("Plain steps:", round(x, 2))
+
+x = 0
+speed = 0
+for step in range(20):
+    speed = 0.7 * speed - 0.02 * slope(x)
+    x = x + speed
+print("With momentum:", round(x, 2))
+```
+
+```output
+Plain steps: 2.79
+With momentum: 5.01
+```
+
+**What it does:** The best answer is 5. After the same number of steps, momentum is closer because it builds up speed when it keeps going the same way.
+
 ## [example] Worked example: Adam's first two steps
 
 Parameter with gradients $g_1 = 0.5$, $g_2 = 0.3$; $\eta = 0.001$.
@@ -131,7 +159,7 @@ Step 2:
 
 If every gradient were 100× larger, the updates would be identical: Adam is invariant to gradient scale.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

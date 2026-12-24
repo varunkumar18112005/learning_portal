@@ -86,11 +86,40 @@ k-means on log-transformed, standardised R, F, M (and other features). Choose k 
 - Campaigns with **holdout groups** to measure incremental impact.
 - Track migration between segments over time.
 
+## [simple] A simple program to start with
+
+RFM looks at three things: how recently, how often and how much a customer buys.
+
+```python
+customers = {                # days since last order, orders, money
+    "Asha": (5, 20, 900),
+    "Ben": (200, 15, 700),
+    "Chen": (10, 1, 20),
+}
+
+for name, (days, orders, money) in customers.items():
+    if days < 30 and orders >= 10:
+        group = "best customer"
+    elif orders >= 10:
+        group = "good customer we may lose"
+    else:
+        group = "new customer"
+    print(name, "->", group)
+```
+
+```output
+Asha -> best customer
+Ben -> good customer we may lose
+Chen -> new customer
+```
+
+**What it does:** Ben used to buy a lot, but not for 200 days. He needs a different message from Asha, who is still active.
+
 ## [example] Worked example
 
 Snapshot 2024-12-31. Champions: 9% of customers, 41% of revenue. At risk: 14% of customers who historically spent 2× the average but haven't bought in 6+ months. Campaign: personalised win-back email with a 10% holdout. Result: 7.5% reactivation vs 4.0% in holdout → incremental 3.5 points.
 
-## [python] RFM scores, segments, validation and k-means
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -121,6 +121,36 @@ $$
 
 The convention "rows = examples, columns = features" is used by NumPy, pandas, scikit-learn and PyTorch. `X[i]` is example i; `X[:, j]` is feature j for every example. Keeping this straight prevents most shape bugs.
 
+## [simple] A simple program to start with
+
+A vector is a list of numbers. A matrix is a table of numbers.
+
+```python
+import numpy as np
+
+house = np.array([120, 3, 15])      # size, bedrooms, age
+print("One house:", house)
+print("Size:", house[0])
+
+houses = np.array([
+    [120, 3, 15],
+    [85, 2, 40],
+])
+print("Rows and columns:", houses.shape)
+print("Second house:", houses[1])
+print("All sizes:", houses[:, 0])
+```
+
+```output
+One house: [120   3  15]
+Size: 120
+Rows and columns: (2, 3)
+Second house: [85  2 40]
+All sizes: [120  85]
+```
+
+**What it does:** `house` is a vector and `houses` is a matrix with one row for each house. `houses[1]` takes the second row, because counting starts at 0. `houses[:, 0]` takes the first column.
+
 ## [example] Worked example
 
 Three houses, each with (size in m², bedrooms, age in years):
@@ -137,7 +167,7 @@ $$
 
 Notice the distance is dominated by size and age because they have large numbers. This is why we **scale features** before using distances (see feature scaling).
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

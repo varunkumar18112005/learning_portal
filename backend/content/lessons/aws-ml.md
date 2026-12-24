@@ -76,11 +76,36 @@ predictor = model.deploy(initial_instance_count=2, instance_type="ml.c6i.large",
 
 IAM policy for a Bedrock app (least privilege): allow `bedrock:InvokeModel` / `bedrock:Converse` on specific model ARNs only; S3 read on one prefix; KMS decrypt on one key.
 
+## [simple] A simple program to start with
+
+On AWS, a common flow is: store the data in S3, train with SageMaker, then open an endpoint. Here is the same flow without an account.
+
+```python
+s3 = {}                                              # storage
+s3["data/sales.csv"] = [10, 20, 30]
+
+def training_job(path):                              # training
+    data = s3[path]
+    s3["model/average"] = sum(data) / len(data)
+
+def endpoint():                                      # answers requests
+    return s3["model/average"]
+
+training_job("data/sales.csv")
+print("Prediction:", endpoint())
+```
+
+```output
+Prediction: 20.0
+```
+
+**What it does:** Data goes in, a training job writes a model, and the endpoint uses that model to answer. This program only imitates AWS, so that you can see the parts.
+
 ## [example] Worked example: endpoint choice
 
 Traffic: 300k requests/month, 1 s each on a 2-vCPU instance, bursts in business hours. Real-time endpoint with 2 instances (HA) ≈ 2 × 730 h × ~$0.12 ≈ $175/month. Serverless: 300k × 1 s × 2 GB ≈ 600k GB-s ≈ $12 — far cheaper, if cold starts are acceptable.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

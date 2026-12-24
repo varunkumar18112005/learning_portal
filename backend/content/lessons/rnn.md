@@ -114,6 +114,26 @@ torch.nn.utils.clip_grad_norm_(rnn.parameters(), max_norm=1.0)   # after loss.ba
 | inference memory | constant per step | grows with context (KV cache) | fixed window |
 | streaming | natural | needs caching | natural |
 
+## [simple] A simple program to start with
+
+An RNN reads one item at a time and keeps a memory.
+
+```python
+memory = 0
+
+for number in [1, 2, 3]:
+    memory = 0.5 * memory + number
+    print("read", number, "-> memory", memory)
+```
+
+```output
+read 1 -> memory 1.0
+read 2 -> memory 2.5
+read 3 -> memory 4.25
+```
+
+**What it does:** The new memory is made from half of the old memory plus the new item. So the last value still contains a little of the first one. Older items slowly fade away.
+
 ## [example] Worked example: unrolling two steps
 
 Scalar RNN: $h_t = \tanh(w_x x_t + w_h h_{t-1})$, $w_x = 1$, $w_h = 0.5$, $h_0 = 0$, inputs $x_1 = 1$, $x_2 = 0.5$.
@@ -123,7 +143,7 @@ Scalar RNN: $h_t = \tanh(w_x x_t + w_h h_{t-1})$, $w_x = 1$, $w_h = 0.5$, $h_0 =
 
 Gradient of $h_2$ w.r.t. $h_1$: $(1 - h_2^2) w_h = (1 - 0.5) \cdot 0.5 = 0.25$. Each step back multiplies by a similar factor; after 20 steps ≈ $0.25^{20} \approx 10^{-12}$.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

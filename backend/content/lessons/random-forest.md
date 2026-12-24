@@ -103,13 +103,40 @@ Each row is absent from about 36.8% of bootstrap samples. Predicting it only wit
 | OOB validation | probability estimates can need calibration |
 | handles nonlinearity and interactions | usually a bit less accurate than tuned boosting |
 
+## [simple] A simple program to start with
+
+A random forest is many trees that vote.
+
+```python
+from sklearn.ensemble import RandomForestClassifier
+
+# age, income in thousands
+people = [[20, 20], [25, 30], [30, 35], [45, 80], [50, 90], [55, 100]]
+bought = ["no", "no", "no", "yes", "yes", "yes"]
+
+forest = RandomForestClassifier(n_estimators=50, random_state=0)
+forest.fit(people, bought)
+
+print("Number of trees:", len(forest.estimators_))
+print("Age 48, income 85:", forest.predict([[48, 85]])[0])
+print("Age 22, income 25:", forest.predict([[22, 25]])[0])
+```
+
+```output
+Number of trees: 50
+Age 48, income 85: yes
+Age 22, income 25: no
+```
+
+**What it does:** Each tree sees slightly different data and gives its own answer. The forest returns the answer with the most votes, which is safer than trusting one tree.
+
 ## [example] Worked example: averaging reduces error
 
 Three trees predict a house price whose true value is $300k: $340k, $270k, $305k. Errors: +40, −30, +5. Average prediction: (340 + 270 + 305)/3 = $305k — error +5, better than two of the three trees. With hundreds of decorrelated trees, positive and negative errors cancel systematically.
 
 Variance formula: single-tree variance σ² = 100, correlation ρ = 0.3, B = 300 trees: 0.3·100 + 0.7·100/300 = 30 + 0.23 ≈ 30.2 — a 70% reduction. With ρ = 0.8 (plain bagging of similar trees): 80.1 — only 20%. Decorrelation is the key.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

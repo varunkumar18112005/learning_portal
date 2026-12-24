@@ -80,11 +80,33 @@ resource "google_cloud_run_v2_service" "churn" {
 }
 ```
 
+## [simple] A simple program to start with
+
+In the cloud you rent computers. More visitors need more of them.
+
+```python
+import math
+
+visitors_per_server = 100
+
+for visitors in [50, 250, 900]:
+    servers = math.ceil(visitors / visitors_per_server)
+    print(visitors, "visitors ->", servers, "server(s)")
+```
+
+```output
+50 visitors -> 1 server(s)
+250 visitors -> 3 server(s)
+900 visitors -> 9 server(s)
+```
+
+**What it does:** `math.ceil` rounds up, because 2.5 servers is not possible. The cloud can add servers when many people come and remove them later. This is **autoscaling**.
+
 ## [example] Worked example: break-even
 
 Serverless: $0.000024 per vCPU-second; a request uses 0.2 vCPU-s → $4.8 per million requests... plus memory/request fees. A dedicated 2-vCPU instance at $60/month handles 400k requests/day comfortably. Below ~12M requests/month the serverless bill (~$58 compute) stays under the instance cost; above it, dedicated wins — and with idle nights, serverless wins longer.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

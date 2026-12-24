@@ -73,11 +73,29 @@ Start from a standard list; **keep negations** (`not`, `no`, `never`, `nor`) and
 
 Transformers and LLMs need function words for syntax and meaning — never remove them. For **BM25** search, many engines keep stop words in the index but treat them carefully in scoring.
 
+## [simple] A simple program to start with
+
+Stop words are very common words that say little about the topic.
+
+```python
+stop_words = {"the", "is", "a", "in", "and"}
+sentence = "the cat is in the garden and the dog is in a box"
+
+important = [word for word in sentence.split() if word not in stop_words]
+print(important)
+```
+
+```output
+['cat', 'garden', 'dog', 'box']
+```
+
+**What it does:** From 13 words, only 4 are left, and you still know what the text is about. Be careful with words like "not": removing them can change the meaning.
+
 ## [example] Worked example: Zipf in a small corpus
 
 In a 10,000-word sample of English news, typical counts: *the* 620, *of* 300, *and* 270, *to* 260, *a* 230. Rank 1 : rank 2 ≈ 2 : 1 as Zipf predicts. Removing a 300-word stop list might delete ~45% of tokens but only ~3% of distinct vocabulary — big savings in index size, small effect on vocabulary.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np, re

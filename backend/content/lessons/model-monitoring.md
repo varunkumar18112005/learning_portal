@@ -76,11 +76,33 @@ snapshot.save_html("drift_report.html")
 # Gauge("score_mean") ; alert rules in Prometheus/Grafana with 'for: 30m' persistence.
 ```
 
+## [simple] A simple program to start with
+
+Watch the model every day and warn someone when it gets worse.
+
+```python
+accuracy_each_day = [0.92, 0.91, 0.93, 0.78]
+limit = 0.85
+
+for day, accuracy in enumerate(accuracy_each_day, start=1):
+    status = "ok" if accuracy >= limit else "ALERT - check the model!"
+    print("Day", day, accuracy, status)
+```
+
+```output
+Day 1 0.92 ok
+Day 2 0.91 ok
+Day 3 0.93 ok
+Day 4 0.78 ALERT - check the model!
+```
+
+**What it does:** A model can work well for days and then fail when the world changes. A simple limit is enough to notice it on day 4.
+
 ## [example] Worked example: PSI
 
 Score bins (reference → current share): [0.25, 0.25, 0.25, 0.25] → [0.10, 0.20, 0.30, 0.40]. PSI = Σ (c − r) ln(c/r) = (−0.15)ln(0.4) + (−0.05)ln(0.8) + 0.05 ln(1.2) + 0.15 ln(1.6) = 0.137 + 0.011 + 0.009 + 0.071 = **0.228** → moderate shift, investigate.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

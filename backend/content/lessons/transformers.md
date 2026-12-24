@@ -128,6 +128,29 @@ class Block(nn.Module):
         return x + self.mlp(self.ln2(x))
 ```
 
+## [simple] A simple program to start with
+
+A transformer lets each word look at the other words and take what it needs.
+
+```python
+importance = {"bank": 0.2, "river": 0.7, "the": 0.1}     # for the word "bank"
+meaning = {"bank": 5, "river": 10, "the": 0}             # 0 = money, 10 = water
+
+new_meaning = 0
+for word in importance:
+    new_meaning = new_meaning + importance[word] * meaning[word]
+
+print("'bank' alone:", meaning["bank"])
+print("'bank' next to 'river':", new_meaning)
+```
+
+```output
+'bank' alone: 5
+'bank' next to 'river': 8.0
+```
+
+**What it does:** Alone, "bank" could mean money or water (5 is in the middle). After looking at "river", it moves towards water (8). This step is called **attention**.
+
 ## [example] Worked example: sizing GPT-2 small
 
 $d = 768$, 12 layers, 12 heads, vocabulary 50,257, context 1,024.
@@ -138,7 +161,7 @@ $d = 768$, 12 layers, 12 heads, vocabulary 50,257, context 1,024.
 
 KV cache per token: $2 \times 12 \times 768 = 18{,}432$ values → 36 KB in fp16; a full 1,024-token context ≈ 37.7 MB per sequence. Training on 10B tokens ≈ $6 \times 124\text{M} \times 10\text{B} \approx 7.5 \times 10^{18}$ FLOPs.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

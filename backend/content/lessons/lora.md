@@ -88,6 +88,30 @@ model.print_trainable_parameters()     # trainable params: ~42M || all params: ~
 # after training: model.save_pretrained("adapter/")  or  model.merge_and_unload()
 ```
 
+## [simple] A simple program to start with
+
+LoRA leaves the big model as it is and trains only a small addition.
+
+```python
+size = 1000
+full = size * size
+
+small = 8
+lora = size * small + small * size
+
+print("Numbers in the full layer:", full)
+print("Numbers LoRA trains:", lora)
+print("That is only", round(lora / full * 100, 1), "%")
+```
+
+```output
+Numbers in the full layer: 1000000
+Numbers LoRA trains: 16000
+That is only 1.6 %
+```
+
+**What it does:** Instead of one big table, LoRA uses two thin tables that are multiplied together. There are far fewer numbers to train, so it needs much less memory.
+
 ## [example] Worked example: parameter count for an 8B model
 
 All-linear LoRA, r = 16, 32 layers, d = 4096, KV width 1024, FFN 14336. Per layer:
@@ -98,7 +122,7 @@ All-linear LoRA, r = 16, 32 layers, d = 4096, KV width 1024, FFN 14336. Per laye
 
 Total per layer 1,310,720 → × 32 = **41.9M** trainable parameters ≈ 0.52% of 8.03B. At bf16 the adapter file is ~84 MB.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -44,26 +44,27 @@ quiz:
 
 ## [overview] What are loops?
 
-Loops repeat a block of code.
+A **loop** repeats the same steps, so you do not have to write them many times.
 
-**`for` loops** iterate over any **iterable** (list, string, dict, file, range, generator, DataLoader):
-
-```pysnippet
-for word in ["data", "model", "loss"]:
-    print(word.upper())
-```
-
-**`while` loops** repeat while a condition is true:
+A **`for` loop** repeats once for each item:
 
 ```pysnippet
-while not converged:
-    step()
+for fruit in ["apple", "banana", "mango"]:
+    print(fruit)
 ```
 
-Control statements:
-- `break` — exit the loop now.
-- `continue` — skip to the next iteration.
-- `else` on a loop — runs only if the loop **wasn't** broken out of.
+A **`while` loop** repeats as long as a condition is true:
+
+```pysnippet
+count = 1
+while count <= 3:
+    print(count)
+    count = count + 1
+```
+
+Use `for` when you have a list of things or know how many times to repeat. Use `while` when you want to continue until something changes.
+
+Two extra words: `break` stops the loop, and `continue` skips to the next round.
 
 ## [why] Why this matters for AI engineers
 
@@ -230,6 +231,8 @@ using 7
 found 0, stopping
 ```
 
+4 and 9 are used. -1 is skipped by `continue`. At 0, `break` ends the loop, so the 5 is never reached.
+
 ### enumerate and zip
 
 `enumerate` gives you a position with each item. `zip` walks through two lists together.
@@ -254,6 +257,8 @@ Ben scored 93
 Chen scored 77
 ```
 
+`start=1` begins the count at 1. In the second loop, the first name goes with the first mark, the second with the second, and so on.
+
 ### A loop inside a loop
 
 ```python
@@ -271,6 +276,8 @@ for row in range(1, 5):
 ****
 ```
 
+For each `row`, the inner loop adds that many stars: 1 star in row 1, 2 stars in row 2, and so on.
+
 ### Find the largest value
 
 ```python
@@ -287,6 +294,8 @@ print("Highest:", highest)
 ```output
 Highest: 36
 ```
+
+We remember the first value as the highest so far. When the loop finds a bigger one, it takes its place.
 
 ### Don't remove items from the list you are looping over
 

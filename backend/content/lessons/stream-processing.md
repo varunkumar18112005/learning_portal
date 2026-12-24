@@ -119,6 +119,31 @@ Stream–table joins (enrich events with the latest user profile from a compacte
 - **Lambda**: separate batch and streaming paths, merged at serving — duplication of logic.
 - **Kappa**: one streaming path; reprocess history by replaying the log. Modern engines (Flink, Beam) run the same code in batch and streaming modes.
 
+## [simple] A simple program to start with
+
+Stream processing handles each item as soon as it arrives.
+
+```python
+def sensor():
+    for temperature in [30, 31, 45, 32]:
+        yield temperature
+
+for temperature in sensor():
+    if temperature > 40:
+        print(temperature, "- too hot, send an alert!")
+    else:
+        print(temperature, "- ok")
+```
+
+```output
+30 - ok
+31 - ok
+45 - too hot, send an alert!
+32 - ok
+```
+
+**What it does:** `yield` gives one reading at a time. The program does not wait for the end of the day; it warns at once when it sees 45.
+
 ## [example] Worked example: real-time card-fraud features
 
 Payment events (card_id, amount, merchant, event_time) flow through Kafka, keyed by card_id.
@@ -131,7 +156,7 @@ Payment events (card_id, amount, merchant, event_time) flow through Kafka, keyed
 
 Late events (up to 2 min, via watermark) update state; events later than that are logged for the nightly batch correction.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 from collections import defaultdict, deque

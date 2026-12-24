@@ -89,11 +89,32 @@ chat = pipeline("text-generation", model="Qwen/Qwen2.5-1.5B-Instruct", device_ma
 print(chat([{"role": "user", "content": "Explain RAG in two sentences."}], max_new_tokens=100)[0]["generated_text"][-1])
 ```
 
+## [simple] A simple program to start with
+
+Should you pay for each request, or run your own model? Calculate it.
+
+```python
+api_price = 0.002            # for one request
+own_server = 500             # for one month
+
+for requests in [50000, 1000000]:
+    api_cost = requests * api_price
+    cheaper = "the API" if api_cost < own_server else "your own server"
+    print(requests, "requests: API costs", api_cost, "-> cheaper:", cheaper)
+```
+
+```output
+50000 requests: API costs 100.0 -> cheaper: the API
+1000000 requests: API costs 2000.0 -> cheaper: your own server
+```
+
+**What it does:** With few requests, the API is cheaper. With very many requests, your own server wins. (These prices are examples; check the real ones.)
+
 ## [example] Worked example: API vs self-hosting break-even
 
 Traffic: 2M requests/day × 1,500 tokens = 3B tokens/day. API at an illustrative blended $0.50 per million tokens → $1,500/day. Self-hosting a small model: 4 GPUs at $2.50/hour = $240/day + ops overhead $300/day = $540/day, if those GPUs can serve 3B tokens/day (≈ 35k tokens/s total — plausible for a small model with good batching). Self-hosting wins at this volume; at 50M tokens/day the API costs $25/day and self-hosting can't compete.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import pandas as pd

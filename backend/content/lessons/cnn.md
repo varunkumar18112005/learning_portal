@@ -130,6 +130,28 @@ class SmallCNN(nn.Module):
 
 ViTs split images into patches and use attention; with large data/pretraining they match or exceed CNNs. CNNs remain more data-efficient and cheaper for many deployments; hybrid designs are common.
 
+## [simple] A simple program to start with
+
+A CNN slides a small filter over an image to find patterns such as edges.
+
+```python
+picture = [0, 0, 0, 9, 9, 9]         # dark, then bright
+edge_filter = [-1, 1]
+
+result = []
+for i in range(len(picture) - 1):
+    value = picture[i] * edge_filter[0] + picture[i + 1] * edge_filter[1]
+    result.append(value)
+
+print(result)
+```
+
+```output
+[0, 0, 9, 0, 0]
+```
+
+**What it does:** The filter looks at two neighbours at a time and gives the difference. The answer is 0 where nothing changes and 9 at the place where dark meets bright: that is the edge.
+
 ## [example] Worked example: convolution by hand
 
 Input (4 × 4) and a vertical-edge kernel (3 × 3), stride 1, no padding:
@@ -143,7 +165,7 @@ Output size $(4 - 3)/1 + 1 = 2$. The kernel adds its window's left column and su
 
 The output is $\begin{pmatrix} 3 & 3 \\ 3 & 3 \end{pmatrix}$: a strong response along the boundary between the bright and dark regions. A uniform region would give 0.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

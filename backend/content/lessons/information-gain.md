@@ -110,6 +110,36 @@ CART (scikit-learn) avoids the issue by only making binary splits.
 
 Gradient boosting replaces impurity with the reduction in the loss, computed from gradients $g_i$ and Hessians $h_i$: XGBoost's gain is $\frac12\left[\frac{G_L^2}{H_L + \lambda} + \frac{G_R^2}{H_R + \lambda} - \frac{(G_L + G_R)^2}{H_L + H_R + \lambda}\right] - \gamma$.
 
+## [simple] A simple program to start with
+
+Information gain tells you which question is the best one to ask.
+
+```python
+import math
+
+def entropy(yes, no):
+    total = yes + no
+    result = 0
+    for count in (yes, no):
+        if count > 0:
+            result = result - count / total * math.log2(count / total)
+    return result
+
+before = entropy(5, 5)                       # 5 bought, 5 did not
+good_question = (entropy(5, 0) + entropy(0, 5)) / 2
+bad_question = (entropy(3, 2) + entropy(2, 3)) / 2
+
+print("Gain of the good question:", round(before - good_question, 2))
+print("Gain of the bad question:", round(before - bad_question, 2))
+```
+
+```output
+Gain of the good question: 1.0
+Gain of the bad question: 0.03
+```
+
+**What it does:** The good question separates buyers from non-buyers perfectly, so it removes all the uncertainty. The bad question leaves both groups mixed. Decision trees pick the question with the largest gain.
+
 ## [example] Worked example
 
 14 days of "play tennis?" data: 9 yes, 5 no. $H = H(9/14)\approx0.940$ bits.
@@ -126,7 +156,7 @@ Weighted child entropy $= \frac5{14}(0.971) + \frac4{14}(0) + \frac5{14}(0.971) 
 
 $\text{IG} = 0.940 - 0.694 = 0.246$ bits. Splitting on Wind (weak 6 yes/2 no, strong 3 yes/3 no) gives only about 0.048, so Outlook is chosen as the root.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -112,6 +112,32 @@ def mc_predict(model, x, T=30):
     return probs.mean(0), probs.std(0)
 ```
 
+## [simple] A simple program to start with
+
+Dropout switches off random neurons during training, so the network does not depend on only a few.
+
+```python
+import random
+random.seed(1)
+
+neurons = [5, 8, 3, 6]
+
+for step in range(3):
+    active = [n if random.random() > 0.5 else 0 for n in neurons]
+    print("Training step", step + 1, active)
+
+print("Real use:    ", neurons)
+```
+
+```output
+Training step 1 [0, 8, 3, 0]
+Training step 2 [0, 0, 3, 6]
+Training step 3 [0, 0, 3, 0]
+Real use:     [5, 8, 3, 6]
+```
+
+**What it does:** In every training step, different neurons become 0. In real use, all of them work together. (Real dropout also makes the remaining values bigger, to keep the total balanced.)
+
 ## [example] Worked example: inverted dropout by hand
 
 Activations $h = (1.0, 2.0, 3.0, 4.0)$, $p = 0.5$, random mask $m = (1, 0, 1, 0)$.
@@ -121,7 +147,7 @@ Activations $h = (1.0, 2.0, 3.0, 4.0)$, $p = 0.5$, random mask $m = (1, 0, 1, 0)
 
 Expected value of one unit: $(1 - p) \cdot \frac{h}{1 - p} + p \cdot 0 = h$ ✓.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

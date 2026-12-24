@@ -87,11 +87,37 @@ with torch.no_grad():
 probs = (100 * img @ txt.T).softmax(-1)          # zero-shot class probabilities
 ```
 
+## [simple] A simple program to start with
+
+Describe each picture with a few numbers, then find pictures that look alike.
+
+```python
+import math
+
+photos = {                 # how much red, green, blue
+    "sunset": [9, 3, 1],
+    "forest": [1, 9, 2],
+    "beach fire": [8, 4, 1],
+}
+
+target = photos["sunset"]
+for name, numbers in photos.items():
+    print(name, "- distance:", round(math.dist(target, numbers), 1))
+```
+
+```output
+sunset - distance: 0.0
+forest - distance: 10.0
+beach fire - distance: 1.4
+```
+
+**What it does:** "beach fire" is close to "sunset", because both are red. A real model makes hundreds of numbers that describe shapes and objects, not only colours.
+
 ## [example] Worked example: recall@k
 
 5 queries; the correct match appears at ranks 1, 3, 1, 7, 2. Recall@1 = 2/5 = 0.4; recall@3 = 4/5 = 0.8; recall@5 = 0.8; recall@10 = 1.0.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

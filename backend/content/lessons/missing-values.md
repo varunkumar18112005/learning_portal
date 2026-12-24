@@ -108,6 +108,28 @@ Fit imputers on training data only — inside a `Pipeline` evaluated with cross-
 
 When estimating effects or uncertainty (statistics, causal analysis), impute several times with randomness (MICE), analyse each, and pool the results, so uncertainty from missingness is reflected.
 
+## [simple] A simple program to start with
+
+An empty cell is called a missing value. You can drop it or fill it.
+
+```python
+import pandas as pd
+
+marks = pd.Series([60, None, 80, None, 100])
+
+print("Missing:", marks.isna().sum())
+print("Dropped:", marks.dropna().tolist())
+print("Filled:", marks.fillna(marks.median()).tolist())
+```
+
+```output
+Missing: 2
+Dropped: [60.0, 80.0, 100.0]
+Filled: [60.0, 80.0, 80.0, 80.0, 100.0]
+```
+
+**What it does:** Two values are missing. Dropping them loses two rows. Filling puts the middle value (80) in the gaps and keeps all the rows.
+
 ## [example] Worked example: credit applications
 
 - `income`: 12% missing, higher for self-employed (MAR/MNAR). → median imputation by employment type + `income_missing` indicator.
@@ -118,7 +140,7 @@ When estimating effects or uncertainty (statistics, causal analysis), impute sev
 
 The indicator for income turned out to be one of the top-10 features — missingness was informative.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

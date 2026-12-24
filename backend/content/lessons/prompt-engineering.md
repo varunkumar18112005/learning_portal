@@ -97,12 +97,39 @@ resp = client.messages.create(
 print(resp.content[0].text)
 ```
 
+## [simple] A simple program to start with
+
+A clear prompt has a task, details and the form of the answer.
+
+```python
+def make_prompt(task, reader, length):
+    return f"{task}\nWrite for: {reader}\nLength: {length}"
+
+print("Weak prompt:")
+print("Tell me about the sun")
+print()
+print("Better prompt:")
+print(make_prompt("Explain why the sun is hot.", "a 10-year-old child", "3 short sentences"))
+```
+
+```output
+Weak prompt:
+Tell me about the sun
+
+Better prompt:
+Explain why the sun is hot.
+Write for: a 10-year-old child
+Length: 3 short sentences
+```
+
+**What it does:** The weak prompt leaves the model guessing. The better one says what to do, who will read it and how long it should be.
+
 ## [example] Worked example: self-consistency maths
 
 A single sample is right with p = 0.7. With 5 samples and majority vote (wrong answers scattered):
 P(≥3 correct) = 10(0.7³)(0.3²) + 5(0.7⁴)(0.3) + 0.7⁵ = 0.309 + 0.360 + 0.168 = **0.837**. Cost: 5× tokens — use it where accuracy matters more than cost.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np, json, re

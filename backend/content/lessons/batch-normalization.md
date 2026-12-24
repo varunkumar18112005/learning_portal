@@ -109,6 +109,30 @@ model.train()   # batch statistics, running stats updated
 model.eval()    # running statistics used
 ```
 
+## [simple] A simple program to start with
+
+Batch normalization moves the numbers so that their average is 0 and their spread is 1.
+
+```python
+import statistics
+
+batch = [200, 400, 600, 800]
+
+average = statistics.mean(batch)
+spread = statistics.pstdev(batch)
+normal = [round((x - average) / spread, 2) for x in batch]
+
+print("Average:", average)
+print("After:", normal)
+```
+
+```output
+Average: 500
+After: [-1.34, -0.45, 0.45, 1.34]
+```
+
+**What it does:** Subtract the average, then divide by the spread. The big numbers become small and balanced, which makes training faster and steadier.
+
 ## [example] Worked example: batch norm by hand
 
 Feature values in a batch: 2, 4, 6, 8; γ = 2, β = 1.
@@ -121,7 +145,7 @@ Running mean update with momentum 0.1, starting at 0: 0.9 · 0 + 0.1 · 5 = 0.5.
 
 Layer norm of a single token vector (2, 4, 6, 8) gives the same x̂ here — but it normalises across the 4 features of one example instead of across 4 examples.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

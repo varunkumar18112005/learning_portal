@@ -104,6 +104,30 @@ Standardized coefficients in linear models are comparable: "+1 SD in feature j c
 
 Inside neural networks, normalization layers standardize activations during training (BatchNorm over the batch, LayerNorm over features — used in transformers). They complement, not replace, input scaling.
 
+## [simple] A simple program to start with
+
+Scaling puts all the columns on the same range.
+
+```python
+ages = [20, 40, 60]
+salaries = [20000, 50000, 80000]
+
+def scale(numbers):
+    smallest = min(numbers)
+    largest = max(numbers)
+    return [(n - smallest) / (largest - smallest) for n in numbers]
+
+print("Ages:", scale(ages))
+print("Salaries:", scale(salaries))
+```
+
+```output
+Ages: [0.0, 0.5, 1.0]
+Salaries: [0.0, 0.5, 1.0]
+```
+
+**What it does:** The smallest value becomes 0 and the largest becomes 1. Without this, a model may think that salary matters more only because its numbers are bigger.
+
 ## [example] Worked example: k-NN with and without scaling
 
 Customers described by `income` (20,000–150,000) and `age` (18–80); target: buys premium product, which depends mostly on age.
@@ -112,7 +136,7 @@ Customers described by `income` (20,000–150,000) and `age` (18–80); target: 
 - Standardized: both features contribute → accuracy 0.86.
 - Plain gradient descent on logistic regression: unscaled features didn't converge in 20,000 iterations (the learning rate had to be tiny to avoid divergence); standardized features converged in about 200.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

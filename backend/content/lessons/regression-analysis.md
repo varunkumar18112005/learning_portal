@@ -101,11 +101,35 @@ Linearity, independent errors (beware time series and repeated customers), const
 ### Causality
 Coefficients are **associations adjusted for included variables**. Omitted confounders bias them; including variables that are *consequences* of the treatment (mediators) or post-treatment outcomes biases them too. For causal claims prefer experiments, or careful designs (difference-in-differences, regression discontinuity).
 
+## [simple] A simple program to start with
+
+Regression tells you how much one thing changes when another goes up by 1.
+
+```python
+from scipy import stats
+
+adverts = [1, 2, 3, 4, 5]
+sales = [12, 14, 17, 18, 21]
+
+line = stats.linregress(adverts, sales)
+print("One more advert adds about", round(line.slope, 1), "sales")
+print("With no adverts:", round(line.intercept, 1))
+print("How well the line fits:", round(line.rvalue ** 2, 2))
+```
+
+```output
+One more advert adds about 2.2 sales
+With no adverts: 9.8
+How well the line fits: 0.98
+```
+
+**What it does:** The slope is the most useful number. The last number (R²) is close to 1, so the line fits the points well. Remember: a link does not prove that one thing causes the other.
+
 ## [example] Worked example: what drives store sales?
 
 An analyst regresses weekly sales on staff hours, store size, a promotion flag and region. The naive single-variable slope for staff hours is large — but big stores have both more staff and more sales. Adding store size shrinks the staff coefficient to its true, smaller value: classic **confounding**. The code demonstrates this with simulated data where the true effects are known.
 
-## [python] Regression with statsmodels
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -91,6 +91,32 @@ cfg = AutoConfig.from_pretrained("meta-llama/Llama-3.1-8B")
 print(cfg.rope_theta, cfg.rope_scaling, cfg.max_position_embeddings)   # e.g. 500000.0, {'rope_type': 'llama3', 'factor': 8.0, ...}, 131072
 ```
 
+## [simple] A simple program to start with
+
+The order of words matters, so each word gets a number for its position.
+
+```python
+first = "dog bites man".split()
+second = "man bites dog".split()
+
+print("Same words?", sorted(first) == sorted(second))
+
+with_position1 = list(enumerate(first))
+with_position2 = list(enumerate(second))
+print(with_position1)
+print(with_position2)
+print("Same now?", with_position1 == with_position2)
+```
+
+```output
+Same words? True
+[(0, 'dog'), (1, 'bites'), (2, 'man')]
+[(0, 'man'), (1, 'bites'), (2, 'dog')]
+Same now? False
+```
+
+**What it does:** Without positions, the two sentences look the same to the model. `enumerate` adds the position to each word, and now they are different.
+
 ## [example] Worked example: one RoPE rotation
 
 A 2-d query $q = (1, 0)$ at position $m = 2$ and key $k = (1, 0)$ at position $n = 5$, $\theta = 0.5$ rad.
@@ -99,7 +125,7 @@ A 2-d query $q = (1, 0)$ at position $m = 2$ and key $k = (1, 0)$ at position $n
 - Dot product: 0.540 × (−0.801) + 0.841 × 0.598 = −0.433 + 0.503 = 0.071 = cos(1.5) = cos((5 − 2) × 0.5) ✓.
 - Shift both positions by 100: the dot product is unchanged — it depends only on the offset 3.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

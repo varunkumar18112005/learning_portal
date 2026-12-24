@@ -97,6 +97,29 @@ Targets based on history, benchmarks and strategy; show metrics vs target, vs pr
 - **Ratio traps**: rate up but count down (denominator changed); mix shifts (Simpson's paradox).
 - **Averages of skewed data**; changing definitions without versioning.
 
+## [simple] A simple program to start with
+
+A KPI is an important number with a target.
+
+```python
+visitors = 500
+buyers = 20
+target = 5            # percent
+
+conversion = buyers / visitors * 100
+print("Conversion rate:", conversion, "%")
+print("Target:", target, "%")
+print("Reached" if conversion >= target else "Not reached yet")
+```
+
+```output
+Conversion rate: 4.0 %
+Target: 5 %
+Not reached yet
+```
+
+**What it does:** "20 buyers" sounds fine until you see that 500 people came. A rate with a target tells you if the business is doing well.
+
 ## [example] Worked example: a marketplace metric system
 
 North star: **completed bookings per week**.
@@ -104,7 +127,7 @@ North star: **completed bookings per week**.
 - Guardrails: cancellation rate, refund rate, guest complaint rate, host churn.
 - Business health: gross booking value, take rate, contribution margin.
 
-## [python] A metric tree that explains a revenue change
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

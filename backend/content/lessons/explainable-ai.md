@@ -76,11 +76,37 @@ PartialDependenceDisplay.from_estimator(model, X_val, ["income", "debt_ratio"], 
 # interpretable by design: interpret.glassbox.ExplainableBoostingClassifier ; HistGradientBoosting(monotonic_cst=[1, -1, 0])
 ```
 
+## [simple] A simple program to start with
+
+Show how much each fact added to the decision.
+
+```python
+weights = {"income": 2, "debt": -3, "age": 0.1}
+person = {"income": 5, "debt": 2, "age": 30}
+
+score = 0
+for name in weights:
+    part = weights[name] * person[name]
+    score = score + part
+    print(name, "adds", part)
+
+print("Score:", score)
+```
+
+```output
+income adds 10
+debt adds -6
+age adds 3.0
+Score: 7.0
+```
+
+**What it does:** Now we can explain the decision: a good income helped the most, and the debt made it worse. People have a right to a clear reason.
+
 ## [example] Worked example: reading a linear explanation
 
 Logistic model: log-odds = −1 + 0.8·(income in $10k) − 2.0·debt_ratio. Applicant: income $50k, debt ratio 0.6 → −1 + 4.0 − 1.2 = 1.8 → p = 0.86. Contributions relative to a baseline applicant (income $40k, ratio 0.4): income +0.8, debt −0.4 → net +0.4 log-odds.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

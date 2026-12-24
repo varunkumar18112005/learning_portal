@@ -108,6 +108,27 @@ $$\text{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \text{softmax}\!\left(\
 
 The $\sqrt{d_k}$ keeps the scores' variance about 1: the dot product of two random vectors with unit-variance entries has variance $d_k$.
 
+## [simple] A simple program to start with
+
+Multiply the matching numbers, then add the results.
+
+```python
+quantities = [2, 1, 3]
+prices = [10, 50, 5]
+
+total = 0
+for quantity, price in zip(quantities, prices):
+    total = total + quantity * price
+
+print("Total bill:", total)
+```
+
+```output
+Total bill: 85
+```
+
+**What it does:** `zip` takes one number from each list at a time. 2×10 + 1×50 + 3×5 = 85. A shopping bill is a dot product.
+
 ## [example] Worked example: semantic search
 
 Query embedding $\mathbf{q} = (0.8, 0.6)$. Documents (unit length): $\mathbf{d}_1 = (0.6, 0.8)$, $\mathbf{d}_2 = (1, 0)$, $\mathbf{d}_3 = (-0.6, 0.8)$.
@@ -120,7 +141,7 @@ Query embedding $\mathbf{q} = (0.8, 0.6)$. Documents (unit length): $\mathbf{d}_
 
 The search returns d1 first. d3 is unrelated (perpendicular).
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

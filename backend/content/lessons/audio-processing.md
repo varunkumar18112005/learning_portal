@@ -81,11 +81,36 @@ mfcc = librosa.feature.mfcc(S=logmel, n_mfcc=13)
 f0, voiced, _ = librosa.pyin(y, fmin=60, fmax=400, sr=sr)
 ```
 
+## [simple] A simple program to start with
+
+Sound is a list of numbers that go up and down. Count how often they do it to find the pitch.
+
+```python
+import math
+
+rate = 1000                       # numbers per second
+pitch = 5                         # 5 waves per second
+sound = [math.sin(2 * math.pi * pitch * i / rate + 0.1) for i in range(rate)]
+
+waves = 0
+for before, after in zip(sound, sound[1:]):
+    if before < 0 and after >= 0:
+        waves = waves + 1
+
+print("Waves in one second:", waves)
+```
+
+```output
+Waves in one second: 5
+```
+
+**What it does:** Each time the sound goes from below zero to above zero, a new wave starts. We made a sound with 5 waves per second, and we counted 5. More waves per second give a higher tone.
+
 ## [example] Worked example: bins and dB
 
 16 kHz audio, n_fft = 400 (25 ms): bin spacing = 16000/400 = **40 Hz**; 201 frequency bins (0 to 8 kHz). Halving an amplitude changes level by 20·log10(0.5) ≈ **−6 dB**.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

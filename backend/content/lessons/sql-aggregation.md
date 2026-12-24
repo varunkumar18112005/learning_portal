@@ -110,6 +110,33 @@ Dashboards, KPI reports and almost every analysis rest on aggregation. Getting i
 - PostgreSQL/SQL Server/BigQuery: `GROUP BY ROLLUP(region, category)` adds subtotal and grand-total rows; `GROUPING SETS` and `CUBE` generalise it.
 - In SQLite, combine queries with `UNION ALL`.
 
+## [simple] A simple program to start with
+
+`GROUP BY` makes groups, and then you can count or add up each group.
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE orders (city TEXT, amount INTEGER)")
+db.execute("INSERT INTO orders VALUES ('Delhi', 100), ('Pune', 50), ('Delhi', 200)")
+
+query = """
+SELECT city, COUNT(*), SUM(amount)
+FROM orders
+GROUP BY city
+"""
+for city, count, total in db.execute(query):
+    print(city, "- orders:", count, "- total:", total)
+```
+
+```output
+Delhi - orders: 2 - total: 300
+Pune - orders: 1 - total: 50
+```
+
+**What it does:** Three rows become two, one for each city. `COUNT(*)` counts the rows and `SUM` adds the amounts.
+
 ## [example] Worked example: a monthly scorecard
 
 Question: "For each month, how many orders and distinct customers did we have, what was paid revenue, and what share of orders used a coupon?"
@@ -127,7 +154,7 @@ ORDER BY month;
 
 `COUNT(coupon)` counts only orders where a coupon was used; `100.0` avoids integer division.
 
-## [python] Aggregation in SQLite, including the classic traps
+## [python_full] Full program (longer)
 
 ```python
 import sqlite3

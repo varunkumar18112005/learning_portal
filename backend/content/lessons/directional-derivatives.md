@@ -92,6 +92,29 @@ Any $\mathbf{d}$ with $\nabla L\cdot\mathbf{d} < 0$ is a **descent direction**: 
 
 Moving perpendicular to the gradient keeps $f$ constant to first order, so the gradient is perpendicular to the **level set** (contour line, or surface in higher dimensions).
 
+## [simple] A simple program to start with
+
+This tells you how steep a hill is in the direction you choose to walk.
+
+```python
+gradient = [4, 3]
+
+def steepness(direction):
+    return gradient[0] * direction[0] + gradient[1] * direction[1]
+
+print("Walk east:", steepness([1, 0]))
+print("Walk north:", steepness([0, 1]))
+print("Walk west:", steepness([-1, 0]))
+```
+
+```output
+Walk east: 4
+Walk north: 3
+Walk west: -4
+```
+
+**What it does:** Multiply the gradient by the direction and add. East goes up by 4, north goes up by 3, and west goes down by 4.
+
 ## [example] Worked example
 
 $f(x, y) = x^2y$ at $(1, 2)$, direction $\mathbf{v} = (3, 4)$.
@@ -103,7 +126,7 @@ $f(x, y) = x^2y$ at $(1, 2)$, direction $\mathbf{v} = (3, 4)$.
 
 Numerical check: $f(1 + 0.6h, 2 + 0.8h)$ with $h = 0.001$ gives $(1.0006)^2(2.0008) \approx 2.0032$, and $(2.0032 - 2)/0.001 \approx 3.2$ ✓.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

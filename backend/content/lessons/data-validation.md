@@ -116,6 +116,34 @@ With large samples, statistical tests flag tiny irrelevant shifts — prefer eff
 
 Producers publish a schema and expectations (often in a schema registry for events: Avro/Protobuf/JSON Schema); CI blocks breaking changes; consumers validate at ingestion. Ownership and change processes are part of the contract.
 
+## [simple] A simple program to start with
+
+Validation checks the data against your rules.
+
+```python
+rows = [
+    {"name": "Asha", "age": 20},
+    {"name": "", "age": 25},
+    {"name": "Chen", "age": 200},
+]
+
+for row in rows:
+    problems = []
+    if row["name"] == "":
+        problems.append("name is empty")
+    if not 0 <= row["age"] <= 120:
+        problems.append("age is wrong")
+    print(row, "->", problems or "ok")
+```
+
+```output
+{'name': 'Asha', 'age': 20} -> ok
+{'name': '', 'age': 25} -> ['name is empty']
+{'name': 'Chen', 'age': 200} -> ['age is wrong']
+```
+
+**What it does:** Each rule adds a message when it is broken. If the list of problems is empty, the row is ok.
+
 ## [example] Worked example: catching a silent unit change
 
 A payments team changes `amount` from euros to cents in their event stream.
@@ -127,7 +155,7 @@ A payments team changes `amount` from euros to cents in their event stream.
 
 Without validation, the nightly retraining would have learned that "huge amounts are normal", and fraud detection on large payments would have collapsed.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

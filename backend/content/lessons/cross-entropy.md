@@ -109,6 +109,29 @@ prevents overflow. Never compute `log(softmax(z))` in two separate steps with ra
 
 $$\text{PPL} = \exp\!\left(-\frac1N\sum_{t=1}^N\log q(w_t\mid w_{<t})\right)$$
 
+## [simple] A simple program to start with
+
+Cross-entropy checks how much chance the model gave to the **correct** answer.
+
+```python
+import math
+
+def cross_entropy(chance_of_correct_answer):
+    return round(-math.log(chance_of_correct_answer), 2)
+
+print("Sure and right (0.95):", cross_entropy(0.95))
+print("Not sure (0.50):", cross_entropy(0.50))
+print("Sure and wrong (0.05):", cross_entropy(0.05))
+```
+
+```output
+Sure and right (0.95): 0.05
+Not sure (0.50): 0.69
+Sure and wrong (0.05): 3.0
+```
+
+**What it does:** The loss is small when the model is sure and right. It is very big when the model is sure and wrong.
+
 ## [example] Worked example
 
 Three-class problem, true class B.
@@ -124,7 +147,7 @@ Gradient w.r.t. logits for the first row: $q - p = (0.1, -0.2, 0.1)$: raise B's 
 
 With label smoothing $\epsilon = 0.1$, the target becomes $(0.033, 0.933, 0.033)$, so even a perfect-looking prediction of $(0, 1, 0)$ has a non-zero loss, discouraging infinite logits.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

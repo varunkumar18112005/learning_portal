@@ -80,6 +80,38 @@ Think of the game "20 Questions". To guess an animal, good players ask questions
 
 A decision tree learns which questions to ask, in which order, from data. At each step it chooses the question that makes the resulting groups **most uniform**. It stops when groups are pure enough or too small to split further, and predicts the most common answer in each group.
 
+## [simple] A simple program to start with
+
+A decision tree asks simple questions, one after another.
+
+```python
+from sklearn.tree import DecisionTreeClassifier, export_text
+
+# temperature, is it raining?
+days = [[30, 0], [25, 0], [28, 1], [10, 0], [8, 0], [31, 1]]
+play = ["yes", "yes", "no", "no", "no", "no"]
+
+tree = DecisionTreeClassifier(random_state=0)
+tree.fit(days, play)
+
+print(export_text(tree, feature_names=["temperature", "rain"]))
+print("26 degrees, dry:", tree.predict([[26, 0]])[0])
+```
+
+```output
+|--- rain <= 0.50
+|   |--- temperature <= 17.50
+|   |   |--- class: no
+|   |--- temperature >  17.50
+|   |   |--- class: yes
+|--- rain >  0.50
+|   |--- class: no
+
+26 degrees, dry: yes
+```
+
+**What it does:** The printed tree shows the questions that the model learned. Read it from the top, like a flow chart, until you reach an answer.
+
 ## [analogy] Real-world analogy
 
 A hospital triage protocol: *Is the patient breathing? → Is the heart rate above 120? → Is there chest pain?* Each answer routes the patient down a branch to a decision (immediate care, urgent, standard). The protocol is a decision tree written by experts; a learned decision tree is the same thing, discovered from records of past patients and outcomes.
@@ -183,7 +215,7 @@ Grow a tree depth by depth on 2-D data. Watch each split appear as a line in fea
 
 ::viz[decision-tree]
 
-## [python] Python implementation
+## [python_full] Full program (longer)
 
 A CART classifier from scratch (Gini, exhaustive threshold search), compared with scikit-learn:
 

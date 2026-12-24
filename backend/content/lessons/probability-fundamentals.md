@@ -113,6 +113,32 @@ Use the complement: $P(\text{at least one}) = 1 - P(\text{none})$. With independ
 
 For equally likely outcomes you need counts: $n!$ orderings; $\binom{n}{k} = \frac{n!}{k!(n-k)!}$ ways to choose $k$ items from $n$.
 
+## [simple] A simple program to start with
+
+Probability = the number of ways you want ÷ the number of ways possible.
+
+```python
+import random
+
+print("By counting:", round(1 / 6, 3))
+
+random.seed(1)
+sixes = 0
+for i in range(10000):
+    dice = random.randint(1, 6)
+    if dice == 6:
+        sixes = sixes + 1
+
+print("By rolling 10000 times:", sixes / 10000)
+```
+
+```output
+By counting: 0.167
+By rolling 10000 times: 0.1627
+```
+
+**What it does:** A dice has 6 sides and one of them is a six, so the probability is 1/6. When we roll many times, the result comes close to that number.
+
 ## [example] Worked example: a monitoring alert
 
 An ML service has two independent components. The retriever fails 1% of the time; the generator fails 2% of the time. A request fails if **either** fails.
@@ -123,7 +149,7 @@ An ML service has two independent components. The retriever fails 1% of the time
 4. Alternatively, by addition: $0.01 + 0.02 - 0.01\times0.02 = 0.0298$ ✓.
 5. Over 10,000 requests/day, expect about 298 failures.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

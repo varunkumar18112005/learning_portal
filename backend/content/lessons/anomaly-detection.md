@@ -111,6 +111,29 @@ With labels (even partial): **precision@k**, **recall@k**, **PR-AUC**, recall at
 - **Explainability**: which features made it anomalous (per-feature z-scores, SHAP on Isolation Forest).
 - **Adversaries** adapt: combine rules, supervised models and anomaly scores; monitor.
 
+## [simple] A simple program to start with
+
+An anomaly is something that does not look like the rest.
+
+```python
+import statistics
+
+payments = [20, 25, 22, 30, 24, 28, 26]
+average = statistics.mean(payments)
+spread = statistics.stdev(payments)
+
+for new_payment in [27, 500]:
+    distance = abs(new_payment - average) / spread
+    print(new_payment, "->", "strange!" if distance > 3 else "normal")
+```
+
+```output
+27 -> normal
+500 -> strange!
+```
+
+**What it does:** We learn what normal payments look like. A new payment that is more than 3 spreads away from the average is marked as strange, so the bank can check it.
+
 ## [example] Worked example: alert budget and precision@k
 
 10,000 transactions, 20 frauds (0.2%). An Isolation Forest scores them; investigators can review 50 per day.
@@ -121,7 +144,7 @@ With labels (even partial): **precision@k**, **recall@k**, **PR-AUC**, recall at
 
 The business decision is where to set the budget; feature engineering usually moves the needle more than the detector choice.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

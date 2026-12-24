@@ -113,6 +113,32 @@ An AI product is mostly *system*, not *model*: data pipelines, retrieval, prompt
 
 Hallucinations, bias and unfairness, privacy, security (prompt injection, adversarial examples), lack of transparency, distribution shift, high costs, and misuse. Responsible AI practices address these throughout the lifecycle.
 
+## [simple] A simple program to start with
+
+Two ways to make a program that looks clever: write the rules yourself, or let it learn from examples.
+
+```python
+# 1. A person writes the rule
+def rule(temperature):
+    return "hot" if temperature > 30 else "cold"
+
+print("Rule:", rule(35))
+
+# 2. The program finds the rule from examples
+examples = [(10, "cold"), (15, "cold"), (33, "hot"), (38, "hot")]
+hottest_cold = max(t for t, label in examples if label == "cold")
+coldest_hot = min(t for t, label in examples if label == "hot")
+limit = (hottest_cold + coldest_hot) / 2
+print("Learned limit:", limit)
+```
+
+```output
+Rule: hot
+Learned limit: 24.0
+```
+
+**What it does:** In the first part, we chose 30. In the second part, the program looked at examples and chose 24 by itself. This second way is machine learning, the most common kind of AI today.
+
 ## [example] Worked example: three generations of a spam filter
 
 1. **Rules (1990s)**: block emails containing a list of phrases. Precision high at first, then spammers adapt; maintaining hundreds of rules becomes a full-time job.
@@ -121,7 +147,7 @@ Hallucinations, bias and unfairness, privacy, security (prompt injection, advers
 
 Each generation replaced hand-written knowledge with learned knowledge — and each still needs engineering: data collection, evaluation, monitoring and handling of adversarial users.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import re

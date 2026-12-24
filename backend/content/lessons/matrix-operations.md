@@ -97,6 +97,33 @@ Compare shapes from the **last** axis backwards. Two axes are compatible if they
 
 Sums and means "collapse" an axis: `X.mean(axis=0)` averages over rows, giving one value per column. `X.sum(axis=1)` sums each row. Reductions plus broadcasting is how most preprocessing is written.
 
+## [simple] A simple program to start with
+
+Adding matrices works on the numbers that are in the same place.
+
+```python
+import numpy as np
+
+monday = np.array([[5, 3], [2, 4]])
+tuesday = np.array([[1, 2], [6, 1]])
+
+print("Both days:")
+print(monday + tuesday)
+print("Monday doubled:")
+print(monday * 2)
+```
+
+```output
+Both days:
+[[6 5]
+ [8 5]]
+Monday doubled:
+[[10  6]
+ [ 4  8]]
+```
+
+**What it does:** Each table shows items sold: rows are shops and columns are products. `monday + tuesday` adds 5 + 1, 3 + 2 and so on. `monday * 2` doubles every number.
+
 ## [example] Worked example: standardising features
 
 Data (3 examples × 2 features):
@@ -108,7 +135,7 @@ $$\mathbf{X} = \begin{bmatrix} 2 & 100 \\ 4 & 300 \\ 6 & 200 \end{bmatrix}$$
 3. Standard deviations (population): $\sigma_1 = \sqrt{(4 + 0 + 4)/3} \approx 1.633$, $\sigma_2 = \sqrt{(10000 + 10000 + 0)/3} \approx 81.65$.
 4. Divide each column by its σ (broadcast division): both columns now have mean 0 and standard deviation 1, so neither feature dominates distances or gradients.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

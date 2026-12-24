@@ -96,11 +96,37 @@ Almost every analysis groups by time — day, week, month — and almost every d
 | `REGEXP_REPLACE`, `REGEXP_SUBSTR`/`REGEXP_EXTRACT` | regex (PG, BigQuery, Snowflake) |
 | `LIKE`, `ILIKE` (PG) | patterns |
 
+## [simple] A simple program to start with
+
+Take the month out of a date, and change how text looks.
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE orders (name TEXT, day TEXT)")
+db.execute("INSERT INTO orders VALUES ('asha', '2025-01-15'), ('ben', '2025-02-03')")
+
+query = """
+SELECT UPPER(name), strftime('%m', day) AS month
+FROM orders
+"""
+for row in db.execute(query):
+    print(row)
+```
+
+```output
+('ASHA', '01')
+('BEN', '02')
+```
+
+**What it does:** `strftime('%m', day)` gives the month and `UPPER` makes big letters. Date functions have other names in other databases, for example `EXTRACT` in PostgreSQL.
+
 ## [example] Worked example: orders by local day and hour
 
 A UK shop stores timestamps in UTC. Management wants orders per local day and the busiest local hour. In summer (BST = UTC+1), an order at 23:30 UTC on 30 June is 00:30 on 1 July locally — it belongs to July's revenue. Converting before truncating moves it into the right day and month.
 
-## [python] Dates and strings in SQLite
+## [python_full] Full program (longer)
 
 ```python
 import sqlite3

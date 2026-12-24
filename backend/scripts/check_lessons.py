@@ -84,6 +84,12 @@ def check(path: Path, slugs: set[str]) -> list[str]:
     keys = [s["key"] for s in meta["sections"]]
     if len(keys) != len(set(keys)):
         errs.append("duplicate section keys")
+    for key in ("overview", "mistakes", "summary"):
+        if key not in keys:
+            errs.append(f"section [{key}] is missing")
+    simple = re.search(r"^## \[simple\].*?(?=^## \[|\Z)", path.read_text(encoding="utf-8"), re.S | re.M)
+    if simple and not CODE_RE.search(simple[0]):
+        errs.append("section [simple] has no program")
     for n, block in enumerate(CODE_RE.findall(path.read_text(encoding="utf-8"))):
         if LOCAL_ONLY.search(block):
             continue

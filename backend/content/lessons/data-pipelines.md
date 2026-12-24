@@ -127,6 +127,33 @@ When logic changes or a new feature is added, rerun past dates: `airflow dags ba
 
 Tools: Kubeflow Pipelines, Vertex AI / SageMaker Pipelines, Metaflow, ZenML, MLflow, plus general orchestrators.
 
+## [simple] A simple program to start with
+
+A pipeline is a set of steps that always run in the same order.
+
+```python
+def load():
+    return [" 10", "20 ", "bad", "30"]
+
+def clean(values):
+    return [int(v) for v in values if v.strip().isdigit()]
+
+def summarise(numbers):
+    return sum(numbers)
+
+raw = load()
+numbers = clean(raw)
+print("Clean data:", numbers)
+print("Total:", summarise(numbers))
+```
+
+```output
+Clean data: [10, 20, 30]
+Total: 60
+```
+
+**What it does:** The output of each step is the input of the next one: load → clean → summarise. Each step is a small function that you can test on its own.
+
 ## [example] Worked example: a nightly churn-scoring pipeline
 
 1. `02:00` sensor waits for the `events` partition for yesterday (SLA 03:00).
@@ -139,7 +166,7 @@ Tools: Kubeflow Pipelines, Vertex AI / SageMaker Pipelines, Metaflow, ZenML, MLf
 
 When a bug in feature logic was found, the team fixed it and backfilled 90 days in an hour, because every task was idempotent and date-parameterised.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 from collections import deque

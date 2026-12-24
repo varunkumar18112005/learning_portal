@@ -121,6 +121,27 @@ feats.write.mode("overwrite").partitionBy("country").parquet("s3://lake/gold/use
 
 Data under ~100 GB often fits a single large machine: DuckDB and Polars process it fast with far less complexity than a cluster.
 
+## [simple] A simple program to start with
+
+Batch processing collects work and does it all together.
+
+```python
+orders = [100, 50, 70, 30, 60, 90]
+batch_size = 2
+
+for start in range(0, len(orders), batch_size):
+    batch = orders[start:start + batch_size]
+    print("Batch", batch, "total", sum(batch))
+```
+
+```output
+Batch [100, 50] total 150
+Batch [70, 30] total 100
+Batch [60, 90] total 150
+```
+
+**What it does:** Six orders are handled two at a time. A shop that adds up all its sales every night is doing batch processing.
+
 ## [example] Worked example: embedding a 50-million-document corpus
 
 1. Read document IDs and text from Parquet in the lake (500 partitions).
@@ -131,7 +152,7 @@ Data under ~100 GB often fits a single large machine: DuckDB and Polars process 
 
 Doing the same with one request per document to a single online endpoint would take days.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 from collections import Counter, defaultdict

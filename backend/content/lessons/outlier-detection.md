@@ -111,6 +111,33 @@ In a class photo, the teacher standing at the back is an "outlier" in height —
 
 Never remove outliers from the test set to improve metrics: production will contain them.
 
+## [simple] A simple program to start with
+
+An outlier is a value that is far away from the others.
+
+```python
+import pandas as pd
+
+salaries = pd.Series([30, 32, 35, 31, 33, 34, 500])
+
+low = salaries.quantile(0.25)
+high = salaries.quantile(0.75)
+gap = high - low
+
+outliers = salaries[salaries > high + 1.5 * gap]
+print("Outliers:", outliers.tolist())
+print("Average with it:", round(salaries.mean(), 1))
+print("Average without it:", salaries.drop(outliers.index).mean())
+```
+
+```output
+Outliers: [500]
+Average with it: 99.3
+Average without it: 32.5
+```
+
+**What it does:** Half of the values lie between `low` and `high`. Anything far above that range is an outlier. One strange value changed the average from 32.5 to 99.3.
+
 ## [example] Worked example: the IQR rule and a sensor dataset
 
 Temperature readings (°C) from a machine: 61, 63, 62, 64, 65, 63, 62, 210, 64, 63, 66, 62.
@@ -119,7 +146,7 @@ Temperature readings (°C) from a machine: 61, 63, 62, 64, 65, 63, 62, 210, 64, 
 - With the z-score rule: mean ≈ 75.4, SD ≈ 42.4 → z(210) ≈ 3.2, only barely flagged, because the outlier inflated the mean and SD it's measured against (masking). With 9 readings it couldn't be flagged at all (the maximum possible |z| would be 2.67).
 - Later a reading of 69 °C appears during a heavy load — beyond the fence but physically plausible. Kept, and a multivariate model (temperature vs load) shows it's normal *given the load*: a contextual check prevents a false alarm.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

@@ -102,12 +102,36 @@ trainer = DPOTrainer(model="my-org/sft-model", args=DPOConfig(output_dir="dpo", 
 trainer.train()
 ```
 
+## [simple] A simple program to start with
+
+People choose the better of two answers, and the model learns what they like.
+
+```python
+scores = {"polite": 0, "rude": 0}
+choices = ["polite", "polite", "rude", "polite"]      # what people chose
+
+for chosen in choices:
+    other = "rude" if chosen == "polite" else "polite"
+    scores[chosen] = scores[chosen] + 1
+    scores[other] = scores[other] - 1
+
+print(scores)
+print("The model should be:", max(scores, key=scores.get))
+```
+
+```output
+{'polite': 2, 'rude': -2}
+The model should be: polite
+```
+
+**What it does:** Each choice gives a point to one style and takes a point from the other. The model is then trained to give answers with a high score.
+
 ## [example] Worked example: one DPO term
 
 β = 0.1. For the chosen response, log π_θ − log π_ref = +2.0; for the rejected, −1.0.
 Margin = 0.1 × (2.0 − (−1.0)) = 0.3 → loss = −log σ(0.3) = −log 0.574 = 0.554. Before training (both ratios 0) the loss is −log σ(0) = 0.693; the loss falls as the policy raises the chosen response relative to the rejected one, compared with the reference.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import numpy as np

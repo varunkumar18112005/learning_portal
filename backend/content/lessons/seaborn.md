@@ -106,6 +106,33 @@ Every function takes `data=` plus column names mapped to roles:
 
 Use `df.melt(id_vars=[...], var_name="metric", value_name="value")` to convert wide experiment tables to the tidy format seaborn expects.
 
+## [simple] A simple program to start with
+
+Seaborn draws charts from a table and calculates the averages for you. Here is what it does, step by step, with Matplotlib.
+
+```python
+import matplotlib.pyplot as plt
+import pandas as pd
+
+bills = pd.DataFrame({"day": ["Sat", "Sat", "Sun", "Sun"], "bill": [100, 200, 300, 400]})
+
+averages = bills.groupby("day")["bill"].mean()
+print(averages)
+
+plt.bar(averages.index, averages.values)
+plt.title("Average bill")
+plt.show()
+```
+
+```output
+day
+Sat    150.0
+Sun    350.0
+Name: bill, dtype: float64
+```
+
+**What it does:** With seaborn, the grouping and the drawing are one line: `sns.barplot(data=bills, x="day", y="bill")`.
+
 ## [example] Worked example: EDA for a churn dataset
 
 1. `sns.countplot(data=df, x="churned")` → 8% churn: imbalanced; use stratified splits and PR-AUC.
@@ -177,6 +204,8 @@ plt.title("Marks by class")
 plt.show()
 ```
 
+The line in the box is the middle mark, and the box holds the middle half of the students. Class B is much more spread out.
+
 ### Scatter plot with a trend line
 
 ```python
@@ -193,6 +222,8 @@ sns.regplot(data=data, x="hours", y="marks")
 plt.title("Study time and marks")
 plt.show()
 ```
+
+`regplot` draws the dots and also the straight line that fits them best.
 
 ### Heatmap of correlations
 

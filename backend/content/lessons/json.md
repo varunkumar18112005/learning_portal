@@ -153,6 +153,27 @@ Used for LLM tool definitions and structured outputs, API documentation (OpenAPI
 
 `orjson` and `ujson` are much faster drop-in libraries. For big tabular/numeric data use Parquet/Arrow; for configs with comments, YAML or TOML.
 
+## [simple] A simple program to start with
+
+JSON is text that looks like a Python dictionary. Programs use it to send data to each other.
+
+```python
+import json
+
+text = '{"name": "Asha", "age": 20}'      # this is text
+person = json.loads(text)                 # now it is a dictionary
+
+print(person["name"])
+print(person["age"] + 1)
+```
+
+```output
+Asha
+21
+```
+
+**What it does:** `json.loads` turns the text into a dictionary, so you can take out single values. `json.dumps` does the opposite.
+
 ## [example] Worked example: extraction with validation
 
 Task: extract `{"name": str, "email": str, "intent": "refund" | "question" | "complaint"}` from support emails.
@@ -261,6 +282,8 @@ print(cart, "items:", sum(cart.values()))
 
 `dump` and `load` work with files. `dumps` and `loads` work with text (the **s** means string).
 
+First we write the cart to a file, and then we read it back.
+
 ### Handle broken JSON
 
 ```python
@@ -301,6 +324,8 @@ print(json.dumps(event, default=str))       # turn unknown types into text
 Error: Object of type date is not JSON serializable
 {"title": "Exam", "day": "2025-03-14"}
 ```
+
+JSON has no date type, so the first try fails. `default=str` tells Python to write such values as text.
 
 ### JSON Lines: one record per line
 

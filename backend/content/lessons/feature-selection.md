@@ -110,6 +110,30 @@ pipe = make_pipeline(StandardScaler(), SelectKBest(mutual_info_classif, k=20), L
 cross_val_score(pipe, X, y, cv=5)
 ```
 
+## [simple] A simple program to start with
+
+Keep the columns that help and drop the ones that do not.
+
+```python
+import pandas as pd
+
+data = pd.DataFrame({
+    "hours_studied": [1, 2, 3, 4, 5],
+    "shoe_size":     [8, 6, 9, 6, 8],
+    "marks":         [40, 50, 60, 72, 80],
+})
+print(data.corr()["marks"].round(2))
+```
+
+```output
+hours_studied    1.00
+shoe_size       -0.03
+marks            1.00
+Name: marks, dtype: float64
+```
+
+**What it does:** A number close to 1 means the column is strongly linked to the marks. `hours_studied` is useful. `shoe_size` is close to 0, so we can drop it.
+
 ## [example] Worked example: selection bias with many features
 
 500 samples, 2,000 purely random features, random binary labels — there is **nothing** to learn; honest accuracy is 50%.
@@ -119,7 +143,7 @@ cross_val_score(pipe, X, y, cv=5)
 
 This exact mistake has produced published "biomarker" results that failed to replicate.
 
-## [python] In code
+## [python_full] Full program (longer)
 
 ```python
 import warnings
