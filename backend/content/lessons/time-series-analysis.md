@@ -1,6 +1,6 @@
 ---
 slug: time-series-analysis
-summary: Analysing business data over time in pandas — datetime indexes, resampling to days/weeks/months, filling gaps, rolling and expanding windows, period-over-period growth (MoM, YoY, WoW), seasonality and trend decomposition, calendar effects, indexing to a base period, and anomaly flags.
+summary: "Look at numbers over time and see where they are going."
 difficulty: intermediate
 minutes: 55
 prerequisites: [da-eda]
@@ -43,15 +43,15 @@ quiz:
 ---
 
 ## [overview] Data with a time axis
+A **time series** is a list of numbers over time, such as visitors for each day.
 
-Business data is overwhelmingly **time-based**: daily sales, weekly sign-ups, monthly churn, hourly traffic. Time-series analysis asks:
+When you look at it, ask three questions:
 
-- What's the **trend**? (growing, flat, declining)
-- What **seasonal** patterns repeat? (weekday, month, holidays)
-- How does this period compare with the previous one and with last year?
-- Are there **anomalies** that need investigating?
+- **Trend:** is it slowly going up or down?
+- **Season:** does something repeat? For example, every Saturday is busy.
+- **Noise:** which jumps are only chance, like one rainy day?
 
-pandas has first-class tools for this: `DatetimeIndex`, `resample`, `rolling`, `shift`, `pct_change`, periods and offsets.
+Compare like with like. A Saturday should be compared with other Saturdays, not with a Monday.
 
 ## [why] Why it matters
 
@@ -67,6 +67,17 @@ Picture daily coffee-shop sales:
 Observed = trend + seasonal + remainder (or multiplied, when seasonal swings grow with the level). Most analysis tasks are about separating these components so you can see what actually changed.
 
 ## [technical] The pandas toolkit
+### More detail about this topic
+
+Business data is overwhelmingly **time-based**: daily sales, weekly sign-ups, monthly churn, hourly traffic. Time-series analysis asks:
+
+- What's the **trend**? (growing, flat, declining)
+- What **seasonal** patterns repeat? (weekday, month, holidays)
+- How does this period compare with the previous one and with last year?
+- Are there **anomalies** that need investigating?
+
+pandas has first-class tools for this: `DatetimeIndex`, `resample`, `rolling`, `shift`, `pct_change`, periods and offsets.
+
 
 ### Datetime basics
 - Parse: `pd.to_datetime(df["date"])`; set index: `df.set_index("date").sort_index()`.
@@ -194,9 +205,6 @@ The output demonstrates each idea: the two missing export days are made explicit
 - **Ignoring time zones and calendar effects** (trading days, holidays, leap years).
 
 ## [summary] Summary
-
-- Use a sorted `DatetimeIndex`; make gaps explicit with `asfreq`/`reindex` and fill deliberately.
-- `resample` changes frequency; `rolling`/`expanding` smooth and accumulate; `pct_change(k)` gives MoM/YoY.
-- Separate trend, seasonality and noise (seasonal indices, decomposition).
-- Compare like with like (same period last year, same weekday) and adjust for calendar effects.
-- Flag anomalies relative to a seasonal, trailing baseline.
+- Look for the trend first, then for patterns that repeat.
+- A moving average hides small jumps, so you can see the direction.
+- Compare with the same day last week or the same month last year.

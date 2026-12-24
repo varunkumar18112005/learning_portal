@@ -1,6 +1,6 @@
 ---
 slug: stakeholder-communication
-summary: Working effectively with stakeholders — intake and scoping requests, clarifying the decision behind the question, stakeholder mapping, setting expectations and timelines, prioritisation frameworks, status updates, presenting results to different audiences, pushing back with data, handling disagreement, and building trust over time.
+summary: "Work well with the people who need your answers."
 difficulty: beginner
 minutes: 40
 prerequisites: [da-data-lakes]
@@ -41,15 +41,11 @@ quiz:
 ---
 
 ## [overview] Analysis is a team sport
+A **stakeholder** is a person who needs your work, such as your manager or the marketing team. Good analysis fails if you do not talk to them well.
 
-Analysts rarely work alone: requests come from product managers, marketers, finance, operations and executives, and results only matter if those people act on them. **Stakeholder communication** covers the whole lifecycle:
-
-1. **Intake** — understand the real question and decision.
-2. **Scope** — definitions, data, deliverable, timeline.
-3. **Prioritise** — impact vs effort across many requests.
-4. **Update** — progress, early findings, risks.
-5. **Deliver** — tailored to the audience, with a recommendation.
-6. **Follow up** — did it help? what's next?
+- **Before:** ask what they want to decide, and when they need it.
+- **During:** tell them early if there is a problem.
+- **After:** give the answer first, in simple words, and say what you advise.
 
 ## [why] Why it matters
 
@@ -60,6 +56,17 @@ Technical skill gets you hired; communication determines your impact and growth.
 A good doctor doesn't simply prescribe what the patient asks for ("I need antibiotics"). They ask about symptoms and goals, explain options and trade-offs in plain language, agree on a plan, and follow up. Analysts do the same with data requests: diagnose the need, then prescribe the right analysis.
 
 ## [technical] Techniques
+### More detail about this topic
+
+Analysts rarely work alone: requests come from product managers, marketers, finance, operations and executives, and results only matter if those people act on them. **Stakeholder communication** covers the whole lifecycle:
+
+1. **Intake** — understand the real question and decision.
+2. **Scope** — definitions, data, deliverable, timeline.
+3. **Prioritise** — impact vs effort across many requests.
+4. **Update** — progress, early findings, risks.
+5. **Deliver** — tailored to the audience, with a recommendation.
+6. **Follow up** — did it help? what's next?
+
 
 ### Intake questions
 - What decision will this inform, and who makes it?
@@ -164,9 +171,6 @@ A simple, transparent score (impact × urgency ÷ effort, discounted for work th
 - **Bending numbers** to please stakeholders.
 
 ## [summary] Summary
-
-- Clarify the decision behind each request; restate scope in writing.
-- Map stakeholders; prioritise by impact, urgency and effort transparently.
-- Set expectations, share early drafts, communicate delays with options.
-- Tailor deliverables to the audience; push back respectfully with evidence.
-- Reliability and honesty build long-term trust.
+- Ask questions before you start, and write down what you agreed.
+- Give the answer first and the details later.
+- If something will be late, say so early.

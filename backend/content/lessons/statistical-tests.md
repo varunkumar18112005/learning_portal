@@ -1,6 +1,6 @@
 ---
 slug: statistical-tests
-summary: Choosing and running the right statistical test — t-tests (one-sample, Welch two-sample, paired), proportion z-tests, chi-square tests of independence and goodness of fit, one-way ANOVA, non-parametric alternatives (Mann-Whitney, Kruskal-Wallis), effect sizes, assumptions, and multiple-comparison corrections.
+summary: "Is a difference real, or is it only luck?"
 difficulty: intermediate
 minutes: 55
 prerequisites: [da-hypothesis-testing]
@@ -48,18 +48,11 @@ quiz:
 ---
 
 ## [overview] A toolbox of tests
+You compare two groups and see a difference. Is it real, or is it just luck?
 
-Hypothesis testing (covered in the previous lesson) gives the logic: assume no effect (H₀), compute how surprising the data would be, and judge with a p-value. This lesson is about **choosing and running the right test**:
+If you throw a coin 10 times, you may get 6 heads. That does not mean the coin is broken. A **statistical test** helps you decide when a difference is too big to be only luck.
 
-| Data and question | Test |
-|---|---|
-| One mean vs a target | one-sample t-test |
-| Two independent means | **Welch's t-test** (or Mann-Whitney U) |
-| Same units measured twice | **paired t-test** (or Wilcoxon signed-rank) |
-| Two proportions | **two-proportion z-test** / chi-square 2×2 |
-| Two categorical variables | **chi-square test of independence** |
-| Observed vs expected distribution | chi-square goodness of fit |
-| Means of 3+ groups | **one-way ANOVA** (Welch ANOVA; Kruskal-Wallis non-parametric) |
+The test gives you a **p-value**. A small p-value, often below 0.05, means: "If nothing were really different, a result like this would be rare."
 
 ## [why] Why choosing correctly matters
 
@@ -75,6 +68,20 @@ Every test computes a ratio of **signal** to **noise**:
 A large ratio means the signal is unlikely to be noise alone → small p-value. More data shrinks the noise, so even small signals become detectable.
 
 ## [technical] The tests
+### More detail about this topic
+
+Hypothesis testing (covered in the previous lesson) gives the logic: assume no effect (H₀), compute how surprising the data would be, and judge with a p-value. This lesson is about **choosing and running the right test**:
+
+| Data and question | Test |
+|---|---|
+| One mean vs a target | one-sample t-test |
+| Two independent means | **Welch's t-test** (or Mann-Whitney U) |
+| Same units measured twice | **paired t-test** (or Wilcoxon signed-rank) |
+| Two proportions | **two-proportion z-test** / chi-square 2×2 |
+| Two categorical variables | **chi-square test of independence** |
+| Observed vs expected distribution | chi-square goodness of fit |
+| Means of 3+ groups | **one-way ANOVA** (Welch ANOVA; Kruskal-Wallis non-parametric) |
+
 
 ### t-tests (means)
 - **One-sample**: is the mean different from μ₀? `stats.ttest_1samp`.
@@ -201,9 +208,6 @@ Points to notice in the output: the email test is **not** significant at 5% — 
 - **Ignoring dependence** — repeated measurements of the same customer counted as independent observations.
 
 ## [summary] Summary
-
-- Pick the test from the outcome type, number of groups and pairing.
-- Means: Welch t-test, paired t-test, ANOVA; proportions: z-test/chi-square; categories: chi-square of independence.
-- Non-parametric options (Mann-Whitney, Wilcoxon, Kruskal-Wallis) and bootstrap for skewed/ordinal data.
-- Report effect sizes (Cohen's d, Cramér's V, η²) and confidence intervals, not just p-values.
-- Correct for multiple comparisons or pre-specify the comparisons.
+- A test checks if a difference could easily be just luck.
+- A small p-value means luck alone would rarely give such a result.
+- A real difference can still be too small to matter, so look at its size too.

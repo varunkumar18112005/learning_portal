@@ -1,6 +1,6 @@
 ---
 slug: data-governance-privacy
-summary: Responsible data handling for analysts — data governance roles (owners, stewards), data catalogues and lineage, access control and least privilege, classification of sensitive data (PII, special categories), privacy principles and regulations (GDPR, CCPA), pseudonymisation vs anonymisation, aggregation thresholds and k-anonymity, retention, and ethical analysis.
+summary: "Protect people's data, and use it in the right way."
 difficulty: intermediate
 minutes: 45
 prerequisites: [analytics-engineering]
@@ -41,6 +41,23 @@ quiz:
 ---
 
 ## [overview] Using data responsibly
+Analysts work with information about real people: names, emails, what they buy. You must handle it with care.
+
+- **Privacy** means protecting people. Use only the personal data you need, and hide the rest.
+- **Data governance** means having clear rules: who may see the data, who is responsible for it, and what each number means.
+
+A simple test: "Would this person be unhappy if they saw what I am doing with their data?" If yes, stop and ask someone.
+
+## [why] Why analysts must care
+
+Mistakes with personal data can harm people (exposure, discrimination), cost organisations heavily (GDPR fines up to 4% of global annual turnover or €20M, whichever is higher) and destroy trust. Analysts are often the ones copying data into spreadsheets, sharing extracts and building reports — so everyday analyst habits are a major part of an organisation's privacy posture.
+
+## [intuition] A library with a rare-books room
+
+Anyone can browse the public shelves (public/aggregated data). The rare-books room (personal data) requires a reason, a badge and supervision; you can't take books home; there's a log of who entered; and some books are destroyed after a set time. Librarians (stewards) catalogue every book so people find the right one and know its condition.
+
+## [technical] Concepts and practices
+### More detail about this topic
 
 Analysts work with some of the most sensitive data in an organisation: customer details, transactions, behaviour, sometimes health or financial information. **Data governance** is the framework of roles, policies and processes that keeps data **trusted, secure and properly used**. **Privacy** is about protecting individuals' rights over their personal data.
 
@@ -53,15 +70,6 @@ Key components:
 - **Privacy & compliance**: lawful basis, minimisation, retention, subject rights.
 - **Ethics**: fairness, transparency, avoiding harm.
 
-## [why] Why analysts must care
-
-Mistakes with personal data can harm people (exposure, discrimination), cost organisations heavily (GDPR fines up to 4% of global annual turnover or €20M, whichever is higher) and destroy trust. Analysts are often the ones copying data into spreadsheets, sharing extracts and building reports — so everyday analyst habits are a major part of an organisation's privacy posture.
-
-## [intuition] A library with a rare-books room
-
-Anyone can browse the public shelves (public/aggregated data). The rare-books room (personal data) requires a reason, a badge and supervision; you can't take books home; there's a log of who entered; and some books are destroyed after a set time. Librarians (stewards) catalogue every book so people find the right one and know its condition.
-
-## [technical] Concepts and practices
 
 ### Roles
 Data owner (accountable, approves access), data steward (definitions, quality), data custodian (technical management), data protection officer (privacy oversight), users.
@@ -184,9 +192,6 @@ With raw quasi-identifiers, nearly everyone is unique on postcode + birth date +
 - **Unclear ownership and definitions** → inconsistent, untrusted data.
 
 ## [summary] Summary
-
-- Governance = ownership, definitions, quality, access, classification, lineage, compliance.
-- Privacy principles: purpose limitation, minimisation, retention limits, security, individual rights.
-- Pseudonymised data is still personal data; anonymisation needs generalisation, aggregation and suppression.
-- Check re-identification risk with quasi-identifiers and k-anonymity; suppress small cells.
-- Everyday analyst habits — minimal data, governed sharing, deleting extracts — matter most.
+- Use and share only the data you really need.
+- Hiding names is not always enough. City, age and job together may still show who it is.
+- Know the rules of your company and country before you share data.

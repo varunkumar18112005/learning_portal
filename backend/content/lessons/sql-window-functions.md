@@ -1,6 +1,6 @@
 ---
 slug: sql-window-functions
-summary: Window functions for analytics — OVER, PARTITION BY and ORDER BY; ranking (ROW_NUMBER, RANK, DENSE_RANK, NTILE); offsets (LAG, LEAD, FIRST_VALUE); running totals, moving averages and frames (ROWS vs RANGE); percent of total; and classic patterns like top-N per group, deduplication and period-over-period growth.
+summary: "Add running totals and places to your rows, and keep every row."
 difficulty: intermediate
 minutes: 55
 prerequisites: [sql-subqueries-ctes]
@@ -50,21 +50,16 @@ quiz:
 ---
 
 ## [overview] What are window functions?
-
-A **window function** computes a value for each row using a set of related rows — its **window** — *without collapsing* the rows like `GROUP BY` does.
+`GROUP BY` turns many rows into one. Sometimes you want to **keep every row** and still see a total next to it. A **window function** does that.
 
 ```sql
-SELECT region, month, revenue,
-       SUM(revenue) OVER (PARTITION BY region)                       AS region_total,
-       revenue * 1.0 / SUM(revenue) OVER (PARTITION BY region)       AS share_of_region,
-       RANK() OVER (PARTITION BY month ORDER BY revenue DESC)        AS rank_in_month,
-       LAG(revenue) OVER (PARTITION BY region ORDER BY month)        AS prev_month,
-       SUM(revenue) OVER (PARTITION BY region ORDER BY month
-                          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_total
-FROM monthly_sales;
+SELECT day, amount, SUM(amount) OVER (ORDER BY day) AS total_so_far
+FROM sales;
 ```
 
-`OVER (...)` defines the window: **PARTITION BY** (groups), **ORDER BY** (order inside each group) and an optional **frame** (which rows around the current one).
+The word `OVER` makes it a window function. Here each day also shows the total up to that day.
+
+You can also use it to give each row a place (1st, 2nd, 3rd) or to look at the row before.
 
 ## [why] Why analysts love them
 
@@ -87,6 +82,23 @@ Imagine the result table sorted by region and month. For each row, you open a "w
 The function (SUM, AVG, LAG…) is computed over what's visible, and the answer is written next to **your** row. Every row keeps its identity.
 
 ## [technical] Function families and frames
+### More detail about this topic
+
+A **window function** computes a value for each row using a set of related rows — its **window** — *without collapsing* the rows like `GROUP BY` does.
+
+```sql
+SELECT region, month, revenue,
+       SUM(revenue) OVER (PARTITION BY region)                       AS region_total,
+       revenue * 1.0 / SUM(revenue) OVER (PARTITION BY region)       AS share_of_region,
+       RANK() OVER (PARTITION BY month ORDER BY revenue DESC)        AS rank_in_month,
+       LAG(revenue) OVER (PARTITION BY region ORDER BY month)        AS prev_month,
+       SUM(revenue) OVER (PARTITION BY region ORDER BY month
+                          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_total
+FROM monthly_sales;
+```
+
+`OVER (...)` defines the window: **PARTITION BY** (groups), **ORDER BY** (order inside each group) and an optional **frame** (which rows around the current one).
+
 
 ### Ranking
 | Function | Ties (90, 90, 80) |
@@ -211,9 +223,6 @@ Read the last table carefully: with the **default RANGE frame**, both `d2` rows 
 - **Integer division** in shares and growth — multiply by 1.0 / 100.0.
 
 ## [summary] Summary
-
-- Window functions compute over a related set of rows while keeping every row: `func() OVER (PARTITION BY … ORDER BY … frame)`.
-- Ranking: ROW_NUMBER, RANK, DENSE_RANK, NTILE; offsets: LAG, LEAD, FIRST_VALUE.
-- Aggregates over windows give running totals, moving averages and percent of total.
-- Specify `ROWS` frames explicitly; fill time gaps; add tie-breakers.
-- Filter window results in an outer query (or QUALIFY).
+- A window function adds a result to each row and keeps all the rows.
+- `ORDER BY` inside `OVER` sets the order, and `PARTITION BY` starts again for each group.
+- `RANK` gives places, and `LAG` shows the value from the row before.

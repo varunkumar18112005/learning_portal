@@ -1,6 +1,6 @@
 ---
 slug: descriptive-statistics
-summary: Summarising data honestly — measures of centre (mean, median, mode, trimmed mean), spread (range, IQR, variance, standard deviation, coefficient of variation), position (percentiles, z-scores), shape (skewness, outliers), frequency tables, and which summaries to report for skewed business data.
+summary: "Describe a long list of numbers with just a few."
 difficulty: beginner
 minutes: 45
 prerequisites: [sql-aggregation]
@@ -48,17 +48,14 @@ quiz:
 ---
 
 ## [overview] Describing data with a few numbers
+You cannot read 1,000 numbers. **Descriptive statistics** describe them with a few:
 
-**Descriptive statistics** summarise a dataset so humans can understand it:
+- **Mean:** the average. Add all the numbers and divide by how many there are.
+- **Median:** the middle number, when they are sorted.
+- **Range:** the biggest minus the smallest.
+- **Standard deviation:** how far the numbers usually are from the average.
 
-| Question | Measures |
-|---|---|
-| What's typical? (**centre**) | mean, median, mode, trimmed mean |
-| How varied? (**spread**) | range, IQR, variance, standard deviation, coefficient of variation |
-| Where does a value sit? (**position**) | percentiles, quartiles, z-scores |
-| What shape? (**distribution**) | skewness, modality, outliers |
-
-Plus **frequency tables** and **proportions** for categorical data. These are the building blocks of every report, dashboard and statistical test.
+One very big number can pull the mean up a lot, but it hardly moves the median. That is why salaries are often described with the median.
 
 ## [why] Why they matter for analysts
 
@@ -75,6 +72,19 @@ Imagine ten friends' commute times: 20, 22, 25, 25, 27, 28, 30, 32, 35 minutes �
 Rule of thumb: for skewed data, **median + IQR/percentiles**; for roughly symmetric data, **mean + SD**.
 
 ## [technical] Formulas and definitions
+### More detail about this topic
+
+**Descriptive statistics** summarise a dataset so humans can understand it:
+
+| Question | Measures |
+|---|---|
+| What's typical? (**centre**) | mean, median, mode, trimmed mean |
+| How varied? (**spread**) | range, IQR, variance, standard deviation, coefficient of variation |
+| Where does a value sit? (**position**) | percentiles, quartiles, z-scores |
+| What shape? (**distribution**) | skewness, modality, outliers |
+
+Plus **frequency tables** and **proportions** for categorical data. These are the building blocks of every report, dashboard and statistical test.
+
 
 ### Centre
 - **Mean**: x̄ = Σxᵢ / n.
@@ -195,9 +205,6 @@ The output tells a typical business story: the mean is well above the median, a 
 - **Ignoring the distribution shape** — always plot a histogram or box plot.
 
 ## [summary] Summary
-
-- Centre: mean (sensitive), median (robust), mode (categories), trimmed and weighted means.
-- Spread: SD/variance (with n − 1 for samples), IQR (robust), CV (relative).
-- Position: percentiles (p50, p90) and z-scores.
-- Shape: skewness, modality, outliers (Tukey fences).
-- For skewed business data, lead with median and percentiles; explain why the mean differs.
+- The mean is the average, and the median is the middle.
+- If a few values are very big, the median is usually the better choice.
+- Also say how spread out the numbers are, not only the average.

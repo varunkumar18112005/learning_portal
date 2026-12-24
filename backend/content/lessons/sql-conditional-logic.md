@@ -1,6 +1,6 @@
 ---
 slug: sql-conditional-logic
-summary: Conditional logic in SQL — searched and simple CASE expressions, bucketing and labelling, conditional aggregation (pivoting rows into columns with SUM(CASE…)/FILTER), COALESCE and NULLIF, safe division, boolean flags, and custom sort orders.
+summary: "Give rows a label with CASE, the \"if\" of SQL."
 difficulty: intermediate
 minutes: 40
 prerequisites: [sql-window-functions]
@@ -43,6 +43,28 @@ quiz:
 ---
 
 ## [overview] If-then logic inside queries
+`CASE` is how SQL says "if this, then that". You use it to put a label on each row:
+
+```sql
+CASE
+    WHEN marks >= 80 THEN 'great'
+    WHEN marks >= 40 THEN 'pass'
+    ELSE 'fail'
+END
+```
+
+SQL starts at the top and stops at the first line that is true. A mark of 90 gets "great", and SQL does not look at the other lines.
+
+## [why] Why it matters
+
+Business logic is full of rules: segments, tiers, status mappings, "count only paid orders", "treat missing discount as zero". Without CASE you'd need many separate queries and manual stitching. With it, one query can produce a full scorecard: paid revenue, refunds, refund rate, large-order share — per month, in one pass over the data.
+
+## [intuition] Sorting mail into labelled trays
+
+CASE is a mail sorter: each letter (row) is checked against rules in order and dropped into the first matching tray. Conditional aggregation is having several counters at once — "count letters in the red tray", "sum the value of the blue tray" — all updated as each letter passes through.
+
+## [technical] Forms and patterns
+### More detail about this topic
 
 SQL's `CASE` expression is its if-then-else:
 
@@ -56,15 +78,6 @@ END
 
 It can appear anywhere an expression can: SELECT, WHERE, GROUP BY, ORDER BY — and **inside aggregates**, which unlocks *conditional aggregation*. Together with `COALESCE` and `NULLIF`, it handles labelling, bucketing, pivoting, defaults and safe division.
 
-## [why] Why it matters
-
-Business logic is full of rules: segments, tiers, status mappings, "count only paid orders", "treat missing discount as zero". Without CASE you'd need many separate queries and manual stitching. With it, one query can produce a full scorecard: paid revenue, refunds, refund rate, large-order share — per month, in one pass over the data.
-
-## [intuition] Sorting mail into labelled trays
-
-CASE is a mail sorter: each letter (row) is checked against rules in order and dropped into the first matching tray. Conditional aggregation is having several counters at once — "count letters in the red tray", "sum the value of the blue tray" — all updated as each letter passes through.
-
-## [technical] Forms and patterns
 
 ### Searched vs simple CASE
 ```sql
@@ -198,9 +211,6 @@ The last two comparisons show why you must think about what NULL and ELSE mean. 
 - **Hard-coding pivot columns** that go stale when new categories appear — document or generate them.
 
 ## [summary] Summary
-
-- `CASE` is SQL's if-then-else; WHEN clauses are checked in order.
-- Use it to bucket, label, flag and custom-sort.
-- **Conditional aggregation** (`SUM(CASE…)`, `COUNT(CASE…)`, `FILTER`) computes many filtered metrics in one pass and pivots rows into columns.
-- `COALESCE` supplies defaults; `NULLIF` prevents division by zero.
-- Decide deliberately what NULL and ELSE should mean for each metric.
+- `CASE` gives each row a label or value, using your rules.
+- The order matters, because the first true line wins.
+- `COALESCE(x, 0)` gives 0 when `x` is empty.

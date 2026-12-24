@@ -1,6 +1,6 @@
 ---
 slug: sql-subqueries-ctes
-summary: Building complex queries step by step — scalar, row and table subqueries, correlated subqueries, EXISTS, derived tables, common table expressions (WITH), chaining CTEs into readable pipelines, recursive CTEs for hierarchies and date spines, and when to use each.
+summary: "Break a hard question into small, named steps."
 difficulty: intermediate
 minutes: 45
 prerequisites: [sql-joins]
@@ -43,21 +43,16 @@ quiz:
 ---
 
 ## [overview] Queries inside queries
+Some questions need two steps. For example: "Which students are above the average?" First you find the average. Then you compare.
 
-Real questions often need several steps: *compute each customer's average, then compare each order with it*; *find the first purchase month, then count retention*. SQL offers two ways to build multi-step logic:
-
-- **Subqueries** — a query nested inside another (in `WHERE`, `FROM` or `SELECT`).
-- **Common table expressions (CTEs)** — named steps declared with `WITH`, read top to bottom.
+`WITH` lets you give step 1 a name and use it in step 2:
 
 ```sql
-WITH customer_avg AS (
-    SELECT customer_id, AVG(amount) AS avg_amount
-    FROM orders GROUP BY customer_id
-)
-SELECT o.order_id, o.amount, c.avg_amount
-FROM orders o JOIN customer_avg c USING (customer_id)
-WHERE o.amount > 2 * c.avg_amount;
+WITH class AS (SELECT AVG(marks) AS average FROM students)
+SELECT name FROM students, class WHERE marks > class.average;
 ```
+
+This is called a **CTE** (common table expression). A **subquery** does the same job, but you write step 1 inside step 2.
 
 ## [why] Why structure matters
 
@@ -77,6 +72,23 @@ SELECT * FROM ranked WHERE rnk <= 3;
 Each step has a name and depends only on earlier steps. To debug, run `SELECT * FROM monthly` and check it before moving on.
 
 ## [technical] Types of subqueries and CTEs
+### More detail about this topic
+
+Real questions often need several steps: *compute each customer's average, then compare each order with it*; *find the first purchase month, then count retention*. SQL offers two ways to build multi-step logic:
+
+- **Subqueries** — a query nested inside another (in `WHERE`, `FROM` or `SELECT`).
+- **Common table expressions (CTEs)** — named steps declared with `WITH`, read top to bottom.
+
+```sql
+WITH customer_avg AS (
+    SELECT customer_id, AVG(amount) AS avg_amount
+    FROM orders GROUP BY customer_id
+)
+SELECT o.order_id, o.amount, c.avg_amount
+FROM orders o JOIN customer_avg c USING (customer_id)
+WHERE o.amount > 2 * c.avg_amount;
+```
+
 
 ### Subquery positions
 | Position | Returns | Example |
@@ -211,9 +223,6 @@ Note how the date spine reveals days 3 and 6 with **zero** revenue — they woul
 - **Forgetting zero days/periods** — use a date spine for time series.
 
 ## [summary] Summary
-
-- Subqueries nest queries in WHERE, FROM or SELECT; correlated subqueries reference the outer row.
-- `EXISTS` / `NOT EXISTS` express semi- and anti-joins cleanly.
-- CTEs (`WITH`) turn complex logic into readable, testable steps.
-- Recursive CTEs handle hierarchies and generate date spines.
-- Choose: subquery for small checks, CTEs for pipelines, temp tables/models for heavy reuse.
+- Break a hard question into small steps.
+- `WITH name AS (...)` gives a step a name, so the query is easy to read.
+- Run each step alone first, to check that it is right.

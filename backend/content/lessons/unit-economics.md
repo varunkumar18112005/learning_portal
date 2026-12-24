@@ -1,6 +1,6 @@
 ---
 slug: unit-economics
-summary: Analysing profitability per unit (customer, order, subscription) — revenue, COGS, gross and contribution margin, CAC and blended vs paid CAC, LTV from margin and churn, LTV/CAC and payback period, ARPU, MRR/ARR and net revenue retention, break-even, and how to compute these correctly from data.
+summary: "Do we earn money with one customer?"
 difficulty: intermediate
 minutes: 45
 prerequisites: [kpis-metrics]
@@ -43,6 +43,25 @@ quiz:
 ---
 
 ## [overview] Is each unit profitable?
+**Unit economics** asks a simple question: do we earn money with **one** customer?
+
+You need two numbers:
+
+- **CAC** (customer acquisition cost): what you pay to get one customer, for example with adverts.
+- **LTV** (lifetime value): the profit that one customer brings while they stay with you.
+
+If a customer costs 40 and brings 120, that is good. If a customer costs 40 and brings 30, you lose money each time, and growing makes it worse.
+
+## [why] Why analysts need it
+
+Growth can hide losses: a company can double customers while losing money on each one. Unit economics answers "how much can we spend to acquire a customer?", "which channels are profitable?", "should we offer free shipping?", "is this pricing change worth it?" — common analyst questions in e-commerce, SaaS, fintech and marketplaces.
+
+## [intuition] A lemonade stand
+
+Each cup sells for 2. Lemons, sugar and cups cost 0.70 → contribution 1.30 per cup. Flyers cost 40 and bring 20 new regular customers (CAC = 2). Each customer buys about 10 cups over the summer → LTV = 13. LTV/CAC = 6.5 — flyers are a great investment. If customers bought just one cup, LTV would be 1.30 and flyers would lose money.
+
+## [technical] Calculating correctly
+### More detail about this topic
 
 **Unit economics** analyses revenue and costs per unit — usually per **customer**, **order** or **subscription** — to determine whether growth creates or destroys value. Key metrics:
 
@@ -58,15 +77,6 @@ quiz:
 | MRR / ARR | monthly / annual recurring revenue |
 | NRR | cohort's revenue now / its revenue a year ago (incl. expansion, churn) |
 
-## [why] Why analysts need it
-
-Growth can hide losses: a company can double customers while losing money on each one. Unit economics answers "how much can we spend to acquire a customer?", "which channels are profitable?", "should we offer free shipping?", "is this pricing change worth it?" — common analyst questions in e-commerce, SaaS, fintech and marketplaces.
-
-## [intuition] A lemonade stand
-
-Each cup sells for 2. Lemons, sugar and cups cost 0.70 → contribution 1.30 per cup. Flyers cost 40 and bring 20 new regular customers (CAC = 2). Each customer buys about 10 cups over the summer → LTV = 13. LTV/CAC = 6.5 — flyers are a great investment. If customers bought just one cup, LTV would be 1.30 and flyers would lose money.
-
-## [technical] Calculating correctly
 
 ### Margins
 - **Gross margin** uses COGS only. **Contribution margin** subtracts all variable costs (shipping, payment fees, packaging, returns, variable support).
@@ -182,9 +192,6 @@ The simulated cohorts show the pattern from the worked example: Social has the l
 - **Mismatched periods** (spend in one month, customers in another).
 
 ## [summary] Summary
-
-- Unit economics asks whether each customer/order is profitable.
-- Use contribution margin; define CAC precisely (blended vs paid, which costs).
-- LTV from margin and retention — preferably cohort-based and horizon-capped.
-- LTV/CAC and payback period guide acquisition spend; analyse by channel and cohort.
-- For subscriptions: MRR movements, gross and net revenue retention.
+- CAC is the cost to get a customer, and LTV is the profit they bring.
+- LTV must be clearly bigger than CAC. Many companies aim for 3 times.
+- Use profit for LTV, not all the money the customer pays.

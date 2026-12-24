@@ -1,6 +1,6 @@
 ---
 slug: spreadsheet-formulas
-summary: The everyday formula toolkit — math and statistics (SUM, AVERAGE, ROUND, MEDIAN), text (LEFT, MID, TEXTJOIN, TRIM, TEXTBEFORE), dates (TODAY, EOMONTH, DATEDIF, NETWORKDAYS, TEXT), error handling with IFERROR, and dynamic arrays (UNIQUE, FILTER, SORT, LET).
+summary: "The formulas you will use most: adding, averages, text and dates."
 difficulty: beginner
 minutes: 45
 prerequisites: [spreadsheet-fundamentals]
@@ -48,16 +48,19 @@ quiz:
 ---
 
 ## [overview] The formula toolkit
+A **formula** calculates something for you. Most formulas use a **function**, which is a ready-made calculation with a name.
 
-A few dozen functions cover the vast majority of everyday spreadsheet analysis. This lesson groups them into:
+These are the first ones to learn:
 
-1. **Math and statistics** — `SUM`, `AVERAGE`, `MEDIAN`, `MIN`, `MAX`, `COUNT`, `COUNTA`, `ROUND`, `STDEV.S`, `PERCENTILE.INC`.
-2. **Text** — `LEFT`, `RIGHT`, `MID`, `LEN`, `FIND`, `TRIM`, `UPPER/LOWER/PROPER`, `SUBSTITUTE`, `TEXTJOIN`, `TEXTBEFORE/TEXTAFTER`, `TEXTSPLIT`.
-3. **Dates** — `TODAY`, `DATE`, `YEAR/MONTH/DAY`, `EOMONTH`, `EDATE`, `DATEDIF`, `NETWORKDAYS`, `WEEKDAY`, `TEXT`.
-4. **Errors** — `IFERROR`, `IFNA`, `ISNUMBER`, `ISBLANK`.
-5. **Dynamic arrays** (Excel 365 / Google Sheets) — `UNIQUE`, `FILTER`, `SORT`, `SORTBY`, `SEQUENCE`, `LET`.
+| Function | What it does |
+|---|---|
+| `=SUM(A1:A3)` | adds the numbers |
+| `=AVERAGE(A1:A3)` | finds the average |
+| `=MAX(A1:A3)` | finds the biggest number |
+| `=TRIM(B1)` | removes extra spaces |
+| `=TODAY()` | gives today's date |
 
-Conditional (`IF`, `SUMIFS`) and lookup functions (`XLOOKUP`) get their own lessons.
+`A1:A3` means "all cells from A1 to A3".
 
 ## [why] Why learn them well
 
@@ -79,6 +82,18 @@ Each function transforms the result of the one inside it. When a formula gets lo
 ```
 
 ## [technical] Functions by category
+### More detail about this topic
+
+A few dozen functions cover the vast majority of everyday spreadsheet analysis. This lesson groups them into:
+
+1. **Math and statistics** — `SUM`, `AVERAGE`, `MEDIAN`, `MIN`, `MAX`, `COUNT`, `COUNTA`, `ROUND`, `STDEV.S`, `PERCENTILE.INC`.
+2. **Text** — `LEFT`, `RIGHT`, `MID`, `LEN`, `FIND`, `TRIM`, `UPPER/LOWER/PROPER`, `SUBSTITUTE`, `TEXTJOIN`, `TEXTBEFORE/TEXTAFTER`, `TEXTSPLIT`.
+3. **Dates** — `TODAY`, `DATE`, `YEAR/MONTH/DAY`, `EOMONTH`, `EDATE`, `DATEDIF`, `NETWORKDAYS`, `WEEKDAY`, `TEXT`.
+4. **Errors** — `IFERROR`, `IFNA`, `ISNUMBER`, `ISBLANK`.
+5. **Dynamic arrays** (Excel 365 / Google Sheets) — `UNIQUE`, `FILTER`, `SORT`, `SORTBY`, `SEQUENCE`, `LET`.
+
+Conditional (`IF`, `SUMIFS`) and lookup functions (`XLOOKUP`) get their own lessons.
+
 
 ### Math and statistics
 | Function | Purpose |
@@ -214,9 +229,6 @@ Note `EOMONTH` for 31 January stays 31 January, and `DATEDIF` counts *complete* 
 - **Locale separators** — some regions use `;` between arguments and `,` as the decimal mark.
 
 ## [summary] Summary
-
-- Learn the core families: math/stats, text, dates, error handling and dynamic arrays.
-- Read nested formulas inside-out; use `LET` to name steps.
-- Dates are numbers; `TEXT` creates labels; `EOMONTH`, `EDATE`, `DATEDIF`, `NETWORKDAYS` handle calendar logic.
-- `UNIQUE`, `FILTER`, `SORT` spill live results and replace many manual steps.
-- The same operations map directly to SQL and pandas.
+- `SUM`, `AVERAGE`, `MIN`, `MAX` and `COUNT` do most of the daily work.
+- Text functions such as `TRIM` and `PROPER` clean up names.
+- When one function is inside another, read from the inside to the outside.

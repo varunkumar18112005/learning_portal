@@ -1,6 +1,6 @@
 ---
 slug: spreadsheet-data-cleaning
-summary: A practical cleaning workflow for spreadsheet data — profiling, removing duplicates, trimming and standardising text, fixing numbers and dates stored as text, splitting columns, handling blanks, data validation to prevent bad input, and when to switch to Power Query.
+summary: "Fix spaces, repeated rows and wrong values before you count anything."
 difficulty: beginner
 minutes: 45
 prerequisites: [pivot-tables]
@@ -43,6 +43,25 @@ quiz:
 ---
 
 ## [overview] Why cleaning comes first
+Real data is messy. The same city may be written as "delhi", " Delhi" and "DELHI". The computer thinks these are three different cities, so your totals are wrong.
+
+**Data cleaning** means fixing this before you count:
+
+1. Make a copy, and never change the original.
+2. Look for empty cells, repeated rows and strange values.
+3. Fix spaces, capital letters, numbers and dates.
+4. Write down what you changed.
+
+## [why] Why it matters
+
+Analysts famously spend a large share of their time preparing data. That time is well spent: one duplicated batch of orders can inflate revenue; "North" vs "north " splits a region in two in a pivot; text-numbers silently drop out of sums. Cleaning is where you learn the data's quirks — and where most analytical errors are prevented.
+
+## [intuition] Inspect before you fix
+
+A mechanic doesn't replace parts at random — they run diagnostics first. **Profiling** is your diagnostic: for each column, how many blanks? How many distinct values? What are the min and max? Are numbers really numbers? The profile tells you exactly which fixes are needed, and gives you "before" numbers to check your work against.
+
+## [technical] The cleaning toolkit
+### More detail about this topic
 
 Real exports are messy: duplicate rows, stray spaces, inconsistent spellings, numbers and dates stored as text, blank cells, merged columns, impossible values. Analysis on dirty data produces wrong answers that *look* right.
 
@@ -55,15 +74,6 @@ This lesson gives you a repeatable **cleaning workflow** in spreadsheets:
 5. **Prevent** future problems (data validation).
 6. **Document** and **reconcile**.
 
-## [why] Why it matters
-
-Analysts famously spend a large share of their time preparing data. That time is well spent: one duplicated batch of orders can inflate revenue; "North" vs "north " splits a region in two in a pivot; text-numbers silently drop out of sums. Cleaning is where you learn the data's quirks — and where most analytical errors are prevented.
-
-## [intuition] Inspect before you fix
-
-A mechanic doesn't replace parts at random — they run diagnostics first. **Profiling** is your diagnostic: for each column, how many blanks? How many distinct values? What are the min and max? Are numbers really numbers? The profile tells you exactly which fixes are needed, and gives you "before" numbers to check your work against.
-
-## [technical] The cleaning toolkit
 
 ### Profiling formulas
 ```text
@@ -197,9 +207,6 @@ Note the decisions encoded in the log: the duplicate was removed by **key**, bla
 - **Not reconciling totals** after cleaning.
 
 ## [summary] Summary
-
-- Keep raw data untouched; clean in a separate sheet or Power Query.
-- **Profile first** (counts, blanks, types, distinct values, ranges), then fix structure, then values.
-- Core tools: Remove Duplicates, TRIM/SUBSTITUTE/PROPER, Text to Columns, VALUE/DATEVALUE, Flash Fill, mapping tables.
-- Prevent bad input with **Data Validation**; repeatable cleaning belongs in **Power Query**.
-- Log every rule and reconcile totals before analysing.
+- Always work on a copy of the data.
+- `TRIM` removes spaces, `PROPER` fixes capital letters, and **Remove Duplicates** deletes repeated rows.
+- Compare the number of rows before and after, so nothing gets lost.

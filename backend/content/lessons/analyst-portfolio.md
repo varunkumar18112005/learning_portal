@@ -1,6 +1,6 @@
 ---
 slug: analyst-portfolio
-summary: Getting hired as a data analyst — choosing 3–5 portfolio projects that show business impact, finding realistic datasets, structuring each project (question, data, method, findings, recommendation), README and repository hygiene, publishing dashboards (Tableau Public, Power BI, Looker Studio), the resume and LinkedIn, the interview loop (SQL, Excel, stats, case, behavioural) and a learning plan.
+summary: "Show companies what you can do with three good projects."
 difficulty: beginner
 minutes: 40
 prerequisites: [analytics-case-studies]
@@ -40,6 +40,26 @@ quiz:
 ---
 
 ## [overview] Proving you can do the job
+A **portfolio** is a small collection of your projects. It shows a company what you can do, even if you have never had an analyst job.
+
+Three good projects are enough to start. For example:
+
+- one with **SQL**,
+- one **dashboard** in Excel, Power BI or Tableau,
+- one with **Python**.
+
+In each project, write the question, what you found and what you advise. Choose a topic you like, because you will talk about it in interviews.
+
+## [why] Why it matters
+
+Certificates show you studied; projects show you can deliver. Interviewers love discussing your own projects because they reveal how you think, and a published dashboard or a GitHub README lets recruiters see your work in 60 seconds. Projects also give you concrete STAR stories for behavioural interviews.
+
+## [intuition] A chef's tasting menu
+
+A chef applying for a job doesn't hand over a list of knife skills — they cook a short tasting menu. Each dish shows a different skill, and together they show taste and judgment. Your portfolio is a tasting menu: a few polished, varied projects beat twenty half-finished notebooks.
+
+## [technical] Building the portfolio
+### More detail about this topic
 
 Most analyst hiring managers ask one question: *can this person take a messy business question and produce a correct, useful answer?* A **portfolio** answers it with evidence. Combined with a focused resume and interview preparation, it's the most reliable way into an analyst role — especially without prior analyst experience.
 
@@ -51,15 +71,6 @@ A strong portfolio has **3–5 projects** that together show:
 - **Statistics/experiments** (A/B test analysis, confidence intervals)
 - **Business thinking and communication** (recommendations, written summary)
 
-## [why] Why it matters
-
-Certificates show you studied; projects show you can deliver. Interviewers love discussing your own projects because they reveal how you think, and a published dashboard or a GitHub README lets recruiters see your work in 60 seconds. Projects also give you concrete STAR stories for behavioural interviews.
-
-## [intuition] A chef's tasting menu
-
-A chef applying for a job doesn't hand over a list of knife skills — they cook a short tasting menu. Each dish shows a different skill, and together they show taste and judgment. Your portfolio is a tasting menu: a few polished, varied projects beat twenty half-finished notebooks.
-
-## [technical] Building the portfolio
 
 ### Choosing projects
 - **Domain** that matches target roles (e-commerce, fintech, healthcare, marketing, operations).
@@ -187,9 +198,6 @@ The checker flags exactly one gap in an otherwise strong README: there's no sect
 - **Neglecting SQL practice** and behavioural stories.
 
 ## [summary] Summary
-
-- 3–5 polished, varied projects that answer realistic business questions beat many shallow ones.
-- Structure each as question → data → approach → findings → recommendations → limitations → reproduce.
-- Publish dashboards and clean repositories; keep data non-sensitive.
-- Resume bullets: action + method + honest, quantified outcome.
-- Prepare for SQL, Excel, statistics, case and behavioural rounds with practice and STAR stories.
+- A few finished projects are better than many half-finished ones.
+- Start each project with a question, and end it with advice.
+- Only show data that you are allowed to share.

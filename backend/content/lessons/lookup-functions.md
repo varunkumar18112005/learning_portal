@@ -1,6 +1,6 @@
 ---
 slug: lookup-functions
-summary: Bringing data together across tables in spreadsheets — XLOOKUP, VLOOKUP and its pitfalls, INDEX/MATCH, approximate-match lookups for bands and tiers, two-way lookups, handling missing matches and duplicates, and how lookups relate to SQL joins.
+summary: "Find a value in another table with XLOOKUP and VLOOKUP."
 difficulty: beginner
 minutes: 40
 prerequisites: [conditional-formulas]
@@ -43,17 +43,15 @@ quiz:
 ---
 
 ## [overview] What are lookups?
+A **lookup** finds something in another table.
 
-Data usually lives in several tables: orders, products, customers, regions. A **lookup** brings a value from one table into another using a shared **key**:
+You have a list of orders with only item names. The prices are in a second table. You could search for each price by hand, but a lookup does it for you:
 
-- the **price** of each order line from the products table,
-- the **region manager** for each customer's region,
-- the **commission rate** for a sales amount from a tier table.
+`=XLOOKUP(A2, items, prices, "not found")`
 
-Main functions:
-- **XLOOKUP** — modern, flexible (Excel 365/2021, Google Sheets).
-- **VLOOKUP** / **HLOOKUP** — legacy, still everywhere.
-- **INDEX + MATCH** — classic flexible combination.
+Read it like this: "Take the name in A2, find it in the list of items, and give me the price from the same row. If it is not there, write *not found*."
+
+Older files use `VLOOKUP`, which does the same job with more limits.
 
 ## [why] Why they matter
 
@@ -73,6 +71,19 @@ Problems arise when:
 - you assume the book is sorted when it isn't (approximate matches).
 
 ## [technical] The functions
+### More detail about this topic
+
+Data usually lives in several tables: orders, products, customers, regions. A **lookup** brings a value from one table into another using a shared **key**:
+
+- the **price** of each order line from the products table,
+- the **region manager** for each customer's region,
+- the **commission rate** for a sales amount from a tier table.
+
+Main functions:
+- **XLOOKUP** — modern, flexible (Excel 365/2021, Google Sheets).
+- **VLOOKUP** / **HLOOKUP** — legacy, still everywhere.
+- **INDEX + MATCH** — classic flexible combination.
+
 
 ### XLOOKUP
 ```text
@@ -208,8 +219,6 @@ The output shows three classic lookup problems in miniature: an **unknown key** 
 - **Hiding `#N/A` with IFERROR** without counting how many rows failed.
 
 ## [summary] Summary
-
-- Lookups bring values from a reference table using a key — the spreadsheet version of a LEFT JOIN.
-- Prefer **XLOOKUP** (exact by default, not-found value, any direction); use INDEX/MATCH when XLOOKUP isn't available; use VLOOKUP only with `FALSE`.
-- Approximate lookups (`match_mode -1`) handle tiers and bands with sorted lower bounds.
-- Always check key uniqueness, data types, stray spaces and the number of unmatched rows.
+- A lookup brings a value from one table into another.
+- Use `XLOOKUP` if you have it. For `VLOOKUP`, write `FALSE` at the end to get an exact match.
+- If nothing is found, check for extra spaces and different spelling.

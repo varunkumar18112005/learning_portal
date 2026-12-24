@@ -1,6 +1,6 @@
 ---
 slug: tidy-data
-summary: Tidy data principles (one variable per column, one observation per row, one type of unit per table), the grain of a table, wide vs long formats, and how to restructure messy spreadsheets so they can be analysed, pivoted and joined reliably.
+summary: "The simple table shape that makes data easy to filter, add up and chart."
 difficulty: beginner
 minutes: 40
 prerequisites: [da-data-types]
@@ -43,16 +43,12 @@ quiz:
 ---
 
 ## [overview] What is tidy data?
+**Tidy data** is a table with a simple shape:
 
-**Tidy data** is a standard way of arranging data in tables, described by statistician Hadley Wickham:
+- Each **column** is one kind of information, such as shop, month or sales.
+- Each **row** is one record, such as "Shop A, January, 10".
 
-1. **Each variable is a column.**
-2. **Each observation is a row.**
-3. **Each type of observational unit is a table.**
-
-Plus the related idea of **grain**: a clear statement of what one row represents ("one row per order line", "one row per customer per day").
-
-Tidy tables work naturally with SQL, pandas, pivot tables and BI tools. Messy tables — the kind made for printing — require manual work every time.
+A table with one column for each month looks nice on paper, but it is hard to filter and add up. In a tidy table, the month is just one column, and every tool can work with it.
 
 ## [why] Why it matters
 
@@ -86,6 +82,18 @@ Restructuring into tidy form once makes every later step — pivots, charts, joi
 The tidy version is longer, but any summary — by region, by month, a chart, a filter — is one pivot away. The report layout is an **output** you produce from tidy data, never the storage format.
 
 ## [technical] Principles and common problems
+### More detail about this topic
+
+**Tidy data** is a standard way of arranging data in tables, described by statistician Hadley Wickham:
+
+1. **Each variable is a column.**
+2. **Each observation is a row.**
+3. **Each type of observational unit is a table.**
+
+Plus the related idea of **grain**: a clear statement of what one row represents ("one row per order line", "one row per customer per day").
+
+Tidy tables work naturally with SQL, pandas, pivot tables and BI tools. Messy tables — the kind made for printing — require manual work every time.
+
 
 ### Five common messy patterns (and fixes)
 
@@ -200,9 +208,6 @@ The reconciliation check at the end is a habit worth building: after restructuri
 - **Not stating the grain**, leading to double counting after joins.
 
 ## [summary] Summary
-
-- Tidy data: **variables in columns, observations in rows, one observational unit per table**.
-- Know and document each table's **grain**.
-- Fix messy layouts by melting, splitting, pivoting and separating tables; remove totals and notes.
-- Store data long and tidy; produce wide report layouts only as outputs.
-- After restructuring, **reconcile totals** with the source.
+- One kind of information in each column, one record in each row.
+- Know what one row means before you use a table.
+- Keep data tidy, and make the nice-looking report from it at the end.

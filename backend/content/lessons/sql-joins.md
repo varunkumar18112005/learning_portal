@@ -1,6 +1,6 @@
 ---
 slug: sql-joins
-summary: Combining tables with joins — keys and relationships, INNER, LEFT, RIGHT, FULL OUTER and CROSS joins, self-joins, anti- and semi-joins, join conditions vs WHERE filters, and the fan-out problem (double counting) with the aggregate-before-join fix.
+summary: "Put two tables together with a column that they share."
 difficulty: intermediate
 minutes: 50
 prerequisites: [sql-aggregation]
@@ -43,17 +43,18 @@ quiz:
 ---
 
 ## [overview] Joins combine related tables
+Data is often kept in more than one table. One table has the customers, and another has the orders. A **join** puts them together.
 
-Relational data is split across tables to avoid duplication: `customers`, `orders`, `order_items`, `products`. **Joins** combine them using **keys**:
-
-- a **primary key** uniquely identifies a row (`customers.customer_id`);
-- a **foreign key** references a primary key in another table (`orders.customer_id`).
+It needs a column that both tables share, such as the customer number:
 
 ```sql
-SELECT o.order_id, c.name, o.amount
-FROM orders o
-JOIN customers c ON c.customer_id = o.customer_id;
+SELECT customers.name, orders.item
+FROM customers
+JOIN orders ON customers.id = orders.customer_id;
 ```
+
+- `JOIN` shows only customers who have an order.
+- `LEFT JOIN` shows **all** customers, even those without an order.
 
 ## [why] Why joins are critical — and dangerous
 
@@ -67,6 +68,19 @@ Imagine two stacks of cards: customers and orders. A join walks through every pa
 - If a customer has 3 orders, their card appears **3 times** in the result. That's fan-out — correct for listing orders, but wrong if you then sum a customer-level field like credit limit.
 
 ## [technical] Join types and patterns
+### More detail about this topic
+
+Relational data is split across tables to avoid duplication: `customers`, `orders`, `order_items`, `products`. **Joins** combine them using **keys**:
+
+- a **primary key** uniquely identifies a row (`customers.customer_id`);
+- a **foreign key** references a primary key in another table (`orders.customer_id`).
+
+```sql
+SELECT o.order_id, c.name, o.amount
+FROM orders o
+JOIN customers c ON c.customer_id = o.customer_id;
+```
+
 
 | Join | Returns |
 |---|---|
@@ -199,9 +213,6 @@ The output shows each pitfall: the `WHERE` version silently drops Ben (cancelled
 - **Using DISTINCT to hide duplicate rows** instead of fixing the join.
 
 ## [summary] Summary
-
-- Joins combine tables using keys; know each table's **grain** and the relationship **cardinality**.
-- INNER = matches only; LEFT = keep all left rows; FULL = keep both; CROSS = all combinations.
-- Use NOT EXISTS / LEFT JOIN ... IS NULL for anti-joins, EXISTS for semi-joins, self-joins for hierarchies.
-- Put right-table filters of a LEFT JOIN in `ON`.
-- Prevent fan-out by **aggregating before joining**, and validate row counts and totals.
+- A join connects two tables with a shared column.
+- `JOIN` keeps only matches, and `LEFT JOIN` keeps every row of the first table.
+- A customer with three orders appears three times, so be careful when you add things up.

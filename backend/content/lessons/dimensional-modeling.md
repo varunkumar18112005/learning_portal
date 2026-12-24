@@ -1,6 +1,6 @@
 ---
 slug: dimensional-modeling
-summary: Kimball-style dimensional modelling for analytics — facts and dimensions, choosing the grain, star vs snowflake schemas, surrogate keys, conformed dimensions, date dimensions, additive vs non-additive measures, slowly changing dimensions (type 1 and 2), and why BI tools work best on star schemas.
+summary: "How companies arrange tables so that reports are easy to make."
 difficulty: intermediate
 minutes: 50
 prerequisites: [sql-query-performance]
@@ -48,21 +48,12 @@ quiz:
 ---
 
 ## [overview] Modelling data for analysis
+Companies keep data for reports in a special, simple shape. There are two kinds of tables:
 
-Operational databases are designed for **transactions**: many small inserts and updates, heavily normalised tables. Analytics needs something different: **fast, simple, consistent aggregation** across many dimensions. **Dimensional modelling** (Ralph Kimball) organises analytical data into:
+- A **fact table** has the events and numbers: each sale, with its amount.
+- A **dimension table** has the descriptions: the product's name, or the customer's city.
 
-- **Fact tables** — measurements of business events (sales, sessions, shipments) at a declared **grain**, with numeric **measures** and foreign keys.
-- **Dimension tables** — the descriptive context (date, product, customer, store) used to filter and group.
-
-Arranged as a **star schema**: one fact table in the centre, dimensions around it.
-
-```text
-              dim_date
-                 │
-dim_store ── fact_sales ── dim_product
-                 │
-            dim_customer
-```
+The fact table sits in the middle, and the dimension tables stand around it. It looks like a star, so it is called a **star schema**. To make a report, you join the sales to the descriptions you need.
 
 ## [why] Why analysts must understand it
 
@@ -79,6 +70,23 @@ Think of a **fact** as a receipt line: *on this date, in this store, this custom
 Questions like *"latte sales by region on weekends"* are answered by filtering and grouping on dimension attributes and summing fact measures.
 
 ## [technical] Design concepts
+### More detail about this topic
+
+Operational databases are designed for **transactions**: many small inserts and updates, heavily normalised tables. Analytics needs something different: **fast, simple, consistent aggregation** across many dimensions. **Dimensional modelling** (Ralph Kimball) organises analytical data into:
+
+- **Fact tables** — measurements of business events (sales, sessions, shipments) at a declared **grain**, with numeric **measures** and foreign keys.
+- **Dimension tables** — the descriptive context (date, product, customer, store) used to filter and group.
+
+Arranged as a **star schema**: one fact table in the centre, dimensions around it.
+
+```text
+              dim_date
+                 │
+dim_store ── fact_sales ── dim_product
+                 │
+            dim_customer
+```
+
 
 ### The four-step design process (Kimball)
 1. **Choose the business process** (retail sales, inventory, web sessions).
@@ -208,9 +216,6 @@ Both region queries are "correct" — they answer different questions. Type 2 sa
 - **No proper date dimension**, scattering date logic across queries.
 
 ## [summary] Summary
-
-- Dimensional models separate **facts** (measures at a declared grain) from **dimensions** (descriptive context).
-- Design: business process → **grain** → dimensions → facts.
-- Star schemas (denormalised dimensions) are simple, fast and what BI tools expect.
-- Know additivity: additive, semi-additive, non-additive.
-- Surrogate keys, conformed dimensions, date dimensions, unknown members and **SCD type 2** make models consistent and historically correct.
+- Fact tables hold what happened, and dimension tables describe it.
+- Together they make a star schema, which is easy to use for reports.
+- Always know what one row in the fact table means.

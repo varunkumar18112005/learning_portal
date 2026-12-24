@@ -1,6 +1,6 @@
 ---
 slug: pandas-merge-reshape
-summary: Combining and reshaping DataFrames — merge (inner, left, outer) with validation and indicators, join on index, concat for stacking, merge_asof for nearest-time joins, and reshaping with pivot, pivot_table, melt, stack/unstack and crosstab, with checks that prevent duplicated or lost rows.
+summary: "Put tables together in Python, and change their shape."
 difficulty: intermediate
 minutes: 50
 prerequisites: [pandas-groupby]
@@ -43,13 +43,13 @@ quiz:
 ---
 
 ## [overview] Combining and reshaping data
+Your data is often in several tables, or in the wrong shape. pandas can fix both:
 
-Analysis data rarely arrives in one perfectly shaped table. You need to:
+- `merge` puts two tables **side by side**, using a shared column. It is a join.
+- `concat` puts tables **on top of each other**, such as January and then February.
+- `melt` turns columns into rows, and `pivot` turns rows into columns.
 
-- **Combine** tables: add customer attributes to orders (`merge`), stack monthly files (`concat`), attach the price valid at each order time (`merge_asof`).
-- **Reshape** tables: wide ↔ long (`melt`, `pivot`, `pivot_table`, `stack`, `unstack`), two-way counts (`crosstab`).
-
-These are pandas' versions of SQL joins and UNION, and spreadsheet lookups, unpivots and pivot tables.
+First ask yourself: do I need more columns, more rows or another shape?
 
 ## [why] Why it matters
 
@@ -64,6 +64,15 @@ Most analysis errors in Python come from merges: duplicated rows inflate revenue
 Before zipping, ask: *for each key, how many rows are on each side?* That determines the output.
 
 ## [technical] The functions
+### More detail about this topic
+
+Analysis data rarely arrives in one perfectly shaped table. You need to:
+
+- **Combine** tables: add customer attributes to orders (`merge`), stack monthly files (`concat`), attach the price valid at each order time (`merge_asof`).
+- **Reshape** tables: wide ↔ long (`melt`, `pivot`, `pivot_table`, `stack`, `unstack`), two-way counts (`crosstab`).
+
+These are pandas' versions of SQL joins and UNION, and spreadsheet lookups, unpivots and pivot tables.
+
 
 ### merge
 ```pysnippet
@@ -209,8 +218,6 @@ The run shows the safety net working: `validate` refuses the merge while custome
 - **merge_asof on unsorted data** (error) or without `by=`, matching other products' prices.
 
 ## [summary] Summary
-
-- `merge` = SQL join; always think about the relationship and use `validate` and `indicator`.
-- `concat` stacks; `merge_asof` matches the latest row in time.
-- `melt` (wide → long), `pivot`/`pivot_table` (long → wide), `stack`/`unstack`, `crosstab`.
-- Check row counts, unmatched keys and totals after every combine.
+- `merge` adds columns from another table, and `concat` adds rows.
+- `melt` makes a table longer, and `pivot` makes it wider.
+- Count the rows after a merge. If there are more than you expect, a value is repeated.

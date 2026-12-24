@@ -1,6 +1,6 @@
 ---
 slug: sql-filtering-sorting
-summary: Precise row selection in SQL — WHERE with comparison, BETWEEN, IN, LIKE and logical operators, operator precedence, three-valued logic and NULL handling (IS NULL, COALESCE, NOT IN traps), DISTINCT, ORDER BY with multiple keys and NULL ordering, and LIMIT/OFFSET.
+summary: "Choose the rows you want from a database, and put them in order."
 difficulty: beginner
 minutes: 40
 prerequisites: [da-sql]
@@ -48,19 +48,21 @@ quiz:
 ---
 
 ## [overview] Choosing the right rows
-
-Most analysis questions start by **selecting a subset** of rows: paid orders in March, customers in the EU, tickets still open. In SQL that's the `WHERE` clause, followed by `ORDER BY` to sort and `LIMIT` to cap the output.
+**SQL** is the language you use to ask a database for data. A table may have a million rows, but you usually need only a few.
 
 ```sql
-SELECT order_id, customer_id, amount, order_date
-FROM orders
-WHERE status = 'paid'
-  AND order_date >= '2024-03-01' AND order_date < '2024-04-01'
-ORDER BY amount DESC
-LIMIT 10;
+SELECT name, marks
+FROM students
+WHERE marks >= 40
+ORDER BY marks DESC;
 ```
 
-This lesson covers every filtering tool, the **NULL** traps that catch even experienced analysts, and sorting rules.
+Read it line by line:
+
+- `SELECT`: show these columns.
+- `FROM`: use this table.
+- `WHERE`: keep only the rows that match.
+- `ORDER BY`: sort them. `DESC` means the biggest first.
 
 ## [why] Why precision matters
 
@@ -77,6 +79,21 @@ There's no error message — just a wrong number. Knowing exactly how filters be
 Picture `WHERE` as a sieve that keeps only rows where the condition is definitely **TRUE**. For most rows, a condition is TRUE or FALSE. But when a value is **NULL** (unknown), the answer to "is the status not cancelled?" is "I don't know" — **UNKNOWN** — and the sieve discards it. That's **three-valued logic**, and it explains nearly every NULL surprise.
 
 ## [technical] Filtering and sorting reference
+### More detail about this topic
+
+Most analysis questions start by **selecting a subset** of rows: paid orders in March, customers in the EU, tickets still open. In SQL that's the `WHERE` clause, followed by `ORDER BY` to sort and `LIMIT` to cap the output.
+
+```sql
+SELECT order_id, customer_id, amount, order_date
+FROM orders
+WHERE status = 'paid'
+  AND order_date >= '2024-03-01' AND order_date < '2024-04-01'
+ORDER BY amount DESC
+LIMIT 10;
+```
+
+This lesson covers every filtering tool, the **NULL** traps that catch even experienced analysts, and sorting rules.
+
 
 ### Comparison and range
 - `=`, `<>` (or `!=`), `<`, `<=`, `>`, `>=`.
@@ -205,9 +222,6 @@ Each pair shows a silent difference — no error, just different rows. Order 4 (
 - Using `DISTINCT` to hide duplicates from a faulty join.
 
 ## [summary] Summary
-
-- `WHERE` keeps rows whose condition is TRUE; NULL comparisons are UNKNOWN and dropped.
-- Use `IS NULL`, `COALESCE`, `NULLIF`, and `NOT EXISTS` instead of `NOT IN` with nullable data.
-- `AND` binds tighter than `OR` — parenthesise.
-- Use half-open date ranges; know your database's LIKE case rules.
-- Sort with explicit, deterministic `ORDER BY` keys; `LIMIT/OFFSET` for top-N and paging.
+- `WHERE` chooses rows, and `ORDER BY` sorts them.
+- Use `AND` when both rules must be true, and `OR` when one is enough.
+- An empty value is called `NULL`. Find it with `IS NULL`, not with `= NULL`.

@@ -1,6 +1,6 @@
 ---
 slug: ab-testing
-summary: Running trustworthy A/B tests end to end — hypotheses and metrics (primary, secondary, guardrail), randomisation units, sample size and power, minimum detectable effect, test duration, sample ratio mismatch checks, analysis with confidence intervals, the peeking problem, novelty effects, segment analysis and making the launch decision.
+summary: "Compare two versions in a fair way, and find out which one is better."
 difficulty: intermediate
 minutes: 60
 prerequisites: [regression-analysis]
@@ -48,14 +48,11 @@ quiz:
 ---
 
 ## [overview] What is an A/B test?
+An **A/B test** compares two versions of something in a fair way.
 
-An **A/B test** (randomised controlled experiment) randomly splits users between a **control** (A, current experience) and one or more **treatments** (B, the change), then compares outcomes. Because assignment is random, the groups are alike on average in everything except the change — so differences in outcomes can be attributed to the change, up to random noise that statistics quantifies.
+You have a new button for your website. Half of the visitors see the old one (**A**), and half see the new one (**B**). The computer chooses by chance who sees what. Then you count who buys more.
 
-Workflow:
-1. **Design** — hypothesis, metrics, unit, sample size, duration.
-2. **Run** — check instrumentation, monitor health (SRM, guardrails), don't peek.
-3. **Analyse** — effect size, confidence interval, significance, guardrails, pre-planned segments.
-4. **Decide** — ship, iterate or stop; document learnings.
+Because the groups are chosen by chance, they are alike. So if the difference is bigger than luck would give, the button is very likely the reason.
 
 ## [why] Why experiments are the gold standard
 
@@ -68,6 +65,16 @@ Imagine flipping a coin for each visitor: heads → new checkout, tails → old.
 But each group's conversion rate also wiggles randomly — like flipping 1,000 coins and getting 512 heads. Statistics tells us how big a difference must be before it's unlikely to be just that wiggle — and **power analysis** tells us how many users we need to see a difference of the size we care about.
 
 ## [technical] Designing and analysing tests
+### More detail about this topic
+
+An **A/B test** (randomised controlled experiment) randomly splits users between a **control** (A, current experience) and one or more **treatments** (B, the change), then compares outcomes. Because assignment is random, the groups are alike on average in everything except the change — so differences in outcomes can be attributed to the change, up to random noise that statistics quantifies.
+
+Workflow:
+1. **Design** — hypothesis, metrics, unit, sample size, duration.
+2. **Run** — check instrumentation, monitor health (SRM, guardrails), don't peek.
+3. **Analyse** — effect size, confidence interval, significance, guardrails, pre-planned segments.
+4. **Decide** — ship, iterate or stop; document learnings.
+
 
 ### Metrics
 - **Primary (OEC)**: the one metric that decides — sensitive, timely, aligned with long-term value (e.g. purchases per user).
@@ -205,9 +212,6 @@ The sample-size table shows why small effects are expensive: halving the MDE rou
 - **Network effects / interference** (marketplaces, social features) violating independence.
 
 ## [summary] Summary
-
-- Randomisation makes A/B tests the most reliable way to measure causal impact.
-- Design: hypothesis, primary/guardrail metrics, randomisation unit, sample size from baseline + MDE + α + power, full-week duration.
-- Run: A/A/instrumentation checks, SRM monitoring, no peeking (or sequential methods).
-- Analyse: effect size, CI, p-value, guardrails, pre-planned segments, novelty.
-- Decide on statistical **and** practical significance; inconclusive is not "no effect".
+- Split people by chance into two groups, and change only one thing.
+- Decide how many people you need before you start, and do not stop early.
+- Check that the difference is bigger than luck, and big enough to matter.

@@ -1,6 +1,6 @@
 ---
 slug: power-bi
-summary: Building reports in Power BI end to end — the Desktop workflow (Get data → Power Query → model → measures → visuals), the model view and relationships, the date table, core visuals, slicers and interactions, drill-down and drill-through, bookmarks, publishing to the Power BI service, workspaces, apps, refresh and row-level security.
+summary: "Make reports people can click on with Microsoft Power BI."
 difficulty: intermediate
 minutes: 50
 prerequisites: [bi-fundamentals]
@@ -41,20 +41,16 @@ quiz:
 ---
 
 ## [overview] Power BI in one picture
+**Power BI** is a Microsoft tool for making reports that people can click on. The desktop app for Windows is free.
 
-**Power BI** is Microsoft's BI platform and one of the most requested tools in analyst job postings. The workflow:
+You work in this order:
 
-```text
-Power BI Desktop (free, Windows)
-  1. Get data        → files, databases, cloud services, APIs
-  2. Power Query     → clean & shape (M language)
-  3. Model view      → relationships, date table, hierarchies
-  4. DAX             → measures and calculated columns
-  5. Report view     → visuals, slicers, pages, interactions
-        │ Publish
-Power BI service (cloud)
-  6. Workspaces, apps, sharing, scheduled refresh, RLS, usage metrics
-```
+1. **Get data:** open an Excel file or connect to a database.
+2. **Clean it** in Power Query.
+3. **Connect the tables**, for example sales with products.
+4. **Write measures**, which are small formulas such as total sales.
+5. **Add charts** to a page.
+6. **Publish** it so that others can see it.
 
 ## [why] Why learn Power BI
 
@@ -72,6 +68,22 @@ Power BI Desktop has three main views:
 Most beginners spend all their time in Report view. Experienced developers spend much of it in Power Query and the Model view — because a good model makes every visual simple, while a messy model makes every measure a fight.
 
 ## [technical] Building blocks
+### More detail about this topic
+
+**Power BI** is Microsoft's BI platform and one of the most requested tools in analyst job postings. The workflow:
+
+```text
+Power BI Desktop (free, Windows)
+  1. Get data        → files, databases, cloud services, APIs
+  2. Power Query     → clean & shape (M language)
+  3. Model view      → relationships, date table, hierarchies
+  4. DAX             → measures and calculated columns
+  5. Report view     → visuals, slicers, pages, interactions
+        │ Publish
+Power BI service (cloud)
+  6. Workspaces, apps, sharing, scheduled refresh, RLS, usage metrics
+```
+
 
 ### Getting data
 Hundreds of connectors: Excel, CSV, SQL Server, PostgreSQL, Snowflake, BigQuery, SharePoint, web APIs. Choose **Import** (default) or **DirectQuery**.
@@ -217,8 +229,6 @@ This mimics what Power BI does for every visual: each cell of a matrix evaluates
 - **Testing RLS** only as the author (who sees everything).
 
 ## [summary] Summary
-
-- Power BI workflow: Get data → Power Query → model (star schema, date table) → DAX measures → visuals → publish.
-- Relationships propagate filters from dimensions to facts; keep them one-to-many and single-direction.
-- Visuals evaluate measures per filter context; slicers, interactions, drill-down/through and bookmarks add interactivity.
-- The service handles sharing (apps), refresh, RLS and governance.
+- Get data, clean it, connect tables, write measures, add charts, publish.
+- A measure is a formula that is calculated again with every click.
+- Clean and connect the data first. Then the charts are easy.

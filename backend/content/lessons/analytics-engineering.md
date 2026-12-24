@@ -1,6 +1,6 @@
 ---
 slug: analytics-engineering
-summary: Building reliable, reusable analytics models the dbt way — layered models (staging, intermediate, marts), SQL-based transformations with refs and lineage, materialisations (view, table, incremental), tests (unique, not null, relationships, accepted values), documentation, version control and code review, and a shared metrics layer.
+summary: "Clean the data once, test it, and let everyone use the same table."
 difficulty: intermediate
 minutes: 50
 prerequisites: [da-data-validation]
@@ -41,6 +41,28 @@ quiz:
 ---
 
 ## [overview] From scripts to a data product
+In many companies, each analyst cleans the same data again, and everyone gets a slightly different number. **Analytics engineering** fixes that.
+
+You clean the data **once**, test it and save it as a good table. Then everybody uses that table.
+
+It happens in steps:
+
+1. **Raw:** the data as it arrived.
+2. **Clean:** names, dates and text are fixed.
+3. **Ready:** easy tables for reports.
+
+A popular tool for this is **dbt**. You write each step as an SQL query.
+
+## [why] Why analysts should care
+
+In many teams, analysts own the SQL that defines key tables. Without structure you get copy-pasted queries with slightly different logic, broken dashboards when a source changes, and nobody knowing where a number comes from. Analytics engineering practices give you **one trusted definition**, **automated checks**, **clear lineage** and **reviewed changes** — and "analytics engineer" is a common career step for SQL-strong analysts.
+
+## [intuition] A professional kitchen's mise en place
+
+Ingredients (raw data) are washed and cut once at prep stations (staging), combined into base sauces (intermediate), then plated into dishes (marts). Every chef uses the same base sauce recipe; the head chef tastes it (tests) before service. Nobody improvises a different tomato sauce per plate.
+
+## [technical] Core practices
+### More detail about this topic
 
 **Analytics engineering** sits between data engineering (moving data) and analysis (answering questions). It turns raw tables loaded into a warehouse into **clean, tested, documented models** — facts and dimensions — that every analyst and dashboard can reuse.
 
@@ -54,15 +76,6 @@ raw (loaded by ETL/ELT tools)
   → BI / notebooks / reverse ETL
 ```
 
-## [why] Why analysts should care
-
-In many teams, analysts own the SQL that defines key tables. Without structure you get copy-pasted queries with slightly different logic, broken dashboards when a source changes, and nobody knowing where a number comes from. Analytics engineering practices give you **one trusted definition**, **automated checks**, **clear lineage** and **reviewed changes** — and "analytics engineer" is a common career step for SQL-strong analysts.
-
-## [intuition] A professional kitchen's mise en place
-
-Ingredients (raw data) are washed and cut once at prep stations (staging), combined into base sauces (intermediate), then plated into dishes (marts). Every chef uses the same base sauce recipe; the head chef tastes it (tests) before service. Nobody improvises a different tomato sauce per plate.
-
-## [technical] Core practices
 
 ### Layers and naming
 - `stg_<source>__<table>`: one per source table; rename columns, cast types, standardise values, no joins (or minimal).
@@ -197,9 +210,6 @@ The script does in miniature what dbt does: it reads each model's `ref`s, builds
 - **Changing production models without review/CI.**
 
 ## [summary] Summary
-
-- Analytics engineering turns raw data into tested, documented, reusable models.
-- Layer models: staging → intermediate → marts (facts and dimensions).
-- dbt-style `ref()` builds a DAG with lineage; choose view/table/incremental materialisations.
-- Test keys, relationships, accepted values and freshness; document grain and definitions.
-- Use version control, code review, CI and a shared metrics layer.
+- Clean the data once and share the result.
+- Add small tests, such as "no order number appears twice".
+- dbt runs your SQL steps in the right order.

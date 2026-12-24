@@ -1,6 +1,6 @@
 ---
 slug: conditional-formulas
-summary: Conditional logic in spreadsheets — IF, nested IF vs IFS, AND/OR/NOT, SWITCH, and conditional aggregation with COUNTIF(S), SUMIF(S), AVERAGEIF(S), MAXIFS — plus wildcards, date criteria and conditional formatting.
+summary: "Formulas that choose: IF, COUNTIF and SUMIF."
 difficulty: beginner
 minutes: 40
 prerequisites: [spreadsheet-formulas]
@@ -48,14 +48,13 @@ quiz:
 ---
 
 ## [overview] Making formulas decide
+Sometimes you want a formula to **choose**.
 
-Conditional formulas let a spreadsheet **decide** what to calculate:
+- `=IF(B2>=40, "Pass", "Fail")` writes "Pass" if the mark is 40 or more. If not, it writes "Fail".
+- `=COUNTIF(A:A, "North")` counts the rows that say "North".
+- `=SUMIF(A:A, "North", B:B)` adds the amounts of only those rows.
 
-- **IF family** — return different values depending on a condition: `IF`, `IFS`, `SWITCH`, combined with `AND`, `OR`, `NOT`.
-- **Conditional aggregation** — summarise only rows meeting criteria: `COUNTIF(S)`, `SUMIF(S)`, `AVERAGEIF(S)`, `MINIFS`, `MAXIFS`.
-- **Conditional formatting** — change a cell's appearance based on its value.
-
-Together they turn a raw table into segmented summaries — the spreadsheet equivalent of SQL's `CASE WHEN` and `WHERE ... GROUP BY`.
+So `IF` chooses an answer, and `COUNTIF` and `SUMIF` choose rows.
 
 ## [why] Why they matter
 
@@ -74,6 +73,16 @@ If you checked `>=100` first, a 600 order would be labelled "Medium" and never r
 `SUMIFS` is like a filter followed by a sum: *"keep rows where Region = North AND Status = Paid, then add their Amount."*
 
 ## [technical] Functions in detail
+### More detail about this topic
+
+Conditional formulas let a spreadsheet **decide** what to calculate:
+
+- **IF family** — return different values depending on a condition: `IF`, `IFS`, `SWITCH`, combined with `AND`, `OR`, `NOT`.
+- **Conditional aggregation** — summarise only rows meeting criteria: `COUNTIF(S)`, `SUMIF(S)`, `AVERAGEIF(S)`, `MINIFS`, `MAXIFS`.
+- **Conditional formatting** — change a cell's appearance based on its value.
+
+Together they turn a raw table into segmented summaries — the spreadsheet equivalent of SQL's `CASE WHEN` and `WHERE ... GROUP BY`.
+
 
 ### IF, IFS, SWITCH
 ```text
@@ -211,9 +220,6 @@ The last lines show the classic OR trap: adding two SUMIFS double counts rows th
 - **Text that looks like numbers** — criteria `">100"` ignores numbers stored as text.
 
 ## [summary] Summary
-
-- `IF`, `IFS`, `SWITCH`, `AND/OR/NOT` create flags and segments; order nested conditions carefully.
-- `COUNTIFS`, `SUMIFS`, `AVERAGEIFS`, `MAXIFS` aggregate rows meeting **all** criteria.
-- Criteria support comparisons, wildcards and concatenated cell values; use half-open date ranges.
-- OR logic needs array constants or SUMPRODUCT — beware double counting.
-- These are the spreadsheet equivalents of SQL `CASE WHEN` and filtered `GROUP BY`.
+- `IF` has three parts: the question, the answer for yes and the answer for no.
+- `COUNTIF` counts matching rows, and `SUMIF` adds them up.
+- With more than one rule, use `COUNTIFS` and `SUMIFS`.

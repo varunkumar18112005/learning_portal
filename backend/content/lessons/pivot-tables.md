@@ -1,6 +1,6 @@
 ---
 slug: pivot-tables
-summary: Pivot tables from first principles — rows, columns, values and filters; sum vs count vs average; "show values as" (% of total, % of row, running total, difference from); grouping dates and numbers; calculated fields; slicers; and how pivots map to GROUP BY in SQL and pandas.
+summary: "Turn a long list into a small summary, without writing formulas."
 difficulty: beginner
 minutes: 45
 prerequisites: [lookup-functions]
@@ -43,17 +43,15 @@ quiz:
 ---
 
 ## [overview] What is a pivot table?
+A **pivot table** makes a small summary from a long list, without any formulas.
 
-A **pivot table** summarises a table of records by **grouping** and **aggregating**, interactively. You drag fields into four areas:
+You have 1,000 sales in a list. You want the total for each region and month. In a pivot table you drag names into boxes:
 
-| Area | Role | SQL equivalent |
-|---|---|---|
-| **Rows** | group by these values (down the side) | `GROUP BY` |
-| **Columns** | group by these values (across the top) | pivot / `CASE` columns |
-| **Values** | aggregate these fields (sum, count, average…) | `SUM()`, `COUNT()` |
-| **Filters / slicers** | restrict which records are included | `WHERE` |
+- **Rows:** Region
+- **Columns:** Month
+- **Values:** Amount
 
-Pivot tables exist in Excel, Google Sheets, LibreOffice and — under other names — in every BI tool (Power BI matrix, Tableau crosstab) and in pandas (`pivot_table`).
+Excel makes the groups and adds up the numbers. To ask a new question, drag another name.
 
 ## [why] Why pivots are an analyst superpower
 
@@ -69,6 +67,19 @@ For ad-hoc questions on spreadsheet-sized data, a pivot table is often the faste
 Imagine a box of receipts. To find "revenue by region and category", you sort receipts into piles by region, then each pile into sub-piles by category, and add up each sub-pile. That is exactly a pivot: **split → aggregate → arrange in a grid**. The pivot never alters the receipts — it just summarises them, and re-summarises when you ask a different question.
 
 ## [technical] Building and configuring pivots
+### More detail about this topic
+
+A **pivot table** summarises a table of records by **grouping** and **aggregating**, interactively. You drag fields into four areas:
+
+| Area | Role | SQL equivalent |
+|---|---|---|
+| **Rows** | group by these values (down the side) | `GROUP BY` |
+| **Columns** | group by these values (across the top) | pivot / `CASE` columns |
+| **Values** | aggregate these fields (sum, count, average…) | `SUM()`, `COUNT()` |
+| **Filters / slicers** | restrict which records are included | `WHERE` |
+
+Pivot tables exist in Excel, Google Sheets, LibreOffice and — under other names — in every BI tool (Power BI matrix, Tableau crosstab) and in pandas (`pivot_table`).
+
 
 ### Prerequisites
 - **Tidy source data**: one header row, one row per record, no blanks or totals.
@@ -200,9 +211,6 @@ Two lessons hide in the last lines. The **ratio of sums** and the **average of r
 - **Building reports by copying pivot values** — link with GETPIVOTDATA or keep the pivot live.
 
 ## [summary] Summary
-
-- A pivot table = **group by** (rows/columns) + **aggregate** (values) + **filter** (filters/slicers).
-- Use tidy Table sources and refresh after changes.
-- "Show values as" gives % of totals, differences, running totals and ranks without formulas.
-- Use calculated fields for ratios (ratio of sums) and Distinct Count for unique entities.
-- The same operation is `GROUP BY` in SQL and `pivot_table` in pandas.
+- A pivot table groups rows and then adds or counts them.
+- Rows and Columns choose the groups, and Values chooses the number.
+- When the data changes, click **Refresh**.

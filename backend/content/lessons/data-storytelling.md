@@ -1,6 +1,6 @@
 ---
 slug: data-storytelling
-summary: Turning analysis into decisions — knowing the audience, the big idea, structuring with the pyramid principle (answer first), narrative arcs (context, conflict, resolution), the "so what" of every chart, writing memos and slide decks, handling uncertainty and limitations, and making a clear recommendation.
+summary: "Explain your numbers so that people understand them and act."
 difficulty: intermediate
 minutes: 45
 prerequisites: [da-plotly]
@@ -41,15 +41,15 @@ quiz:
 ---
 
 ## [overview] Analysis isn't done until it changes a decision
+A number alone does not change anything. **Data storytelling** means explaining it so that people understand and do something.
 
-**Data storytelling** is the craft of communicating analysis so that the audience understands it, believes it and acts on it. It combines:
+A simple story has three parts:
 
-- **Audience** — who they are, what they care about, what they need to decide.
-- **Message** — one clear "big idea".
-- **Structure** — answer first, then evidence (pyramid principle).
-- **Visuals** — few, clear, message-titled charts.
-- **Narrative** — context, tension, resolution.
-- **Call to action** — a specific recommendation.
+1. **What happened?** "80 customers left this month."
+2. **Why?** "Most of them had a bad support call."
+3. **What should we do?** "Train the support team first."
+
+Say the most important thing first. Some people will read only one sentence.
 
 ## [why] Why it matters
 
@@ -60,6 +60,17 @@ Analysts often stop at "here are the numbers". But a correct analysis that isn't
 A scientific report goes: introduction → methods → results → conclusion. A newspaper article puts the **headline first**, then key facts, then details for those who keep reading. Executive communication works like the newspaper: if your reader stops after the first sentence, they should still have the most important message.
 
 ## [technical] Frameworks and techniques
+### More detail about this topic
+
+**Data storytelling** is the craft of communicating analysis so that the audience understands it, believes it and acts on it. It combines:
+
+- **Audience** — who they are, what they care about, what they need to decide.
+- **Message** — one clear "big idea".
+- **Structure** — answer first, then evidence (pyramid principle).
+- **Visuals** — few, clear, message-titled charts.
+- **Narrative** — context, tension, resolution.
+- **Call to action** — a specific recommendation.
+
 
 ### 1. Know the audience
 - What decision are they making? What do they already know/believe?
@@ -195,9 +206,6 @@ Notice that each printed line is a sentence a stakeholder can repeat, with the n
 - **Different numbers in different places** — compute every quoted number from the same source.
 
 ## [summary] Summary
-
-- Know the audience and the decision; craft a one-sentence big idea.
-- Structure answer-first (pyramid principle) with a context → conflict → resolution arc.
-- Every chart has a message title and one highlighted point; extra material goes in the appendix.
-- Communicate uncertainty with ranges and stated assumptions.
-- End with a specific, measurable recommendation.
+- Say the answer first, then the reason, then the next step.
+- Think about your reader: what do they need to decide?
+- Choose a few clear charts, not everything you made.

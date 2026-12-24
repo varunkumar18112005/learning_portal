@@ -1,6 +1,6 @@
 ---
 slug: visualization-design
-summary: Designing clear, honest charts — pre-attentive attributes and highlighting, decluttering (data-ink), colour palettes (categorical, sequential, diverging) and accessibility, axes and scales, labels and annotations, message titles, and the common ways charts mislead.
+summary: "Make charts that people understand in five seconds."
 difficulty: beginner
 minutes: 40
 prerequisites: [chart-selection]
@@ -43,14 +43,12 @@ quiz:
 ---
 
 ## [overview] Design is how the message gets across
+A good chart is easy to read in five seconds. You do not need to be an artist. You mostly **take things away**:
 
-Choosing the right chart type is step one. **Design** decides whether the reader sees the message in five seconds or gives up. Good visualisation design:
-
-- **Directs attention** with pre-attentive attributes (colour, size, position).
-- **Removes clutter** that competes with the data.
-- **Uses colour purposefully** and accessibly.
-- **Labels and annotates** so no legend-hunting is needed.
-- **Tells the truth** — no distorted scales.
+- Remove lines, borders and colours that do not help.
+- Use one strong colour for the important part, and grey for the rest.
+- Write the message in the title: "West sells twice as much", not "Sales by region".
+- Write names next to the lines, so nobody has to search.
 
 ## [why] Why it matters
 
@@ -61,6 +59,16 @@ Stakeholders are busy. If a chart needs explaining, its message is often lost �
 Look at a grid of grey bars with one blue bar: your eye goes to the blue bar **before** you consciously decide to look. That's a **pre-attentive** attribute. Design uses this deliberately: everything is muted except what supports the message. If everything is colourful and bold, nothing stands out.
 
 ## [technical] Principles and techniques
+### More detail about this topic
+
+Choosing the right chart type is step one. **Design** decides whether the reader sees the message in five seconds or gives up. Good visualisation design:
+
+- **Directs attention** with pre-attentive attributes (colour, size, position).
+- **Removes clutter** that competes with the data.
+- **Uses colour purposefully** and accessibly.
+- **Labels and annotates** so no legend-hunting is needed.
+- **Tells the truth** — no distorted scales.
+
 
 ### 1. Declutter (maximise data-ink)
 Remove or lighten: chart borders, heavy gridlines, background fills, 3-D, shadows, redundant axis titles, legends (label lines directly), excess decimals, tick marks. Edward Tufte's **data-ink ratio**: most ink should represent data.
@@ -184,9 +192,6 @@ The "after" chart answers the question at a glance, and the console output quant
 - **Too many decimals and rotated labels.**
 
 ## [summary] Summary
-
-- Declutter: remove anything that doesn't represent data or aid reading.
-- Highlight the message with one accent colour, weight or annotation; grey the rest.
-- Use categorical, sequential or diverging palettes appropriately and accessibly.
-- Honest axes: bars from zero, consistent scales, labelled log scales.
-- Write message titles and label directly.
+- Remove everything that does not help the reader.
+- One strong colour shows people where to look.
+- Do not use only red and green to show a difference, because some people cannot tell them apart.

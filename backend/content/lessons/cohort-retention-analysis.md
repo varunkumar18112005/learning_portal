@@ -1,6 +1,6 @@
 ---
 slug: cohort-retention-analysis
-summary: Measuring whether customers stick around — cohorts (acquisition, behavioural), retention definitions (classic N-day, unbounded/rolling, bracket), cohort tables and retention curves, churn rates, survival thinking for censored data, revenue retention, and how to build cohort analyses in SQL and pandas.
+summary: "Do customers come back, and for how long?"
 difficulty: intermediate
 minutes: 50
 prerequisites: [root-cause-analysis]
@@ -41,6 +41,27 @@ quiz:
 ---
 
 ## [overview] Do customers come back?
+Do customers come back? To find out, put people who started in the same month into one group. This group is called a **cohort**.
+
+Then see how many are still active later:
+
+| Joined in | Month 0 | Month 1 | Month 2 |
+|---|---|---|---|
+| January | 100% | 40% | 30% |
+| February | 100% | 60% | 50% |
+
+The part that stays is called **retention**. Here February is better than January: more people stayed.
+
+## [why] Why it matters
+
+Retention is the foundation of sustainable growth: acquiring customers who leave is expensive. Overall active-user charts can rise because of heavy marketing while every new cohort retains worse. Cohorts reveal product-market fit (curves that flatten), the effect of onboarding changes, channel quality and LTV inputs.
+
+## [intuition] School classes
+
+Track each year's intake of students separately. "Class of 2024" — how many are still enrolled after one, two, three years? If the class of 2025 drops out faster than 2024 at the same stage, something changed for that intake — even if total enrolment grew because the school admitted more students.
+
+## [technical] Building blocks
+### More detail about this topic
 
 **Cohort analysis** groups customers who share a starting characteristic — usually the month they signed up or first purchased — and follows each group over time. **Retention** is the share of a cohort still active N periods after starting; **churn** is the share lost.
 
@@ -53,15 +74,6 @@ Cohort    Size   M0     M1    M2    M3
 
 Read **across** a row to see one cohort's curve; read **down** a column to compare cohorts at the same age.
 
-## [why] Why it matters
-
-Retention is the foundation of sustainable growth: acquiring customers who leave is expensive. Overall active-user charts can rise because of heavy marketing while every new cohort retains worse. Cohorts reveal product-market fit (curves that flatten), the effect of onboarding changes, channel quality and LTV inputs.
-
-## [intuition] School classes
-
-Track each year's intake of students separately. "Class of 2024" — how many are still enrolled after one, two, three years? If the class of 2025 drops out faster than 2024 at the same stage, something changed for that intake — even if total enrolment grew because the school admitted more students.
-
-## [technical] Building blocks
 
 ### Cohort definitions
 - **Acquisition cohorts**: by first purchase/sign-up date (week/month).
@@ -179,9 +191,6 @@ The table shows blanks (not zeros) where a cohort is too young to be observed �
 - **Ignoring small-cohort noise.**
 
 ## [summary] Summary
-
-- Cohorts group customers by start period or behaviour; retention tracks them over time since start.
-- Define activity and retention type (N-period, unbounded, bracket) clearly.
-- Read rows for curves, columns for cohort comparisons; look for flattening and step changes.
-- Handle censoring, small cohorts and mix effects.
-- Revenue retention extends the idea to money (NRR).
+- A cohort is a group of people who started at the same time.
+- Retention is the part that is still active later, and churn is the part that left.
+- Compare cohorts at the same age, for example month 1 with month 1.

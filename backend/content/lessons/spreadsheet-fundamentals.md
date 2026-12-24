@@ -1,6 +1,6 @@
 ---
 slug: spreadsheet-fundamentals
-summary: How spreadsheets work — cells, ranges, formulas, relative vs absolute references ($A$1), named ranges, Excel Tables and structured references, data types and good workbook structure — in Excel and Google Sheets.
+summary: "Cells, rows, columns and your first formulas in Excel or Google Sheets."
 difficulty: beginner
 minutes: 40
 prerequisites: [tidy-data]
@@ -48,15 +48,13 @@ quiz:
 ---
 
 ## [overview] What is a spreadsheet?
+A **spreadsheet** is a big table. Excel and Google Sheets are spreadsheets.
 
-A **spreadsheet** (Microsoft Excel, Google Sheets, LibreOffice Calc) is a grid of **cells** organised in **columns** (A, B, C…) and **rows** (1, 2, 3…). Each cell holds a **value** (number, text, date, boolean) or a **formula** that calculates a value from other cells.
+- Columns have letters: A, B, C.
+- Rows have numbers: 1, 2, 3.
+- One box is a **cell**. `B2` is the cell in column B, row 2.
 
-Spreadsheets are the most widely used analytics tool in the world. Even in companies with modern data warehouses, analysts use them daily for quick analysis, sharing results with business users, financial models and ad-hoc data cleaning.
-
-Key building blocks:
-- **Cell references** (`A1`, `$A$1`), **ranges** (`A1:C10`), **sheets** (`Sales!B2`).
-- **Formulas** starting with `=`.
-- **Excel Tables** and **named ranges** for robust references.
+A cell can hold a number, some text or a **formula**. A formula starts with `=`. For example, `=B2*C2` multiplies two cells. If you change `B2`, the answer changes by itself.
 
 ## [why] Why analysts must master spreadsheets
 
@@ -81,6 +79,17 @@ Sometimes you want a reference to **stay put** — for example a tax rate in `F1
 | `$A$1` | fixed | fixed |
 
 ## [technical] Essentials in detail
+### More detail about this topic
+
+A **spreadsheet** (Microsoft Excel, Google Sheets, LibreOffice Calc) is a grid of **cells** organised in **columns** (A, B, C…) and **rows** (1, 2, 3…). Each cell holds a **value** (number, text, date, boolean) or a **formula** that calculates a value from other cells.
+
+Spreadsheets are the most widely used analytics tool in the world. Even in companies with modern data warehouses, analysts use them daily for quick analysis, sharing results with business users, financial models and ad-hoc data cleaning.
+
+Key building blocks:
+- **Cell references** (`A1`, `$A$1`), **ranges** (`A1:C10`), **sheets** (`Sales!B2`).
+- **Formulas** starting with `=`.
+- **Excel Tables** and **named ranges** for robust references.
+
 
 ### Data types
 - **Numbers** — right-aligned by default. Formatting (currency, %, decimals) changes display, not the stored value.
@@ -188,9 +197,6 @@ The buggy version multiplies row 3 by `1 + 100` (the discount threshold!) and ro
 - **Merged cells** in data ranges — they break sorting, filtering and pivots.
 
 ## [summary] Summary
-
-- Spreadsheets are grids of values and formulas; formulas copy by **relative position**.
-- `$` locks the column and/or row: `A1`, `$A1`, `A$1`, `$A$1` (toggle with F4).
-- Dates are serial numbers; watch out for numbers stored as text.
-- Use **Excel Tables**, structured references and named ranges so formulas grow with the data.
-- Structure workbooks as README → inputs → raw data → calculations → outputs → checks.
+- A cell has a name, such as `B2`, and a formula starts with `=`.
+- When you copy a formula down, the row numbers move too.
+- A `$` stops a cell from moving, as in `$F$1`.

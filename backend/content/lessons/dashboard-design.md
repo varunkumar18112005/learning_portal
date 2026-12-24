@@ -1,6 +1,6 @@
 ---
 slug: dashboard-design
-summary: Designing dashboards people actually use — purpose and audience (strategic, operational, analytical), requirements and KPI selection, information hierarchy and layout, KPI cards with context, filters and drill-downs, performance, data trust (definitions, freshness, reconciliation), accessibility, and iterating based on usage.
+summary: "Build a dashboard that people really use."
 difficulty: intermediate
 minutes: 45
 prerequisites: [data-storytelling]
@@ -41,15 +41,15 @@ quiz:
 ---
 
 ## [overview] Dashboards are products
+People open a **dashboard** again and again to see how things are going. So it must answer one question fast: "Is everything OK?"
 
-A **dashboard** is a visual display of the most important information needed to achieve one or more objectives, arranged so it can be monitored at a glance (Stephen Few's definition). Unlike a one-off analysis, it's a **product** used repeatedly — so it needs a clear purpose, users, requirements, design and maintenance.
+Before you build it, ask:
 
-Types:
-| Type | Audience | Focus | Refresh |
-|---|---|---|---|
-| **Strategic** | executives | few KPIs vs targets, trends | daily–monthly |
-| **Operational** | front-line managers | current status, exceptions, alerts | real-time–daily |
-| **Analytical** | analysts, power users | exploration, filters, drill-downs | daily |
+- **Who** will use it?
+- **What** will they decide with it?
+- **Which** five or so numbers do they need?
+
+Put the most important numbers at the top left, because people often look there first. Put the details below.
 
 ## [why] Why design matters
 
@@ -65,6 +65,17 @@ Ben Shneiderman's mantra describes the ideal flow:
 If a user must scan 25 charts to know whether things are OK, the overview has failed.
 
 ## [technical] Designing a dashboard
+### More detail about this topic
+
+A **dashboard** is a visual display of the most important information needed to achieve one or more objectives, arranged so it can be monitored at a glance (Stephen Few's definition). Unlike a one-off analysis, it's a **product** used repeatedly — so it needs a clear purpose, users, requirements, design and maintenance.
+
+Types:
+| Type | Audience | Focus | Refresh |
+|---|---|---|---|
+| **Strategic** | executives | few KPIs vs targets, trends | daily–monthly |
+| **Operational** | front-line managers | current status, exceptions, alerts | real-time–daily |
+| **Analytical** | analysts, power users | exploration, filters, drill-downs | daily |
+
 
 ### 1. Requirements
 - Users, decisions, frequency, questions (write them down).
@@ -202,9 +213,6 @@ The status logic encodes a design decision every KPI card needs: **which directi
 - **No owner, no freshness stamp, no maintenance** — dashboards rot.
 
 ## [summary] Summary
-
-- Treat dashboards as products: purpose, users, requirements, wireframes, iteration.
-- Pick a few defined KPIs tied to decisions; give each a comparison and trend.
-- Layout by importance: overview top-left → trends → details; drill-through for depth.
-- Consistent, accessible visuals; visible definitions and data freshness; reconciled numbers.
-- Measure usage and keep improving.
+- Start with the people who will use it, not with the charts.
+- Show a few numbers, each with a target or last month's value.
+- Important things go at the top, and details go below.

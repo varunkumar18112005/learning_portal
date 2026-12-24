@@ -1,6 +1,6 @@
 ---
 slug: forecasting-basics
-summary: Forecasting for business planning — baselines (naive, seasonal naive, moving average), trend and seasonality, exponential smoothing (Holt-Winters), regression with drivers, backtesting with time-based splits, error metrics (MAE, MAPE, WAPE, bias), prediction intervals, scenario planning and communicating forecasts.
+summary: "Make a careful guess about next month from past numbers."
 difficulty: intermediate
 minutes: 55
 prerequisites: [rfm-segmentation, time-series-analysis]
@@ -43,15 +43,11 @@ quiz:
 ---
 
 ## [overview] Planning needs numbers about the future
+A **forecast** is a careful guess about the future, made from past numbers. A shop needs it to know how much to order.
 
-Businesses forecast sales, demand, website traffic, support volume, cash flow and headcount needs. Analysts are often asked to produce forecasts for budgets and operations. The core toolkit:
+Start with the easiest guess: "Next month will be like this month." Then try something a little better, such as adding the usual growth.
 
-- **Baselines**: naive (last value), **seasonal naive** (same period last cycle), moving average.
-- **Exponential smoothing**: simple, Holt (trend), **Holt-Winters** (trend + seasonality).
-- **Regression with drivers**: trend, seasonality dummies, holidays, price, marketing.
-- (Advanced: ARIMA/SARIMA, Prophet, gradient boosting with lag features.)
-
-Plus **backtesting**, **error metrics**, **prediction intervals** and **scenarios**.
+Nobody knows the future, so give a range: "About 140, probably between 130 and 150."
 
 ## [why] Why it matters
 
@@ -62,6 +58,17 @@ Forecasts drive inventory (too much = cash tied up, too little = lost sales), st
 A weather forecaster combines "tomorrow is usually like today" (naive), "July is warm" (seasonality), and "temperatures have been rising" (trend), and says "70% chance of rain" — a probability, not a promise. Business forecasting works the same way: patterns from history plus known drivers, delivered with uncertainty.
 
 ## [technical] The process
+### More detail about this topic
+
+Businesses forecast sales, demand, website traffic, support volume, cash flow and headcount needs. Analysts are often asked to produce forecasts for budgets and operations. The core toolkit:
+
+- **Baselines**: naive (last value), **seasonal naive** (same period last cycle), moving average.
+- **Exponential smoothing**: simple, Holt (trend), **Holt-Winters** (trend + seasonality).
+- **Regression with drivers**: trend, seasonality dummies, holidays, price, marketing.
+- (Advanced: ARIMA/SARIMA, Prophet, gradient boosting with lag features.)
+
+Plus **backtesting**, **error metrics**, **prediction intervals** and **scenarios**.
+
 
 ### 1. Frame the problem
 Purpose, target variable, granularity (daily/weekly/monthly; SKU/store/total), horizon, update frequency, and how errors will cost the business (under- vs over-forecasting).
@@ -189,8 +196,6 @@ The backtest uses rolling origins — each forecast only sees data before it —
 - **Never checking forecast vs actual** after the fact.
 
 ## [summary] Summary
-
-- Frame purpose, granularity and horizon; explore trend, seasonality and events.
-- Start with naive and seasonal naive baselines; try Holt-Winters and driver regressions.
-- Backtest with rolling origins; report WAPE/MAE and bias.
-- Provide prediction intervals and scenarios; document assumptions; monitor accuracy.
+- Start with a very simple forecast and try to beat it.
+- Test your method on past months, where you already know the answer.
+- Give a range, not only one number.

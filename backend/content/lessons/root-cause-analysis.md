@@ -1,6 +1,6 @@
 ---
 slug: root-cause-analysis
-summary: Diagnosing why a metric changed — a structured approach (validate the data, check definitions and seasonality, decompose the metric, segment by dimensions, check internal and external events), contribution and mix analysis, Simpson's paradox, the 5 whys, hypothesis trees, and communicating findings.
+summary: "A number fell. Find out why, step by step."
 difficulty: intermediate
 minutes: 50
 prerequisites: [unit-economics]
@@ -39,15 +39,14 @@ quiz:
 ---
 
 ## [overview] "Why did the number change?"
+A number suddenly falls, and everyone asks "Why?" **Root-cause analysis** is how you find the reason step by step:
 
-This is the question analysts hear most. **Root-cause analysis (RCA)** is a structured way to answer it quickly and correctly:
+1. **Is it real?** Maybe some data is missing.
+2. **Is it unusual?** Maybe it falls every January.
+3. **Where is it?** Split the number by device, city or product.
+4. **What changed there?** Maybe a new version of the app came out that day.
 
-1. **Validate** — is the change real (data, tracking, definitions)?
-2. **Contextualise** — is it unusual (seasonality, holidays, normal noise)?
-3. **Decompose** — which component of the metric moved?
-4. **Segment** — where is it concentrated? Rate change or mix change?
-5. **Explain** — which internal/external events line up?
-6. **Quantify and communicate** — contribution of each cause, confidence, action.
+Do not guess the reason first. Split the number, and the data shows you where to look.
 
 ## [why] Why a structured approach
 
@@ -58,6 +57,17 @@ Unstructured investigation wastes hours slicing data randomly and often ends wit
 A doctor doesn't jump to surgery. They check the thermometer works (data validity), ask whether a temperature is unusual for this patient (context), examine systems one by one (decomposition), localise the problem (segmentation), ask what happened recently (events), then explain the diagnosis and treatment.
 
 ## [technical] The toolkit
+### More detail about this topic
+
+This is the question analysts hear most. **Root-cause analysis (RCA)** is a structured way to answer it quickly and correctly:
+
+1. **Validate** — is the change real (data, tracking, definitions)?
+2. **Contextualise** — is it unusual (seasonality, holidays, normal noise)?
+3. **Decompose** — which component of the metric moved?
+4. **Segment** — where is it concentrated? Rate change or mix change?
+5. **Explain** — which internal/external events line up?
+6. **Quantify and communicate** — contribution of each cause, confidence, action.
+
 
 ### 1. Validate the data
 Pipeline freshness and row counts, tracking releases, definition or filter changes, bot traffic, currency/timezone issues, duplicate events. Check a source system directly.
@@ -159,9 +169,6 @@ The output localises the problem: almost all of the lost orders come from the An
 - **Not quantifying** each cause's contribution.
 
 ## [summary] Summary
-
-- Validate → contextualise → decompose → segment → explain → quantify and communicate.
-- Decompose metrics multiplicatively or additively to find the driver that moved.
-- Separate rate effects from mix effects (Simpson's paradox).
-- Use hypothesis trees, 5 whys and event logs; compare against normal variation.
-- Report the cause, impact, confidence and action.
+- First check that the data is right.
+- Split the number into groups to find where it changed.
+- Then ask what happened at that place and time.

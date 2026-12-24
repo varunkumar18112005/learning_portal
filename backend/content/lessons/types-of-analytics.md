@@ -1,6 +1,6 @@
 ---
 slug: types-of-analytics
-summary: The four types of analytics — descriptive (what happened), diagnostic (why), predictive (what will happen) and prescriptive (what should we do) — with examples, methods and the value and difficulty of each.
+summary: "What happened, why, what comes next, and what should we do?"
 difficulty: beginner
 minutes: 30
 prerequisites: [analytics-lifecycle]
@@ -39,17 +39,16 @@ quiz:
 ---
 
 ## [overview] Four questions analytics can answer
-
-Analytics is often grouped into four types, each answering a different question:
+There are four types of analytics. Each one answers a different question:
 
 | Type | Question | Example |
 |---|---|---|
-| **Descriptive** | What happened? | "Sales were 2.3M in March, up 4% on February." |
-| **Diagnostic** | Why did it happen? | "The rise came from the new product line; existing lines were flat." |
-| **Predictive** | What is likely to happen? | "We forecast 2.5M (±0.2M) in April." |
-| **Prescriptive** | What should we do? | "Shift 10% of ad budget to Spain to maximise profit." |
+| **Descriptive** | What happened? | "We sold 60 ice creams." |
+| **Diagnostic** | Why did it happen? | "It was a hot day." |
+| **Predictive** | What will happen next? | "We may sell 80 tomorrow." |
+| **Prescriptive** | What should we do? | "Order 85 ice creams." |
 
-The types build on each other: you can't explain what you haven't measured, and you can't recommend an action without some prediction of its effect.
+Start at the top. You cannot explain something before you know what happened.
 
 ## [why] Why the distinction matters
 
@@ -67,6 +66,19 @@ The types build on each other: you can't explain what you haven't measured, and 
 The value to the patient increases at each step — but so does the knowledge and confidence required.
 
 ## [technical] Methods behind each type
+### More detail about this topic
+
+Analytics is often grouped into four types, each answering a different question:
+
+| Type | Question | Example |
+|---|---|---|
+| **Descriptive** | What happened? | "Sales were 2.3M in March, up 4% on February." |
+| **Diagnostic** | Why did it happen? | "The rise came from the new product line; existing lines were flat." |
+| **Predictive** | What is likely to happen? | "We forecast 2.5M (±0.2M) in April." |
+| **Prescriptive** | What should we do? | "Shift 10% of ad budget to Spain to maximise profit." |
+
+The types build on each other: you can't explain what you haven't measured, and you can't recommend an action without some prediction of its effect.
+
 
 ### Descriptive
 - Aggregations (sum, count, average), percentages, growth rates.
@@ -177,8 +189,6 @@ Notice how each step reuses the previous one: the weekday pattern found descript
 - **Jumping to prescriptive** before the data and descriptive basics are trustworthy.
 
 ## [summary] Summary
-
-- **Descriptive** — what happened; **diagnostic** — why; **predictive** — what will happen; **prescriptive** — what to do.
-- Each type builds on the previous and increases in value and difficulty.
-- Analysts spend most time on descriptive and diagnostic work, but should frame findings toward decisions.
-- Always validate predictions on past data and state uncertainty.
+- Descriptive says what happened, and diagnostic says why.
+- Predictive guesses what comes next, and prescriptive says what to do.
+- Most of an analyst's daily work is the first two.

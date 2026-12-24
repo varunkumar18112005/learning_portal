@@ -1,6 +1,6 @@
 ---
 slug: sql-dates-strings
-summary: Handling dates, times and text in SQL — date types and time zones, truncating to day/week/month, date arithmetic and differences, extracting parts, calendar tables, half-open ranges; and string functions for cleaning, parsing, pattern matching and concatenation, with dialect differences (SQLite, PostgreSQL, BigQuery, SQL Server).
+summary: "Work with dates and clean up text in SQL."
 difficulty: intermediate
 minutes: 45
 prerequisites: [sql-conditional-logic]
@@ -48,16 +48,14 @@ quiz:
 ---
 
 ## [overview] Dates and strings: the messy reality
+Data is full of **dates** and **text**, and both often need a small change before you can use them.
 
-Almost every analysis groups by time — day, week, month — and almost every dataset contains text that needs cleaning: inconsistent case, stray spaces, codes embedded in descriptions, emails, URLs. SQL has rich functions for both, but **dialects differ** more here than anywhere else.
+- **Dates:** you have `2024-03-15`, but you want sales for each month. So you need only `2024-03`.
+- **Text:** you have `' ASHA '`, but you want `'asha'`.
 
-| Task | SQLite | PostgreSQL | BigQuery | SQL Server |
-|---|---|---|---|---|
-| Month start | `DATE(d, 'start of month')` | `DATE_TRUNC('month', d)` | `DATE_TRUNC(d, MONTH)` | `DATETRUNC(month, d)` (2022+) |
-| Format | `strftime('%Y-%m', d)` | `TO_CHAR(d, 'YYYY-MM')` | `FORMAT_DATE('%Y-%m', d)` | `FORMAT(d, 'yyyy-MM')` |
-| Add days | `DATE(d, '+7 day')` | `d + INTERVAL '7 days'` | `DATE_ADD(d, INTERVAL 7 DAY)` | `DATEADD(day, 7, d)` |
-| Difference | `JULIANDAY(a) - JULIANDAY(b)` | `a - b` | `DATE_DIFF(a, b, DAY)` | `DATEDIFF(day, b, a)` |
-| Part | `strftime('%w', d)` | `EXTRACT(DOW FROM d)` | `EXTRACT(DAYOFWEEK FROM d)` | `DATEPART(weekday, d)` |
+SQL has functions for this. In SQLite, which we use here, `strftime('%Y-%m', day)` gives the month, and `LOWER(TRIM(name))` cleans the text.
+
+Each database has slightly different names for its date functions, so you will often look them up. Everybody does.
 
 ## [why] Why it matters
 
@@ -72,6 +70,18 @@ Almost every analysis groups by time — day, week, month — and almost every d
 - A **string** is a sequence of characters you can slice (`SUBSTR`), search (`INSTR`/`POSITION`), clean (`TRIM`, `LOWER`) and match (`LIKE`, regex).
 
 ## [technical] Functions and patterns
+### More detail about this topic
+
+Almost every analysis groups by time — day, week, month — and almost every dataset contains text that needs cleaning: inconsistent case, stray spaces, codes embedded in descriptions, emails, URLs. SQL has rich functions for both, but **dialects differ** more here than anywhere else.
+
+| Task | SQLite | PostgreSQL | BigQuery | SQL Server |
+|---|---|---|---|---|
+| Month start | `DATE(d, 'start of month')` | `DATE_TRUNC('month', d)` | `DATE_TRUNC(d, MONTH)` | `DATETRUNC(month, d)` (2022+) |
+| Format | `strftime('%Y-%m', d)` | `TO_CHAR(d, 'YYYY-MM')` | `FORMAT_DATE('%Y-%m', d)` | `FORMAT(d, 'yyyy-MM')` |
+| Add days | `DATE(d, '+7 day')` | `d + INTERVAL '7 days'` | `DATE_ADD(d, INTERVAL 7 DAY)` | `DATEADD(day, 7, d)` |
+| Difference | `JULIANDAY(a) - JULIANDAY(b)` | `a - b` | `DATE_DIFF(a, b, DAY)` | `DATEDIFF(day, b, a)` |
+| Part | `strftime('%w', d)` | `EXTRACT(DOW FROM d)` | `EXTRACT(DAYOFWEEK FROM d)` | `DATEPART(weekday, d)` |
+
 
 ### Dates and times
 - **Types**: DATE, TIMESTAMP (without zone), TIMESTAMPTZ (with zone). SQLite stores dates as ISO text (`'2024-03-17 14:05:00'`) — ISO format sorts correctly as text.
@@ -189,9 +199,6 @@ The UTC and local results disagree: order 2 (23:30 UTC on 30 June) is a **July**
 - **Case and whitespace** differences splitting groups; **NULL in concatenation**.
 
 ## [summary] Summary
-
-- Store UTC; convert to local time before truncating; use half-open ranges.
-- Truncate (day/week/month), extract parts, add intervals and compute differences with your dialect's functions; a calendar table centralises date logic.
-- Clean strings with `TRIM`, `LOWER`, `REPLACE`; parse with `SUBSTR`/`INSTR`, `SPLIT_PART` or regex.
-- Watch NULLs in concatenation and avoid wrapping filter columns in functions.
-- Dialects differ — learn the patterns, look up the syntax.
+- Cut a date down to its month or year to group by it.
+- `TRIM`, `LOWER` and `REPLACE` clean text.
+- Date functions are different in each database, so check the help page.

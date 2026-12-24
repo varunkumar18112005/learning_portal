@@ -1,6 +1,6 @@
 ---
 slug: sql-query-performance
-summary: Writing SQL that runs fast and cheaply — how engines execute queries, reading EXPLAIN plans, indexes in row stores, partitioning, clustering and column pruning in cloud warehouses, sargable filters, join and aggregation strategies, avoiding repeated work, and cost control in pay-per-scan warehouses.
+summary: "Why some queries are slow, and how an index makes them fast."
 difficulty: intermediate
 minutes: 45
 prerequisites: [sql-dates-strings]
@@ -43,15 +43,15 @@ quiz:
 ---
 
 ## [overview] Why some queries take seconds and others hours
+A **slow query** makes everyone wait. Usually it is slow because the database reads far more rows than it needs.
 
-Two queries can return the same answer while one reads 1,000 rows and the other reads a billion. Performance depends on **how much data the engine must read and move**, which you control through:
+Think of a book. To find one word, you can read every page, or you can look in the **index** at the back. A database table can have an index too:
 
-- **Filters** that let the engine skip data (indexes, partitions),
-- **Columns** you select (columnar warehouses),
-- **Join and aggregation order** (reduce rows early, avoid fan-out),
-- **Avoiding repeated work** (materialise reused results).
+```sql
+CREATE INDEX idx_customer ON orders (customer_id);
+```
 
-Analysts don't need to be database administrators, but knowing these levers saves hours of waiting — and real money in pay-per-query warehouses.
+Now the database goes straight to the orders of one customer.
 
 ## [why] Why analysts should care
 
@@ -70,6 +70,17 @@ Analysts don't need to be database administrators, but knowing these levers save
 Every optimisation is a way to read fewer pages.
 
 ## [technical] How engines execute and how to help them
+### More detail about this topic
+
+Two queries can return the same answer while one reads 1,000 rows and the other reads a billion. Performance depends on **how much data the engine must read and move**, which you control through:
+
+- **Filters** that let the engine skip data (indexes, partitions),
+- **Columns** you select (columnar warehouses),
+- **Join and aggregation order** (reduce rows early, avoid fan-out),
+- **Avoiding repeated work** (materialise reused results).
+
+Analysts don't need to be database administrators, but knowing these levers saves hours of waiting — and real money in pay-per-query warehouses.
+
 
 ### Execution plans
 `EXPLAIN` (SQLite: `EXPLAIN QUERY PLAN`, PostgreSQL: `EXPLAIN ANALYZE`, warehouses: query profile/execution details) shows:
@@ -190,9 +201,6 @@ Read the plans rather than the exact milliseconds (timings depend on your machin
 - **Changing results while optimising** — compare outputs before and after.
 
 ## [summary] Summary
-
-- Performance = how much data is read and moved; read the **EXPLAIN** plan before changing anything.
-- Row stores: B-tree and composite indexes for filters, joins and sorts.
-- Warehouses: column pruning, partition pruning, clustering, pre-aggregated tables, cost estimates.
-- Write **sargable** predicates (ranges on raw columns).
-- Reduce rows early, avoid fan-out, materialise reused expensive steps — and verify results don't change.
+- Ask only for the columns and rows you need.
+- An index helps the database find rows without reading the whole table.
+- `EXPLAIN` shows how the database will run your query.

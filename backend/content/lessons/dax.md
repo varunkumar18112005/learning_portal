@@ -1,6 +1,6 @@
 ---
 slug: dax
-summary: DAX for analysts — measures vs calculated columns, row context and filter context, aggregation and iterator functions (SUM vs SUMX), CALCULATE and filter modifiers (ALL, REMOVEFILTERS, KEEPFILTERS), context transition, time intelligence (YTD, same period last year, rolling windows), DIVIDE, variables, and common patterns like % of total and ranking.
+summary: "Write formulas in Power BI that change with every click."
 difficulty: advanced
 minutes: 60
 prerequisites: [power-query]
@@ -48,6 +48,28 @@ quiz:
 ---
 
 ## [overview] What is DAX?
+**DAX** is the formula language of Power BI. It looks a little like Excel.
+
+In Excel, a formula belongs to one cell. In DAX, you write one **measure**, and it works everywhere:
+
+```text
+Total sales = SUM ( Sales[Amount] )
+```
+
+Put it in a table by city, and it shows the sales of each city. Click on "2024", and it shows only 2024. The formula stays the same, but the rows it uses change. This is called **filter context**.
+
+## [why] Why it matters
+
+Measures are the business logic of a Power BI model. Getting them right means every visual shows correct numbers at every level of detail — totals, subtotals, filtered views. DAX is also a common interview topic for BI and analyst roles, especially **filter context** and **CALCULATE**.
+
+## [intuition] A measure is a question asked once per cell
+
+Picture a matrix with regions as rows and years as columns. Power BI asks the measure `[Revenue]` **separately for each cell**, each time with different filters: "Revenue where Region = North and Year = 2024". Slicers and page filters add more filters. That set of filters is the **filter context**.
+
+`CALCULATE` lets a measure **change the question**: "Revenue for this cell's region, but for *last year*", or "Revenue for this cell's region, but ignoring the product filter" (for % of total).
+
+## [technical] Core concepts
+### More detail about this topic
 
 **DAX** (Data Analysis Expressions) is the formula language of Power BI, Analysis Services and Power Pivot in Excel. You use it to create:
 
@@ -64,17 +86,6 @@ Revenue YTD  = TOTALYTD ( [Revenue], 'Date'[Date] )
 
 DAX looks like Excel formulas, but works on **tables and filters**, not cells.
 
-## [why] Why it matters
-
-Measures are the business logic of a Power BI model. Getting them right means every visual shows correct numbers at every level of detail — totals, subtotals, filtered views. DAX is also a common interview topic for BI and analyst roles, especially **filter context** and **CALCULATE**.
-
-## [intuition] A measure is a question asked once per cell
-
-Picture a matrix with regions as rows and years as columns. Power BI asks the measure `[Revenue]` **separately for each cell**, each time with different filters: "Revenue where Region = North and Year = 2024". Slicers and page filters add more filters. That set of filters is the **filter context**.
-
-`CALCULATE` lets a measure **change the question**: "Revenue for this cell's region, but for *last year*", or "Revenue for this cell's region, but ignoring the product filter" (for % of total).
-
-## [technical] Core concepts
 
 ### Measures vs calculated columns
 | | Measure | Calculated column |
@@ -241,9 +252,6 @@ Every value in the table is the same measure evaluated under a different filter 
 - **Bidirectional relationships** used to "fix" measures, causing ambiguity.
 
 ## [summary] Summary
-
-- DAX measures are evaluated per **filter context** (slicers, rows, columns, filters).
-- Iterators (SUMX…) create **row context**; CALCULATE modifies filter context and performs context transition.
-- Use ALL/REMOVEFILTERS/ALLEXCEPT/KEEPFILTERS deliberately; DIVIDE for ratios; VAR for readability.
-- Time intelligence needs a marked, contiguous Date table.
-- Compute ratios as ratios of sums; keep aggregations in measures.
+- A measure is one formula that you can use in every chart.
+- The filters on the page decide which rows it uses.
+- `CALCULATE` lets you change those filters inside a formula.

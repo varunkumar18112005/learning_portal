@@ -1,6 +1,6 @@
 ---
 slug: sql-aggregation
-summary: Summarising data with SQL — aggregate functions (COUNT, SUM, AVG, MIN, MAX), COUNT(*) vs COUNT(col) vs COUNT(DISTINCT), GROUP BY on one or many columns, HAVING, the logical order of execution, ratios and averages done correctly, and ROLLUP-style subtotals.
+summary: "Count, add up and average your data for each group."
 difficulty: beginner
 minutes: 45
 prerequisites: [sql-filtering-sorting]
@@ -48,6 +48,33 @@ quiz:
 ---
 
 ## [overview] From rows to summaries
+Often you do not want every row. You want a total, a count or an average.
+
+```sql
+SELECT city, SUM(amount)
+FROM orders
+GROUP BY city;
+```
+
+This means: "Put the orders of each city together, and add up the amounts." You get one row for each city.
+
+The main functions are `COUNT`, `SUM`, `AVG`, `MIN` and `MAX`.
+
+## [why] Why it matters
+
+Dashboards, KPI reports and almost every analysis rest on aggregation. Getting it right requires understanding subtle points — how NULLs are treated, the difference between counting rows and counting entities, and how to compute ratios and averages correctly. These are exactly the points interviewers test.
+
+## [intuition] Split → apply → combine
+
+`GROUP BY` does three things:
+1. **Split** the rows into groups that share the same values of the grouping columns.
+2. **Apply** an aggregate function within each group.
+3. **Combine** the results into one row per group.
+
+`WHERE` filters rows *before* the split; `HAVING` filters groups *after* the combine.
+
+## [technical] Aggregation reference
+### More detail about this topic
 
 Aggregation collapses many rows into summary values. Combined with `GROUP BY`, it produces one row per group:
 
@@ -66,20 +93,6 @@ ORDER BY revenue DESC;
 
 This single pattern answers a huge share of business questions: revenue by month, customers by country, tickets by category, conversion by channel.
 
-## [why] Why it matters
-
-Dashboards, KPI reports and almost every analysis rest on aggregation. Getting it right requires understanding subtle points — how NULLs are treated, the difference between counting rows and counting entities, and how to compute ratios and averages correctly. These are exactly the points interviewers test.
-
-## [intuition] Split → apply → combine
-
-`GROUP BY` does three things:
-1. **Split** the rows into groups that share the same values of the grouping columns.
-2. **Apply** an aggregate function within each group.
-3. **Combine** the results into one row per group.
-
-`WHERE` filters rows *before* the split; `HAVING` filters groups *after* the combine.
-
-## [technical] Aggregation reference
 
 ### Functions
 | Function | Notes |
@@ -219,8 +232,6 @@ The output makes the traps concrete: `3/4` is `0` in integer arithmetic, the "av
 - `SUM` returning NULL for empty groups — `COALESCE(SUM(x), 0)`.
 
 ## [summary] Summary
-
-- `GROUP BY` = split → apply → combine; `WHERE` filters rows before, `HAVING` filters groups after.
-- `COUNT(*)`, `COUNT(col)`, `COUNT(DISTINCT col)` answer different questions; aggregates ignore NULLs.
-- Compute ratios as ratios of sums; avoid integer division and divide-by-zero.
-- Use ROLLUP/GROUPING SETS (or UNION ALL) for subtotals.
+- `GROUP BY` gives you one row for each group.
+- `WHERE` removes rows before grouping, and `HAVING` removes groups afterwards.
+- `COUNT(*)` counts all rows, but `COUNT(column)` skips the empty ones.

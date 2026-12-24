@@ -1,6 +1,6 @@
 ---
 slug: analytics-case-studies
-summary: Solving analytics case interviews and real business problems — a repeatable framework (clarify, structure, hypothesise, analyse, recommend), metric-definition cases, metric-change diagnosis, product/feature evaluation, experiment design, market sizing and estimation, take-home assignments, and worked examples with numbers.
+summary: "Solve a business problem step by step, as in a job interview."
 difficulty: intermediate
 minutes: 55
 prerequisites: [stakeholder-communication]
@@ -41,19 +41,14 @@ quiz:
 ---
 
 ## [overview] Thinking like a business analyst under pressure
+A **case study** is a business problem that you solve step by step. You often get one in a job interview, for example: "Should our shop offer free delivery?"
 
-Analytics **case studies** appear in interviews (live or take-home) and every day on the job. Common types:
+There is usually no single right answer. People want to see how you think:
 
-| Type | Example |
-|---|---|
-| **Metric diagnosis** | "Sign-ups dropped 20% — why?" |
-| **Metric design** | "How would you measure success for Stories?" |
-| **Feature/product evaluation** | "Should we launch free shipping over 50?" |
-| **Experiment design** | "How would you test a new checkout?" |
-| **Estimation / sizing** | "How many electric scooters could a city support?" |
-| **Data exercise / take-home** | "Here's a dataset; find insights and recommend actions." |
-
-A repeatable framework handles all of them.
+1. **Ask** what the goal is.
+2. **Split** the problem into small parts.
+3. **Calculate** with simple numbers.
+4. **Give advice**, and say what could go wrong.
 
 ## [why] Why it matters
 
@@ -70,6 +65,21 @@ Case questions test what employers really need: structured thinking, business se
 Say each step out loud; interviewers grade the process as much as the answer.
 
 ## [technical] Playbooks by case type
+### More detail about this topic
+
+Analytics **case studies** appear in interviews (live or take-home) and every day on the job. Common types:
+
+| Type | Example |
+|---|---|
+| **Metric diagnosis** | "Sign-ups dropped 20% — why?" |
+| **Metric design** | "How would you measure success for Stories?" |
+| **Feature/product evaluation** | "Should we launch free shipping over 50?" |
+| **Experiment design** | "How would you test a new checkout?" |
+| **Estimation / sizing** | "How many electric scooters could a city support?" |
+| **Data exercise / take-home** | "Here's a dataset; find insights and recommend actions." |
+
+A repeatable framework handles all of them.
+
 
 ### Metric diagnosis
 Validate data → context (seasonality, events) → decompose (e.g. sign-ups = visitors × sign-up rate) → segment (platform, country, channel, version) → internal/external events → quantify → action. (See Root-cause analysis.)
@@ -168,8 +178,6 @@ Answering a case with a small model like this shows the interviewer your structu
 - **Not thinking aloud** in live interviews.
 
 ## [summary] Summary
-
-- Framework: clarify → structure → hypothesise → analyse → recommend.
-- Playbooks: diagnosis (validate, decompose, segment), metric design (goal, primary, secondary, guardrails), decisions (cost-benefit, break-even), experiments, estimation.
-- Quantify with quick models and scenarios; state assumptions; recommend tests when uncertain.
-- Take-homes: executive summary first, clean charts, limitations, reproducible code.
+- Ask questions first, and do not run to an answer.
+- Use easy numbers, and say what you assume.
+- Always finish with clear advice.

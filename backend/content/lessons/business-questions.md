@@ -1,6 +1,6 @@
 ---
 slug: business-questions
-summary: How to turn vague requests into precise, answerable analysis questions — stakeholder interviews, SMART questions, metric definitions, hypotheses, scoping and a one-page analysis brief.
+summary: "How to turn an unclear request into a question you can answer with data."
 difficulty: beginner
 minutes: 35
 prerequisites: [types-of-analytics]
@@ -41,16 +41,15 @@ quiz:
 ---
 
 ## [overview] Good analysis starts with a good question
+People often ask unclear questions, like "Can you check our customers?" You cannot answer that yet.
 
-Most analysis requests arrive vague: *"Can you look into churn?"*, *"How's the new feature doing?"*, *"Why are sales down?"*. The analyst's first job is to turn these into **precise, answerable questions** tied to a **decision**.
+First, turn it into a clear question. Ask:
 
-This lesson covers:
-- interviewing stakeholders,
-- writing **SMART** questions,
-- defining **metrics** unambiguously,
-- forming **hypotheses**,
-- scoping, and
-- writing a one-page **analysis brief**.
+- What do you want to **decide**?
+- Which **customers**, and which **dates**?
+- What exactly do we **count**?
+
+Now it becomes: "How many customers who joined in January bought again in February?" You can answer that with data.
 
 ## [why] Why this matters so much
 
@@ -72,6 +71,18 @@ A vending machine gives you exactly what you press. A doctor asks about symptoms
 The stated request is often a guessed solution; your job is to find the underlying problem.
 
 ## [technical] Tools for framing questions
+### More detail about this topic
+
+Most analysis requests arrive vague: *"Can you look into churn?"*, *"How's the new feature doing?"*, *"Why are sales down?"*. The analyst's first job is to turn these into **precise, answerable questions** tied to a **decision**.
+
+This lesson covers:
+- interviewing stakeholders,
+- writing **SMART** questions,
+- defining **metrics** unambiguously,
+- forming **hypotheses**,
+- scoping, and
+- writing a one-page **analysis brief**.
+
 
 ### 1. Stakeholder questions
 - **Decision**: What will you do differently depending on the answer?
@@ -179,9 +190,6 @@ Under "any login" the user base **grows strongly**; under "3+ logins" and "1+ pu
 - **No deadline** — analysis expands to fill the time available.
 
 ## [summary] Summary
-
-- Clarify the **decision**, context, success criteria, scope, audience and deadline before analysing.
-- Write **SMART** questions and precise **metric definitions** (formula, grain, window, filters, source, owner).
-- Use **hypotheses** and issue trees to focus diagnostic work.
-- Capture it all in a one-page **analysis brief** agreed with the stakeholder.
-- Different reasonable definitions can lead to opposite conclusions — agree them up front.
+- Ask what the person wants to decide before you open the data.
+- A clear question says who, what and when.
+- Agree on the meaning of words like "active" before you count.

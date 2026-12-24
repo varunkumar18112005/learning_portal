@@ -1,6 +1,6 @@
 ---
 slug: funnel-analysis
-summary: Analysing multi-step journeys — defining funnel steps and the unit (user vs session), strict vs loose ordering, conversion windows, step and overall conversion, drop-off, time to convert, segmentation, building funnels from event data in SQL and pandas, and prioritising fixes by impact.
+summary: "See at which step people leave before they buy."
 difficulty: intermediate
 minutes: 45
 prerequisites: [cohort-retention-analysis]
@@ -39,6 +39,26 @@ quiz:
 ---
 
 ## [overview] What is a funnel?
+Before people buy something online, they go through steps: visit, add to cart, pay. At each step, some people leave. A picture of this gets narrower at each step, so it is called a **funnel**.
+
+| Step | People | Continued |
+|---|---|---|
+| Visit | 1000 | |
+| Add to cart | 300 | 30% |
+| Pay | 60 | 20% |
+
+The funnel shows you **where** people leave. Then you can look for the reason there.
+
+## [why] Why it matters
+
+Funnels turn a single outcome metric (orders, sign-ups) into actionable steps. They reveal *where* the product loses people, which is where product, UX and marketing teams can act. Funnel analysis is a staple of product, e-commerce and marketing analyst roles, and a frequent interview case.
+
+## [intuition] A leaky pipe
+
+Water enters at the top and leaks at every joint. To get more water out of the bottom, you can push more in (traffic) or fix the leakiest joints (conversion). Funnel analysis finds the leaks and measures their size.
+
+## [technical] Design decisions
+### More detail about this topic
 
 A **funnel** is a sequence of steps users take towards a goal — e.g. *visit → view product → add to cart → checkout → purchase*, or *sign up → verify email → complete profile → first transaction*. Funnel analysis measures how many users reach each step, where they drop off and how long it takes.
 
@@ -50,15 +70,6 @@ A **funnel** is a sequence of steps users take towards a goal — e.g. *visit �
 | Checkout | 6,000 | 50% | 6% |
 | Purchase | 4,200 | 70% | 4.2% |
 
-## [why] Why it matters
-
-Funnels turn a single outcome metric (orders, sign-ups) into actionable steps. They reveal *where* the product loses people, which is where product, UX and marketing teams can act. Funnel analysis is a staple of product, e-commerce and marketing analyst roles, and a frequent interview case.
-
-## [intuition] A leaky pipe
-
-Water enters at the top and leaks at every joint. To get more water out of the bottom, you can push more in (traffic) or fix the leakiest joints (conversion). Funnel analysis finds the leaks and measures their size.
-
-## [technical] Design decisions
 
 ### 1. Steps and events
 Map each step to a tracked event with consistent definitions. Keep 3–7 steps.
@@ -173,8 +184,6 @@ The funnel is computed the way product-analytics tools do it: each step must hap
 - **Treating correlation in funnels as causal** — test fixes with experiments.
 
 ## [summary] Summary
-
-- Funnels measure progression through steps towards a goal.
-- Define steps, unit (user/session), ordering and conversion window explicitly.
-- Compute step and overall conversion, drop-off and time to convert; segment by device, channel, etc.
-- Prioritise fixes by estimated impact; validate with research and A/B tests.
+- A funnel counts how many people reach each step.
+- For each step, divide by the number in the step before.
+- Look first at the steps where you lose the most people.

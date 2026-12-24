@@ -1,6 +1,6 @@
 ---
 slug: pandas-groupby
-summary: Split-apply-combine in pandas — groupby with one or many keys, agg with named aggregations, transform for group-level values on every row, filter for keeping whole groups, apply for custom logic, value_counts and crosstab, binning with cut/qcut, and the performance and NaN-handling details that trip analysts up.
+summary: "Make groups in Python and calculate something for each one."
 difficulty: intermediate
 minutes: 50
 prerequisites: [da-pandas]
@@ -43,17 +43,17 @@ quiz:
 ---
 
 ## [overview] Split-apply-combine
+**pandas** is the Python tool for tables. With `groupby` you make groups and calculate something for each group.
 
-`groupby` is pandas' engine for summarising data by category, the equivalent of SQL's `GROUP BY` and spreadsheet pivot tables:
-
-1. **Split** the DataFrame into groups by one or more keys.
-2. **Apply** a function to each group — aggregate, transform or filter.
-3. **Combine** the results.
+"What did we sell in each city?" is one line:
 
 ```pysnippet
-orders.groupby("region").agg(revenue=("amount", "sum"),
-                             customers=("customer_id", "nunique"))
+sales.groupby("city")["amount"].sum()
 ```
+
+Three things happen: pandas **splits** the rows by city, **adds up** each group, and **puts the results together** in a new small table.
+
+It is the same idea as a pivot table in Excel or `GROUP BY` in SQL.
 
 ## [why] Why analysts use it constantly
 
@@ -69,6 +69,19 @@ For a table of orders grouped by customer:
 Choosing the right one avoids awkward merges and loops.
 
 ## [technical] The groupby toolkit
+### More detail about this topic
+
+`groupby` is pandas' engine for summarising data by category, the equivalent of SQL's `GROUP BY` and spreadsheet pivot tables:
+
+1. **Split** the DataFrame into groups by one or more keys.
+2. **Apply** a function to each group — aggregate, transform or filter.
+3. **Combine** the results.
+
+```pysnippet
+orders.groupby("region").agg(revenue=("amount", "sum"),
+                             customers=("customer_id", "nunique"))
+```
+
 
 ### Grouping
 ```pysnippet
@@ -211,8 +224,6 @@ Every pattern is a single expression: named aggregations give readable summaries
 - **MultiIndex confusion** — use `as_index=False` or `reset_index()`.
 
 ## [summary] Summary
-
-- `groupby` = split-apply-combine; keys can be columns, lists or derived series.
-- **agg** reduces (use named aggregation), **transform** broadcasts back to rows, **filter** keeps whole groups, **apply** is the flexible fallback.
-- `value_counts`, `crosstab`, `cut` and `qcut` cover counts, shares and bins.
-- Watch NaN keys, ratio calculations and categorical options.
+- `groupby` makes one group for each different value.
+- After it, choose a column and a calculation, such as `sum`, `mean` or `count`.
+- Use `agg` when you want more than one calculation.

@@ -1,6 +1,6 @@
 ---
 slug: data-analyst-role
-summary: What data analysts actually do all day, how the role differs from data scientists, data engineers and BI developers, the skills and tools employers look for, and what a typical analysis looks like from question to recommendation.
+summary: "What a data analyst does all day, and which skills you need."
 difficulty: beginner
 minutes: 30
 prerequisites: []
@@ -41,16 +41,17 @@ quiz:
 ---
 
 ## [overview] What is a data analyst?
+A **data analyst** uses data to help people decide what to do.
 
-A **data analyst** helps an organisation make better decisions with data. Concretely, analysts:
+A shop owner asks: "Why did we sell less this month?" The analyst does five things:
 
-- **Clarify questions** — "Why did sales drop?", "Which marketing channel works best?", "How many support staff do we need in December?"
-- **Get the data** — usually with **SQL** from a database or warehouse, sometimes from spreadsheets, APIs or exports.
-- **Clean and prepare it** — fix types, duplicates, missing values and inconsistent labels.
-- **Analyse it** — aggregate, compare segments, look at trends, run statistical tests.
-- **Communicate** — charts, dashboards, short written memos and presentations with **recommendations**.
+1. **Understands the question.** What does the owner want to decide?
+2. **Gets the data**, often from a database.
+3. **Cleans it**, because real data has mistakes.
+4. **Looks for the answer** by counting and comparing.
+5. **Explains it** in simple words and gives advice.
 
-Analysts work in almost every industry: retail, finance, healthcare, government, gaming, logistics. Job titles vary — *business analyst*, *product analyst*, *marketing analyst*, *BI analyst*, *operations analyst* — but the core loop is the same: **question → data → analysis → insight → decision**.
+You do not need to be a maths expert. You need to be curious and careful.
 
 ## [why] Why the role matters
 
@@ -76,6 +77,18 @@ Imagine you are an analyst at an online shop. A typical week might include:
 Notice that only part of the week is technical. The rest is **understanding the business** and **communicating**.
 
 ## [technical] Roles, skills and tools
+### More detail about this topic
+
+A **data analyst** helps an organisation make better decisions with data. Concretely, analysts:
+
+- **Clarify questions** — "Why did sales drop?", "Which marketing channel works best?", "How many support staff do we need in December?"
+- **Get the data** — usually with **SQL** from a database or warehouse, sometimes from spreadsheets, APIs or exports.
+- **Clean and prepare it** — fix types, duplicates, missing values and inconsistent labels.
+- **Analyse it** — aggregate, compare segments, look at trends, run statistical tests.
+- **Communicate** — charts, dashboards, short written memos and presentations with **recommendations**.
+
+Analysts work in almost every industry: retail, finance, healthcare, government, gaming, logistics. Job titles vary — *business analyst*, *product analyst*, *marketing analyst*, *BI analyst*, *operations analyst* — but the core loop is the same: **question → data → analysis → insight → decision**.
+
 
 ### How the analyst differs from neighbouring roles
 
@@ -190,9 +203,6 @@ That judgement — *is the assumption behind the calculation true for each regio
 - **Not documenting.** Undocumented queries and definitions make results impossible to reproduce.
 
 ## [summary] Summary
-
-- Data analysts turn business questions into trustworthy, data-backed answers and recommendations.
-- Core tools: **SQL**, spreadsheets, a BI tool, statistics and Python.
-- The role sits between data engineering (pipelines), analytics engineering (data models) and data science (models).
-- Business understanding and communication matter as much as technical skills.
-- This track takes you through each skill: foundations → spreadsheets → SQL → statistics → Python → visualisation → BI → business analytics → a job-ready portfolio.
+- A data analyst turns a question into an answer that someone can use.
+- The main tools are spreadsheets, SQL, charts and some Python.
+- Clear advice is worth more than a big table of numbers.

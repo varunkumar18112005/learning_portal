@@ -1,6 +1,6 @@
 ---
 slug: regression-analysis
-summary: Regression as an analyst's tool for explaining and quantifying drivers — simple and multiple linear regression, interpreting coefficients, dummy variables, log transforms and elasticities, interactions, R² and residual diagnostics, multicollinearity, confounding, and when regression does (and doesn't) support causal claims.
+summary: "Find out how much one number changes when another one changes."
 difficulty: intermediate
 minutes: 55
 prerequisites: [da-correlation]
@@ -43,17 +43,13 @@ quiz:
 ---
 
 ## [overview] Regression for analysts
+**Regression** draws the best straight line through your data. The line shows how one number changes when another one changes.
 
-**Linear regression** models an outcome as a weighted sum of predictors:
+For example, you know how much a shop spent on adverts and how much it sold. The line may tell you: "For each extra 1 we spend on adverts, sales go up by about 3."
 
-ŷ = b₀ + b₁x₁ + b₂x₂ + … + bₖxₖ
+You can also use the line to guess sales for a new amount.
 
-Data scientists often use regression to **predict**. Analysts use it mostly to **explain and quantify**:
-- *How much does revenue rise per extra 1,000 in ad spend, holding price constant?*
-- *Do premium customers spend more after accounting for tenure?*
-- *What's the price elasticity of demand?*
-
-Fitted by **ordinary least squares (OLS)**: choose coefficients that minimise the sum of squared residuals (actual − predicted).
+Be careful: the line shows that two things move together. It does not prove that one causes the other.
 
 ## [why] Why it matters
 
@@ -68,6 +64,19 @@ With several predictors, imagine comparing only stores that have the **same** si
 ::viz[linear-regression]
 
 ## [technical] Building and reading a regression
+### More detail about this topic
+
+**Linear regression** models an outcome as a weighted sum of predictors:
+
+ŷ = b₀ + b₁x₁ + b₂x₂ + … + bₖxₖ
+
+Data scientists often use regression to **predict**. Analysts use it mostly to **explain and quantify**:
+- *How much does revenue rise per extra 1,000 in ad spend, holding price constant?*
+- *Do premium customers spend more after accounting for tenure?*
+- *What's the price elasticity of demand?*
+
+Fitted by **ordinary least squares (OLS)**: choose coefficients that minimise the sum of squared residuals (actual − predicted).
+
 
 ### Coefficients
 - **Intercept b₀**: prediction when all predictors are 0 (often not meaningful).
@@ -183,9 +192,6 @@ The naive model attributes the effect of store size to staffing, giving a staff 
 - **Treating repeated observations as independent** (the same customers every month) → overconfident p-values; use clustered standard errors.
 
 ## [summary] Summary
-
-- Regression estimates each predictor's association with the outcome **holding others constant**.
-- Interpret coefficients with units, dummies vs a reference, logs as % changes and elasticities.
-- Check fit (R², adjusted R²), residuals, multicollinearity (VIF), and use robust/clustered SEs when needed.
-- Adjusting for confounders can change conclusions dramatically — but unobserved confounders remain.
-- Use regression to quantify drivers; use experiments for causal proof.
+- Regression finds the line that fits the data best.
+- The slope says how much the result changes when the input goes up by 1.
+- Moving together is not proof of cause.

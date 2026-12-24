@@ -1,6 +1,6 @@
 ---
 slug: rfm-segmentation
-summary: Segmenting customers by behaviour — RFM (recency, frequency, monetary) scoring with quantiles, naming actionable segments (champions, loyal, at risk, hibernating), choosing the reference date and window, rule-based vs clustering approaches (k-means on scaled RFM), validating segments, and turning them into campaigns.
+summary: "Group customers by how recently, how often and how much they buy."
 difficulty: intermediate
 minutes: 45
 prerequisites: [funnel-analysis]
@@ -39,14 +39,13 @@ quiz:
 ---
 
 ## [overview] Segment by what customers do
+Not all customers are the same. **RFM** puts them into groups with three simple questions:
 
-**Customer segmentation** groups customers with similar characteristics so the business can treat them differently. **RFM** is the classic behavioural method for transactional businesses:
+- **R**ecency: when did they last buy?
+- **F**requency: how often do they buy?
+- **M**onetary: how much money do they spend?
 
-- **Recency** — how recently did they buy? (days since last purchase)
-- **Frequency** — how often do they buy? (number of orders in a window)
-- **Monetary** — how much do they spend? (total or average revenue)
-
-Each customer gets a score (e.g. 1–5) on each dimension, and score combinations map to named, actionable segments.
+Someone who buys often and bought last week is a best customer, so say thank you. Someone who bought often but not for months may be leaving, so send them an offer.
 
 ## [why] Why it matters
 
@@ -57,6 +56,16 @@ Treating every customer the same wastes money (discounts to customers who'd buy 
 A café owner knows: "Anna comes every day and spends a lot — a champion. Ben used to come weekly but hasn't been in for two months — at risk, I should check on him. Chris came for the first time yesterday — new, let's make him feel welcome." RFM formalises that intuition for millions of customers.
 
 ## [technical] Building RFM
+### More detail about this topic
+
+**Customer segmentation** groups customers with similar characteristics so the business can treat them differently. **RFM** is the classic behavioural method for transactional businesses:
+
+- **Recency** — how recently did they buy? (days since last purchase)
+- **Frequency** — how often do they buy? (number of orders in a window)
+- **Monetary** — how much do they spend? (total or average revenue)
+
+Each customer gets a score (e.g. 1–5) on each dimension, and score combinations map to named, actionable segments.
+
 
 ### 1. Choose the reference date and window
 Snapshot date (e.g. end of last month) and lookback window (e.g. 12–24 months). Use only completed, non-refunded orders.
@@ -192,8 +201,6 @@ The validation table is the key step most RFM tutorials skip: segments are score
 - **Too many segments** for marketing to act on.
 
 ## [summary] Summary
-
-- RFM = recency, frequency, monetary — simple, explainable behavioural segmentation.
-- Pick a snapshot date and window; score with quantiles (recency inverted); map scores to named segments.
-- Clustering on log-scaled, standardised features is a data-driven alternative; profile and name clusters.
-- Validate segments against future behaviour, attach actions and measure campaigns with holdouts.
+- RFM looks at how recently, how often and how much people buy.
+- For recency, fewer days is better.
+- Groups are only useful if you do something different for each one.

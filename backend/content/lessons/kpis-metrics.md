@@ -1,6 +1,6 @@
 ---
 slug: kpis-metrics
-summary: Designing metrics that drive good decisions — KPIs vs metrics, the north-star metric and input metrics (metric trees), precise definitions (numerator, denominator, time window, filters), rates vs counts, leading vs lagging indicators, guardrail metrics, targets, segmentation, Goodhart's law and vanity metrics.
+summary: "Choose the few numbers that really matter, and give each one a target."
 difficulty: intermediate
 minutes: 45
 prerequisites: [descriptive-statistics, da-bi-modeling]
@@ -43,12 +43,14 @@ quiz:
 ---
 
 ## [overview] Metrics, KPIs and the north star
+A **metric** is any number you measure, such as visitors to a website.
 
-- A **metric** is any quantified measure (page views, refund rate).
-- A **KPI** (key performance indicator) is a metric chosen because it tracks progress towards an important goal, with a target and an owner.
-- A **north-star metric** is the single metric that best captures customer value and long-term success; **input metrics** drive it, and **guardrail metrics** protect against harmful side effects.
+A **KPI** (key performance indicator) is a metric that really matters for a goal. It has a **target**.
 
-Defining and maintaining metrics is a core analyst responsibility — arguably the most leveraged one, because every dashboard, experiment and goal depends on them.
+- Metric: "We had 500 visitors."
+- KPI: "4% of visitors bought something. Our target is 5%."
+
+A company may have hundreds of metrics, but only a few should be KPIs. If everything is important, nothing is.
 
 ## [why] Why metric design matters
 
@@ -59,6 +61,14 @@ Teams optimise what they measure. A poorly chosen metric leads to wrong prioriti
 Your car shows speed (outcome right now), fuel (resource), engine temperature (guardrail — if it's red, stop optimising speed!) and maybe fuel efficiency (a ratio). It doesn't show the total kilometres you've ever driven in large digits — that number only grows and doesn't help you drive. Good business dashboards follow the same logic.
 
 ## [technical] Designing metrics
+### More detail about this topic
+
+- A **metric** is any quantified measure (page views, refund rate).
+- A **KPI** (key performance indicator) is a metric chosen because it tracks progress towards an important goal, with a target and an owner.
+- A **north-star metric** is the single metric that best captures customer value and long-term success; **input metrics** drive it, and **guardrail metrics** protect against harmful side effects.
+
+Defining and maintaining metrics is a core analyst responsibility — arguably the most leveraged one, because every dashboard, experiment and goal depends on them.
+
 
 ### 1. Start from goals
 Goal → question → metric. "Grow profitably" → "Are we acquiring customers who stay?" → 90-day retention by acquisition channel, CAC payback.
@@ -174,8 +184,6 @@ Revenue grew about 8% while sessions grew about 13%, and the tree shows the gap:
 - **Changing definitions silently**; no metric owner.
 
 ## [summary] Summary
-
-- Metrics measure; KPIs track goals with targets and owners; a north star aligns teams.
-- Define metrics precisely: unit, numerator, denominator, window, filters, source, owner.
-- Decompose outcomes into metric trees of input metrics; add guardrails.
-- Beware vanity metrics, Goodhart's law, ratio traps and mix shifts.
+- A KPI is an important metric with a target.
+- Write down exactly how each number is calculated.
+- Watch a second number too. More sales are not good if many people send things back.

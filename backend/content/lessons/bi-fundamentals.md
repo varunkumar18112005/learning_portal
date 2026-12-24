@@ -1,6 +1,6 @@
 ---
 slug: bi-fundamentals
-summary: How business intelligence works end to end — sources, ETL/ELT, the warehouse, the semantic layer (models, measures, relationships), reports and dashboards — plus self-service vs governed BI, import vs live/DirectQuery connections, refresh, row-level security, and how Power BI, Tableau and Looker compare.
+summary: "How companies turn their data into reports that everyone can open."
 difficulty: beginner
 minutes: 40
 prerequisites: [dashboard-design]
@@ -41,18 +41,16 @@ quiz:
 ---
 
 ## [overview] What is business intelligence?
+**BI** means **business intelligence**. BI tools turn a company's data into reports that everyone can open. Power BI and Tableau are two well-known ones.
 
-**Business intelligence (BI)** is the set of processes and tools that turn raw data into reports and dashboards people use to run the business. The typical architecture:
+The data goes through four steps:
 
-```text
-Sources (ERP, CRM, web, files)
-   → Ingestion (ETL / ELT)
-   → Data warehouse / lakehouse (cleaned, modelled tables: facts & dimensions)
-   → Semantic layer (relationships, measures, hierarchies, security)
-   → Reports, dashboards, alerts, self-service exploration
-```
+1. It starts in many places, such as the shop system and the website.
+2. It is cleaned and put in one place, called a **data warehouse**.
+3. The company agrees on the rules, such as what "revenue" means.
+4. Reports show the numbers.
 
-Popular BI platforms: **Power BI** (Microsoft), **Tableau** (Salesforce), **Looker** (Google), plus Qlik, Looker Studio, Metabase, Superset.
+Step 3 is important. Without it, two teams show two different numbers for the same thing.
 
 ## [why] Why analysts need to understand the whole stack
 
@@ -73,6 +71,20 @@ Most analyst roles include BI work — building or maintaining dashboards, defin
 If every chef improvised their own recipe for the same dish, customers would get inconsistent food — just like conflicting dashboards.
 
 ## [technical] Key concepts
+### More detail about this topic
+
+**Business intelligence (BI)** is the set of processes and tools that turn raw data into reports and dashboards people use to run the business. The typical architecture:
+
+```text
+Sources (ERP, CRM, web, files)
+   → Ingestion (ETL / ELT)
+   → Data warehouse / lakehouse (cleaned, modelled tables: facts & dimensions)
+   → Semantic layer (relationships, measures, hierarchies, security)
+   → Reports, dashboards, alerts, self-service exploration
+```
+
+Popular BI platforms: **Power BI** (Microsoft), **Tableau** (Salesforce), **Looker** (Google), plus Qlik, Looker Studio, Metabase, Superset.
+
 
 ### ETL vs ELT
 - **ETL**: transform before loading into the warehouse (traditional).
@@ -194,9 +206,6 @@ Nothing is "wrong" in any single number — they follow different definitions. T
 - **Uncontrolled self-service sprawl** — hundreds of near-duplicate reports.
 
 ## [summary] Summary
-
-- BI pipeline: sources → ETL/ELT → warehouse → **semantic layer** → reports.
-- The semantic layer centralises relationships, measures, hierarchies and security.
-- Import vs DirectQuery trade speed and flexibility against freshness.
-- Governance (certified datasets, RLS, lineage) + self-service = trusted, scalable BI.
-- Power BI, Tableau and Looker share these concepts with different languages (DAX/M, calculated fields/LOD, LookML).
+- BI brings a company's data together and shows it in reports.
+- Agree on one rule for each important number.
+- The tools have different names for things, but the ideas are the same.

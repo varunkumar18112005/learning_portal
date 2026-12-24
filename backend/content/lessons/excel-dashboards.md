@@ -1,6 +1,6 @@
 ---
 slug: excel-dashboards
-summary: Building a one-page interactive dashboard in Excel or Google Sheets — KPI cards with comparisons, the right chart for each question, pivot charts, slicers and timelines, layout and formatting rules, sparklines and conditional formatting, and keeping the dashboard refreshable and trustworthy.
+summary: "Show the most important numbers on one clear page."
 difficulty: intermediate
 minutes: 45
 prerequisites: [spreadsheet-data-cleaning]
@@ -41,15 +41,15 @@ quiz:
 ---
 
 ## [overview] What is a spreadsheet dashboard?
+A **dashboard** is one page that shows the most important numbers.
 
-A **dashboard** is a single screen that shows the most important metrics for a purpose — monitoring sales, operations, marketing — so readers can see status and spot problems at a glance.
+A manager does not want to read 1,000 rows. They want to see at once: "Sales are 1,200, up 20%."
 
-A good spreadsheet dashboard has:
-- **KPI cards**: value + comparison + trend.
-- A few **charts** each answering one question.
-- **Slicers/timelines** for interactivity.
-- A clean **layout** with consistent formatting.
-- A **refreshable** data pipeline behind it.
+A simple dashboard has:
+
+- a few big numbers at the top,
+- two or three charts below them,
+- buttons to choose a region or month. Excel calls these **slicers**.
 
 ## [why] Why build dashboards in spreadsheets?
 
@@ -60,6 +60,17 @@ Not every team has Power BI or Tableau. Excel and Google Sheets dashboards are q
 A car's dashboard shows speed, fuel and warnings — not engine sensor logs. Each gauge has **context** (the speed limit, the "empty" mark) and warnings light up only when action is needed. A business dashboard should work the same way: few metrics, each with context, and visual emphasis only where attention is needed.
 
 ## [technical] Building blocks
+### More detail about this topic
+
+A **dashboard** is a single screen that shows the most important metrics for a purpose — monitoring sales, operations, marketing — so readers can see status and spot problems at a glance.
+
+A good spreadsheet dashboard has:
+- **KPI cards**: value + comparison + trend.
+- A few **charts** each answering one question.
+- **Slicers/timelines** for interactivity.
+- A clean **layout** with consistent formatting.
+- A **refreshable** data pipeline behind it.
+
 
 ### 1. Workbook architecture
 `README` → `Data` (Table/Power Query, untouched) → `Calc` (pivots, SUMIFS, checks) → `Dashboard` (outputs only). The dashboard never contains raw data or hard-coded numbers.
@@ -202,9 +213,6 @@ The layout follows the rules above: KPI cards with a comparison (vs last month, 
 - **No definitions or refresh date** — readers don't trust what they can't verify.
 
 ## [summary] Summary
-
-- Structure: Data → Calc → Dashboard, with README and check cells.
-- KPI cards = value + comparison + trend; charts chosen by the question.
-- Slicers/timelines (connected to all pivots) make it interactive.
-- Clean layout: grid, few colours, message titles, last-refreshed date.
-- Prototype in a spreadsheet; move to a BI tool when it needs to scale.
+- Show only the few numbers that people need.
+- Give each number something to compare with, such as last month.
+- Keep the data on one sheet and the dashboard on another.

@@ -1,6 +1,6 @@
 ---
 slug: chart-selection
-summary: Picking the right chart for the question — comparison, change over time, part-to-whole, distribution, relationship, ranking, deviation and geography — with when to use bar, line, scatter, histogram, box, stacked, small multiples, heatmaps, waterfalls and maps, and which popular charts to avoid.
+summary: "Choose the right chart for your question."
 difficulty: beginner
 minutes: 40
 prerequisites: [da-data-visualization]
@@ -39,20 +39,17 @@ quiz:
 ---
 
 ## [overview] Charts answer questions
+The question you want to answer tells you which chart to use:
 
-Every chart should answer a specific **question**. The question type determines the chart:
-
-| Question | Typical charts |
+| You want to show | Use |
 |---|---|
-| **Compare** categories | bar (horizontal for long labels), dot plot, grouped bar |
-| **Change over time** | line, column (few periods), area (for totals) |
-| **Part-to-whole** | stacked / 100% bar, treemap, pie/donut (2–4 parts) |
-| **Distribution** | histogram, box plot, violin, strip/beeswarm |
-| **Relationship** | scatter, bubble, heatmap of correlations |
-| **Ranking** | sorted bar, lollipop, slope chart (two time points) |
-| **Deviation / target** | diverging bar, bullet chart, variance bar |
-| **Flow / bridge** | waterfall, sankey, funnel |
-| **Geography** | choropleth, symbol map — only when location matters |
+| which one is bigger | **bar chart** |
+| change over time | **line chart** |
+| how values are spread | **histogram** |
+| if two things move together | **scatter plot** (dots) |
+| parts of a whole | **stacked bar**, or a pie with 2 to 4 parts |
+
+If you are not sure, start with a bar chart.
 
 ## [why] Why chart choice matters
 
@@ -71,6 +68,22 @@ Research by Cleveland & McGill ranked how accurately people compare values encod
 So: use bars and dots for precise comparisons; use colour to **highlight** or **group**, not to encode the key numbers.
 
 ## [technical] Chart-by-chart guidance
+### More detail about this topic
+
+Every chart should answer a specific **question**. The question type determines the chart:
+
+| Question | Typical charts |
+|---|---|
+| **Compare** categories | bar (horizontal for long labels), dot plot, grouped bar |
+| **Change over time** | line, column (few periods), area (for totals) |
+| **Part-to-whole** | stacked / 100% bar, treemap, pie/donut (2–4 parts) |
+| **Distribution** | histogram, box plot, violin, strip/beeswarm |
+| **Relationship** | scatter, bubble, heatmap of correlations |
+| **Ranking** | sorted bar, lollipop, slope chart (two time points) |
+| **Deviation / target** | diverging bar, bullet chart, variance bar |
+| **Flow / bridge** | waterfall, sankey, funnel |
+| **Geography** | choropleth, symbol map — only when location matters |
+
 
 ### Bar charts
 - Start at **zero** (length encodes value).
@@ -218,8 +231,6 @@ Compare the panels: the sorted bar makes ranking instant; greying all but one li
 - **Maps for non-geographic questions** (big regions dominate visually).
 
 ## [summary] Summary
-
-- Start with the question type: compare, trend, part-to-whole, distribution, relationship, ranking, deviation, flow, geography.
-- Prefer encodings people read accurately: position and length.
-- Bars (sorted, zero-based) for categories; lines for time; histograms/box plots for distributions; scatter for relationships; waterfalls for bridges.
-- Use small multiples and highlighting instead of cluttered charts; avoid 3-D, many-slice pies and dual axes.
+- Bars compare things, lines show time, and dots show how two numbers are related.
+- Start bar charts at zero, or small differences look big.
+- One chart should answer one question.

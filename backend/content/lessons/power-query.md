@@ -1,6 +1,6 @@
 ---
 slug: power-query
-summary: Repeatable data preparation with Power Query in Excel and Power BI — connecting to sources, applied steps, data types, cleaning text and numbers, splitting, filling, unpivoting, merging (joins) and appending, grouping, combining files from a folder, parameters, query folding and reading/writing M code.
+summary: "Clean your data once, and let Excel or Power BI repeat the steps."
 difficulty: intermediate
 minutes: 50
 prerequisites: [power-bi]
@@ -43,10 +43,9 @@ quiz:
 ---
 
 ## [overview] What is Power Query?
+**Power Query** cleans data inside Excel and Power BI. You click buttons, and it **remembers each step**.
 
-**Power Query** is the data preparation engine built into **Excel** (Data → Get Data) and **Power BI** (Transform data). It lets you connect to sources and clean, reshape and combine data through a point-and-click editor, recording every action as an **applied step** in the **M** language. On refresh, all steps run again on the latest data.
-
-Typical steps: promote headers, set data types, remove columns, filter rows, trim text, replace values, split columns, fill down, unpivot, merge, append, group by, add custom columns.
+Every month you get a file with the same problems: empty rows, extra spaces, wrong dates. Without Power Query, you fix them by hand each time. With it, you do the work once. Next month you put in the new file and click **Refresh**, and all the steps run again.
 
 ## [why] Why it matters
 
@@ -57,6 +56,12 @@ Manual cleaning in spreadsheets is slow and unrepeatable: next month you do it a
 Think of applied steps as a written recipe: "1. take the CSV, 2. use first row as headers, 3. remove the Notes column, 4. keep rows where Status ≠ Test…". When new ingredients arrive (a new file), you don't cook from memory — the recipe replays exactly. If something breaks (a column renamed upstream), the step that fails shows you exactly where.
 
 ## [technical] Core operations
+### More detail about this topic
+
+**Power Query** is the data preparation engine built into **Excel** (Data → Get Data) and **Power BI** (Transform data). It lets you connect to sources and clean, reshape and combine data through a point-and-click editor, recording every action as an **applied step** in the **M** language. On refresh, all steps run again on the latest data.
+
+Typical steps: promote headers, set data types, remove columns, filter rows, trim text, replace values, split columns, fill down, unpivot, merge, append, group by, add custom columns.
+
 
 ### Connect
 Files (Excel, CSV, JSON, PDF tables), **folders**, databases (SQL Server, PostgreSQL, Snowflake…), SharePoint, web pages, APIs, other queries.
@@ -204,9 +209,6 @@ The step log mirrors Power Query's *Applied Steps* pane: each named step transfo
 - **Doing heavy logic in DAX** that belongs in Power Query (or upstream in SQL).
 
 ## [summary] Summary
-
-- Power Query records data-prep steps (M code) that replay on refresh — in Excel and Power BI.
-- Core operations: types, filters, text cleaning, split, fill, **unpivot**, **merge** (joins), **append** (unions), group by, custom columns.
-- Combine whole folders of files; use parameters for paths and dates.
-- Keep steps foldable for database sources.
-- Prepare data upstream (Power Query/SQL); calculate measures in DAX.
+- Power Query saves your cleaning steps and repeats them for you.
+- It never changes the original file.
+- Look at the list of **Applied Steps** to see or undo what you did.

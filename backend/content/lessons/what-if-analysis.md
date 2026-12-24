@@ -1,6 +1,6 @@
 ---
 slug: what-if-analysis
-summary: Building decision models in spreadsheets — inputs, calculations and outputs; break-even analysis; Goal Seek; Scenario Manager; one- and two-variable data tables for sensitivity; tornado-style sensitivity; Solver for optimisation; and Monte Carlo simulation for uncertainty.
+summary: "Change a number, such as the price, and see what happens to the profit."
 difficulty: intermediate
 minutes: 45
 prerequisites: [excel-dashboards]
@@ -48,14 +48,11 @@ quiz:
 ---
 
 ## [overview] Answering "what if?"
+**What-if analysis** means changing a number to see what happens to the result.
 
-Managers constantly ask forward-looking questions: *What if we raise prices 5%? How many units must we sell to break even? Which costs matter most? How should we split the budget?* Spreadsheets have built-in tools for these:
+"What if we raise the price from 10 to 15? What if fewer people come?" You put the price and the number of customers in cells, and a formula works out the profit. Then you change a cell and watch the profit.
 
-- **Goal Seek** — find the input that hits a target output.
-- **Scenario Manager** — save and compare named sets of inputs (base / best / worst).
-- **Data Tables** — compute an output across a range of one or two inputs (sensitivity).
-- **Solver** — optimise an output by changing many inputs under constraints.
-- **Monte Carlo simulation** — sample uncertain inputs many times to see the range of outcomes.
+Excel can also work backwards. You say "I want a profit of 1,000", and **Goal Seek** finds the price you need.
 
 ## [why] Why analysts build models
 
@@ -70,6 +67,16 @@ Think of a model as a machine with **knobs** (inputs: price, volume, cost) and *
 - Solver: "turn all knobs, within limits, to make the dial as high as possible."
 
 ## [technical] Model structure and tools
+### More detail about this topic
+
+Managers constantly ask forward-looking questions: *What if we raise prices 5%? How many units must we sell to break even? Which costs matter most? How should we split the budget?* Spreadsheets have built-in tools for these:
+
+- **Goal Seek** — find the input that hits a target output.
+- **Scenario Manager** — save and compare named sets of inputs (base / best / worst).
+- **Data Tables** — compute an output across a range of one or two inputs (sensitivity).
+- **Solver** — optimise an output by changing many inputs under constraints.
+- **Monte Carlo simulation** — sample uncertain inputs many times to see the range of outcomes.
+
 
 ### Model structure
 1. **Inputs** (blue font by convention), each labelled with units and source.
@@ -216,9 +223,6 @@ The tornado output shows which assumption deserves research: the subscriber esti
 - **Treating model outputs as facts** — always state the assumptions next to the result.
 
 ## [summary] Summary
-
-- Build models as **inputs → calculations → outputs → checks**.
-- **Goal Seek** finds the input for a target; **Scenario Manager** compares input sets; **Data Tables** show sensitivity across one or two inputs.
-- **Tornado** sensitivity ranks which assumptions matter; **Solver** optimises under constraints.
-- **Monte Carlo** turns uncertain inputs into a distribution of outcomes and risk probabilities.
-- Break-even volume = fixed costs / contribution margin per unit.
+- Put each number that can change in its own cell.
+- A data table tries many values, and Goal Seek works backwards from the result you want.
+- The answer is only as good as the numbers you guessed.

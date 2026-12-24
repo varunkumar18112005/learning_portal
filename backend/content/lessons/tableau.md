@@ -1,6 +1,6 @@
 ---
 slug: tableau
-summary: Visual analytics in Tableau — connecting to data (live vs extract), dimensions vs measures and discrete vs continuous fields, building views with shelves and Show Me, calculated fields, table calculations, level-of-detail (LOD) expressions, filters and the order of operations, parameters, dashboards with actions, stories, and publishing to Tableau Public/Server/Cloud.
+summary: "Make charts by dragging and dropping."
 difficulty: intermediate
 minutes: 55
 prerequisites: [dax]
@@ -43,13 +43,14 @@ quiz:
 ---
 
 ## [overview] What is Tableau?
+**Tableau** is a tool for making charts by dragging names with the mouse.
 
-**Tableau** is a leading visual analytics platform. Its core idea: you build views by **dragging fields onto shelves** (Rows, Columns, Color, Size, Label, Detail, Tooltip, Filters), and Tableau generates the query and the chart. Products:
+You drag "Region" to **Columns** and "Sales" to **Rows**, and a bar chart appears. If you drag "Year" to **Color**, the bars are split by year.
 
-- **Tableau Desktop** — authoring.
-- **Tableau Public** — free authoring and public sharing (great for portfolios).
-- **Tableau Server / Tableau Cloud** — governed sharing, refresh schedules, permissions.
-- **Tableau Prep** — visual data preparation.
+Tableau puts your data into two groups:
+
+- **Dimensions** are words or dates you group by, such as region.
+- **Measures** are numbers you add up, such as sales.
 
 ## [why] Why learn it
 
@@ -62,6 +63,15 @@ Every Tableau view has a **level of detail (LOD)**: the combination of dimension
 Sometimes you need a number at a **different** level than the view — e.g. each customer's first order date while the view shows months. **LOD expressions** compute that: `{ FIXED [Customer ID] : MIN([Order Date]) }`.
 
 ## [technical] Key concepts
+### More detail about this topic
+
+**Tableau** is a leading visual analytics platform. Its core idea: you build views by **dragging fields onto shelves** (Rows, Columns, Color, Size, Label, Detail, Tooltip, Filters), and Tableau generates the query and the chart. Products:
+
+- **Tableau Desktop** — authoring.
+- **Tableau Public** — free authoring and public sharing (great for portfolios).
+- **Tableau Server / Tableau Cloud** — governed sharing, refresh schedules, permissions.
+- **Tableau Prep** — visual data preparation.
+
 
 ### Connecting
 - **Live** connection (queries source each time) vs **Extract** (.hyper snapshot, fast, scheduled refresh).
@@ -217,9 +227,6 @@ The output distinguishes three numbers that are easy to confuse: average sales *
 - **Overloaded dashboards** with dozens of sheets and filters.
 
 ## [summary] Summary
-
-- Build views by dragging fields to shelves; the view's dimensions set its level of detail.
-- Dimensions vs measures; discrete (headers) vs continuous (axes).
-- Calculated fields for logic; **table calculations** for computations on the view; **LOD expressions** (FIXED/INCLUDE/EXCLUDE) for other granularities.
-- Know the order of operations (context filters, FIXED, dimension filters, INCLUDE/EXCLUDE, table calcs).
-- Parameters and dashboard actions add interactivity; publish on Tableau Public for your portfolio.
+- Drag a dimension and a measure, and you get a chart.
+- Dimensions make the groups, and measures are the numbers.
+- Put several charts together on one page to make a dashboard.

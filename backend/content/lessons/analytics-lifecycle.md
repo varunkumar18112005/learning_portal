@@ -1,6 +1,6 @@
 ---
 slug: analytics-lifecycle
-summary: The step-by-step process behind every good analysis — ask, prepare, process, analyse, share, act — with the checks and deliverables at each stage, and how the process loops back as new questions appear.
+summary: "The six steps of every analysis, from the question to the decision."
 difficulty: beginner
 minutes: 35
 prerequisites: [data-analyst-role]
@@ -39,17 +39,16 @@ quiz:
 ---
 
 ## [overview] What is the analytics lifecycle?
+The **analytics lifecycle** is the list of steps you follow in every analysis:
 
-The **analytics lifecycle** is the repeatable process analysts follow to go from a question to a decision. A popular six-step version (used in Google's data analytics curriculum) is:
+1. **Ask:** what do we want to know?
+2. **Prepare:** find the right data.
+3. **Process:** fix the mistakes in the data.
+4. **Analyse:** count, compare and find the answer.
+5. **Share:** show the answer in a simple way.
+6. **Act:** someone makes a decision.
 
-1. **Ask** — define the problem, the decision and the stakeholders.
-2. **Prepare** — identify and collect the right data; understand where it comes from.
-3. **Process** — clean, validate and transform the data.
-4. **Analyse** — explore, aggregate, compare and test to find answers.
-5. **Share** — communicate results with visuals and a clear narrative.
-6. **Act** — the business makes a decision; you measure the outcome.
-
-The industry-standard **CRISP-DM** model (business understanding → data understanding → data preparation → modelling → evaluation → deployment) describes the same idea with more emphasis on modelling. Both are **cycles**: answers raise new questions.
+After the last step you often have a new question, so you start again. That is why it is called a cycle.
 
 ## [why] Why follow a process?
 
@@ -76,6 +75,19 @@ Think of cooking for guests:
 Most failed dinners are caused by skipping the first two steps — and most failed analyses too.
 
 ## [technical] Each stage in detail
+### More detail about this topic
+
+The **analytics lifecycle** is the repeatable process analysts follow to go from a question to a decision. A popular six-step version (used in Google's data analytics curriculum) is:
+
+1. **Ask** — define the problem, the decision and the stakeholders.
+2. **Prepare** — identify and collect the right data; understand where it comes from.
+3. **Process** — clean, validate and transform the data.
+4. **Analyse** — explore, aggregate, compare and test to find answers.
+5. **Share** — communicate results with visuals and a clear narrative.
+6. **Act** — the business makes a decision; you measure the outcome.
+
+The industry-standard **CRISP-DM** model (business understanding → data understanding → data preparation → modelling → evaluation → deployment) describes the same idea with more emphasis on modelling. Both are **cycles**: answers raise new questions.
+
 
 ### 1. Ask
 - Who is the stakeholder and **what decision** will they make?
@@ -191,8 +203,6 @@ The output shows the total ticket rate rising sharply while the **payment** and 
 - **Ending at Share**: not following up on whether the recommendation was implemented and what happened.
 
 ## [summary] Summary
-
-- The analytics lifecycle: **Ask → Prepare → Process → Analyse → Share → Act**, repeated as a cycle.
-- CRISP-DM is the same idea with a modelling focus.
-- Each stage has a deliverable: brief, source list, clean data + cleaning log, findings, communication, measured outcome.
-- Most analysis failures come from unclear questions and unvalidated data, not from complex maths.
+- The steps are ask, prepare, process, analyse, share and act.
+- Start with a clear question. Without it, the other steps do not help.
+- Clean the data before you trust any number.
