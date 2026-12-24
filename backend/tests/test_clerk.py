@@ -1,4 +1,4 @@
-"""Clerk "Continue with Google" exchange: real RS256 tokens, Clerk network calls stubbed."""
+"""Clerk sign-in exchange: real RS256 tokens, Clerk network calls stubbed."""
 import time
 
 import jwt
@@ -59,7 +59,7 @@ def test_config_hides_clerk_until_fully_configured(_app, monkeypatch):
     assert c.post("/api/auth/clerk", json={"token": make_token()}).status_code == 501
 
 
-def test_google_via_clerk_creates_account_and_session(_app, clerk_on):
+def test_clerk_creates_account_and_session(_app, clerk_on):
     clerk_on["current"] = clerk_user("Ada.Clerk@Example.com")
     c = TestClient(_app)
     assert c.get("/api/auth/config").json()["clerk_publishable_key"] == "pk_test_example"
@@ -67,6 +67,8 @@ def test_google_via_clerk_creates_account_and_session(_app, clerk_on):
     assert r.status_code == 200, r.text
     assert r.json()["email"] == "ada.clerk@example.com" and r.json()["name"] == "Ada Lovelace"
     assert c.get("/api/auth/me").status_code == 200          # the app's own cookie was set
+    c.post("/api/auth/logout")
+    assert c.get("/api/auth/me").status_code == 401
 
 
 def test_existing_email_account_is_reused(_app, make_client, clerk_on):
@@ -111,7 +113,7 @@ def test_jwks_request_does_not_use_urllib_user_agent():
     clerk_auth._jwks_client.cache_clear()
 
 
-def test_new_google_user_is_asked_for_a_goal_once(_app, clerk_on):
+def test_new_user_is_asked_for_a_goal_once(_app, clerk_on):
     clerk_on["current"] = clerk_user("goal@example.com")
     c = TestClient(_app)
     assert c.post("/api/auth/clerk", json={"token": make_token()}).json()["profile"]["needs_goal"] is True

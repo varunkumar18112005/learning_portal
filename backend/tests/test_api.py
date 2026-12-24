@@ -30,28 +30,15 @@ def test_protected_routes_require_auth(anon):
         assert anon.get(path).status_code == 401, path
 
 
-def test_register_login_logout(anon, make_client):
-    make_client("alice@example.com")
-    assert anon.post("/api/auth/register", json={"email": "alice@example.com", "password": "another-pass", "name": "A"}).status_code == 409
-    assert anon.post("/api/auth/login", json={"email": "alice@example.com", "password": "wrong-password"}).status_code == 401
-    r = anon.post("/api/auth/login", json={"email": "ALICE@example.com", "password": "correct-horse-1"})
-    assert r.status_code == 200
-    assert anon.get("/api/auth/me").json()["email"] == "alice@example.com"
-    anon.post("/api/auth/logout")
-    assert anon.get("/api/auth/me").status_code == 401
-
-
-def test_short_password_rejected(anon):
-    assert anon.post("/api/auth/register", json={"email": "bob@example.com", "password": "short", "name": "B"}).status_code == 422
-
-
-def test_google_not_configured(anon):
-    assert anon.post("/api/auth/google", json={"credential": "x"}).status_code == 501
+def test_password_and_direct_google_routes_are_gone(anon):
+    for path in ["register", "login", "google"]:
+        r = anon.post(f"/api/auth/{path}", json={"email": "a@example.com", "password": "correct-horse-1", "name": "A"})
+        assert r.status_code in (404, 405), path
 
 
 def test_config_never_exposes_secrets(anon):
     cfg = anon.get("/api/auth/config").json()
-    assert set(cfg) == {"google_client_id", "clerk_publishable_key"}   # both are public identifiers
+    assert set(cfg) == {"clerk_publishable_key"}   # a public identifier
     assert not any("secret" in k for k in cfg) and not any(str(v).startswith("sk_") for v in cfg.values())
 
 

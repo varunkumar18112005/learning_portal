@@ -14,7 +14,7 @@ A full-stack, self-contained learning platform that takes someone from zero to i
 
 | Area | What it does |
 |---|---|
-| **Two career tracks** | Pick *AI Engineer* (or ML/GenAI engineer, data/applied scientist) or *Data Analyst* when you register or in Settings. Your track drives the dashboard, roadmap, recommended lessons, projects and coding challenges; the Learning, Projects and Coding pages also let you browse the other track. |
+| **Two career tracks** | Pick *AI Engineer* (or ML/GenAI engineer, data/applied scientist) or *Data Analyst* on your first visit or in Settings. Your track drives the dashboard, roadmap, recommended lessons, projects and coding challenges; the Learning, Projects and Coding pages also let you browse the other track. |
 | **Dashboard** | Overall mastery, recommended next lesson, weekly hours vs goal, streaks, module mastery chart, skill distribution, 8-week activity, weak areas, coding/interview/project stats. Everything is computed from your own activity; a new account shows zeros. |
 | **Learning** | **AI Engineer:** 10 modules and 255 lessons. **Data Analyst:** 10 modules and 78 lessons — 50 written for analysts (Excel/Sheets, analytics SQL, statistics and A/B testing, pandas, visualisation and storytelling, Power BI, Power Query, DAX, Tableau, KPIs, cohorts, funnels, RFM, unit economics, forecasting, analytics engineering, governance, career skills) plus shared lessons such as Python, EDA and data cleaning. Every topic has an in-depth lesson (alias entries open the shared lesson). Each lesson follows one clear structure: overview → why it matters → intuition → how it works (technical detail, maths and code sketches) → worked example → **runnable Python** whose printed results are real → common mistakes → summary, followed by practice problems with solutions, interview questions with model answers, and a **graded quiz**. Lessons show difficulty, reading time, prerequisites and the next topic, plus notes and bookmarks. |
 | **Mastery** | Levels: not started → learning → practicing → proficient → mastered. Opening or reading a lesson can only reach *learning/practicing*. **Proficient** needs a completed lesson and ≥ 70% on its assessment; **Mastered** needs two consecutive ≥ 90% attempts (or ≥ 90% plus an accepted coding challenge on that topic). Evidence score = 25% reading + 60% best quiz + 15% coding. |
@@ -25,7 +25,7 @@ A full-stack, self-contained learning platform that takes someone from zero to i
 | **Interview Prep** | 79 questions with model answers and graded key points across Python, math, ML, DL, GenAI, MLOps, HR/STAR and four analyst categories (SQL for analytics, statistics & experimentation, business cases, visualisation & BI), plus 7 full system-design cases (requirements → architecture → scaling → monitoring → trade-offs). The mock interview has 8 role tracks (including Junior Data Analyst and Data Analyst), optional timing, per-answer evaluation and a final weakness analysis. |
 | **Resources** | 89 curated links (including Data Analytics and BI & Visualization sections) (official docs, courses, papers, books) filterable by category and source type. |
 | **Search** | Ctrl/⌘ + K across concepts, lessons, projects, challenges, interview questions and resources. |
-| **Auth & settings** | Email/password sign-in plus **Continue with Google** through [Clerk](https://clerk.com) (Clerk handles the Google step; the backend verifies the Clerk session token and issues the app's own session, linking to an existing account with the same verified email), target role (track), profile, schedule, weekly goal, dark/light theme. |
+| **Auth & settings** | Sign-in and sign-up through [Clerk](https://clerk.com) (Clerk shows the forms; the backend verifies the Clerk session token and issues the app's own session, linking to an existing account with the same verified email), target role (track), profile, schedule, weekly goal, dark/light theme. |
 | **Motion** | Buttons press and lift with a ripple on click, cards rise on hover, pages fade in and lists stagger in. All motion is disabled automatically when the OS requests reduced motion. |
 
 ### What is honest about the system
@@ -133,7 +133,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5173>. Vite proxies `/api` to the backend on port 8000. Register an account to start.
+Open <http://localhost:5173>. Vite proxies `/api` to the backend on port 8000. Set the two Clerk keys in `backend/.env`, then sign up to start.
 
 ### 3. Tests
 
@@ -172,9 +172,8 @@ python backend/scripts/check_lessons.py            # all lessons, or pass slugs 
 | `ENVIRONMENT` | `development` | Set `production` in deployments. |
 | `COOKIE_SECURE` | `false` | `true` behind HTTPS. |
 | `CORS_ORIGINS` | `http://localhost:5173,…` | Comma-separated allowed origins. |
-| `CLERK_PUBLISHABLE_KEY` | — | Clerk publishable key; with the secret key, shows **Continue with Google** on the login page. |
+| `CLERK_PUBLISHABLE_KEY` | — | Clerk publishable key; required for sign-in, together with the secret key. |
 | `CLERK_SECRET_KEY` | — | Clerk secret key, used only by the backend to verify session tokens and read the verified email. |
-| `GOOGLE_CLIENT_ID` | — | Legacy direct Google Identity Services button (used only when Clerk isn't configured). |
 
 ---
 
@@ -195,7 +194,7 @@ Interactive OpenAPI docs are served at `/api/docs`. Main groups:
 
 | Prefix | Endpoints |
 |---|---|
-| `/api/auth` | `POST register · login · clerk · google · logout`, `GET/PATCH me`, `GET config` |
+| `/api/auth` | `POST clerk · logout`, `GET/PATCH me`, `GET config` |
 | `/api` | `GET tracks`, `GET modules?track=`, `GET topics/{slug}`, `POST topics/{slug}/progress`, `GET/POST topics/{slug}/quiz`, notes & bookmarks |
 | `/api/challenges` | `GET ?track=`, `GET {slug}`, `POST {slug}/submissions` |
 | `/api/projects` | `GET ?track=`, `GET {slug}`, `POST {slug}/milestones/{key}` |
@@ -213,7 +212,7 @@ Interactive OpenAPI docs are served at `/api/docs`. Main groups:
 `render.yaml` is a Render Blueprint: it creates a Docker web service (FastAPI serving the built React app) and a PostgreSQL database, generates `JWT_SECRET`, and wires `DATABASE_URL` automatically. After the first deploy:
 
 - If Render gives your service a different URL than `https://learning-portal-yumq.onrender.com`, update `CORS_ORIGINS` to match.
-- Google sign-in: set `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` (Environment tab) from your Clerk application, then redeploy. Development keys work on the `onrender.com` URL but show Clerk's development badge and have user limits; Clerk production keys need a domain you own.
+- Sign-in: set `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` (Environment tab) from your Clerk application, then redeploy. Development keys work on the `onrender.com` URL but show Clerk's development badge and have user limits; Clerk production keys need a domain you own.
 - Free-plan notes: the web service sleeps after inactivity (the first request then takes up to a minute), and Render's free PostgreSQL is time-limited — upgrade the database or point `DATABASE_URL` at another managed Postgres (e.g. Neon or Supabase) to keep user data long-term.
 
 ### Docker Compose (self-hosted)
@@ -229,13 +228,12 @@ The app is then at <http://localhost:8000>. For a real deployment:
 
 - Put it behind HTTPS (a reverse proxy or a platform load balancer) and set `COOKIE_SECURE=true` and `CORS_ORIGINS` to your domain.
 - Use a managed PostgreSQL and set `DATABASE_URL`.
-- Store `JWT_SECRET`, `CLERK_SECRET_KEY` and `GOOGLE_CLIENT_ID` in the platform's secret manager.
-- Add your domain to the Google OAuth client's authorised JavaScript origins.
+- Store `JWT_SECRET` and `CLERK_SECRET_KEY` in the platform's secret manager.
 - Pyodide and sql.js assets load from jsDelivr; self-host them if your CSP or network requires it.
 
 ## Security notes
 
-- Passwords are hashed with bcrypt; sessions are signed JWTs in an httpOnly, `SameSite=Lax` cookie.
+- Clerk handles passwords and sign-in, so the app stores no new passwords. Sessions are signed JWTs in an httpOnly, `SameSite=Lax` cookie.
 - Every user-data query is scoped to the authenticated user (covered by tests).
 - Quiz answers and hidden test expectations are graded server-side or held in the worker. Model answers for mock interviews stay hidden until the session ends.
 - Learner code runs only in the learner's browser sandbox (WASM inside a Web Worker), never on the server.

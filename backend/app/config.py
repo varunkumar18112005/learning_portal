@@ -25,10 +25,7 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
-    # Google sign-in (optional). OAuth client ID from Google Cloud Console.
-    google_client_id: str | None = None
-
-    # Clerk ("Continue with Google"). The publishable key is public; the secret key stays on the server.
+    # Clerk handles all sign-in, so both keys are required. The publishable key is public; the secret key stays on the server.
     # Also accept the names Clerk's Next.js / Vite snippets use, so a key pasted from the dashboard just works.
     clerk_publishable_key: str | None = Field(default=None, validation_alias=AliasChoices(
         "CLERK_PUBLISHABLE_KEY", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "VITE_CLERK_PUBLISHABLE_KEY"))

@@ -7,7 +7,6 @@ import pytest
 
 _tmp = Path(tempfile.mkdtemp(prefix="aihub-test-"))
 os.environ["DATABASE_URL"] = f"sqlite:///{(_tmp / 'test.db').as_posix()}"
-os.environ["GOOGLE_CLIENT_ID"] = ""
 os.environ["CLERK_PUBLISHABLE_KEY"] = ""   # never use a developer's real Clerk keys from backend/.env
 os.environ["CLERK_SECRET_KEY"] = ""
 os.environ["NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"] = ""
@@ -16,7 +15,10 @@ os.environ["ENVIRONMENT"] = "test"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app.database import SessionLocal  # noqa: E402
 from app.main import app  # noqa: E402
+from app.routers.auth import _create_user  # noqa: E402
+from app.security import create_access_token  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -26,10 +28,10 @@ def _app():
 
 
 def _client(app_, email: str) -> TestClient:
-    c = TestClient(app_)
-    r = c.post("/api/auth/register", json={"email": email, "password": "correct-horse-1", "name": "Test User"})
-    assert r.status_code == 201, r.text
-    return c
+    """A signed-in client. The Clerk exchange itself is covered in test_clerk.py."""
+    with SessionLocal() as db:
+        token = create_access_token(_create_user(db, email, "Test User", target_role="ai_engineer").id)
+    return TestClient(app_, headers={"Authorization": f"Bearer {token}"})
 
 
 @pytest.fixture

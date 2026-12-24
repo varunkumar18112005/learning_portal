@@ -1,6 +1,6 @@
 """Verify Clerk session tokens and look up the signed-in Clerk user.
 
-Clerk handles the "Sign in with Google" step in the browser. The frontend then sends
+Clerk handles sign-in and sign-up in the browser. The frontend then sends
 the short-lived Clerk session token here; we verify it (RS256 signature against the
 instance's JWKS, expiry, and the `azp` origin claim), fetch the user's verified email
 from the Clerk Backend API, and the app issues its own session cookie as usual.
@@ -70,7 +70,7 @@ def fetch_identity(user_id: str) -> ClerkIdentity:
     emails = data.get("email_addresses") or []
     primary = next((e for e in emails if e.get("id") == primary_id), emails[0] if emails else None)
     if not primary or (primary.get("verification") or {}).get("status") != "verified":
-        raise ClerkError("Your Google account email is not verified")
+        raise ClerkError("Your email address is not verified")
     email = primary["email_address"].lower()
     name = " ".join(p for p in [data.get("first_name"), data.get("last_name")] if p) or email.split("@")[0]
     return ClerkIdentity(user_id=data["id"], email=email, name=name)

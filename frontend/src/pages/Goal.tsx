@@ -10,7 +10,7 @@ const GOALS = [
   { role: "data_analyst", track: "data-analyst", title: "Data Analyst", icon: BarChart3, text: "Excel, SQL, statistics, Python, charts, Power BI, Tableau and business cases." },
 ];
 
-/** Picks the learner's track. Shown once to new Google users, and from "Change goal" in the menu. */
+/** Picks the learner's track. Shown once to new users, and from "Change goal" in the menu. */
 export default function Goal() {
   const { user, updateProfile } = useAuth();
   const navigate = useNavigate();

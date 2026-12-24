@@ -1,7 +1,6 @@
-"""Password hashing, JWT session tokens and the current-user dependency."""
+"""JWT session tokens and the current-user dependency."""
 from datetime import datetime, timedelta, timezone
 
-import bcrypt
 import jwt
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
@@ -12,19 +11,6 @@ from .models import User
 
 settings = get_settings()
 COOKIE_NAME = "aihub_session"
-
-
-def hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt(rounds=12)).decode("utf-8")
-
-
-def verify_password(password: str, password_hash: str | None) -> bool:
-    if not password_hash:
-        return False
-    try:
-        return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
-    except ValueError:
-        return False
 
 
 def create_access_token(user_id: int) -> str:
