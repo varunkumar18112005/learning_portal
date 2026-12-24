@@ -1,6 +1,6 @@
 ---
 slug: python-variables
-summary: Variables are names that refer to objects, and every object has a type. Understanding Python's core data types — int, float, bool, str, None — plus mutability and dynamic typing prevents a whole class of bugs in data and ML code.
+summary: "A variable is a name for a value. Learn the basic types (whole numbers, decimals, text and yes/no values), how to convert between them, and how names and copies behave."
 difficulty: beginner
 minutes: 30
 prerequisites: []
@@ -134,58 +134,153 @@ x, y = y, x                      # swap
 first, *rest = [10, 20, 30]      # first=10, rest=[20, 30]
 ```
 
-## [example] Worked example: a config aliasing bug
+## [example] Worked example: a student record
 
-```pysnippet
-base_config = {"lr": 1e-3, "layers": [64, 64]}
-experiment = base_config            # meant to be a copy!
-experiment["lr"] = 1e-4
-experiment["layers"].append(32)
-```
-
-Now `base_config["lr"]` is `1e-4` and its layers are `[64, 64, 32]`: both names point to one dict.
-
-- `experiment = base_config.copy()` fixes `lr` (a new dict) but **not** `layers` (the inner list is still shared: a shallow copy).
-- `import copy; experiment = copy.deepcopy(base_config)` copies everything.
-
-## [python] In code
+Each fact about a student goes into its own variable, and each variable has a type that suits the fact.
 
 ```python
-import math, copy
+name = "Asha"         # text  -> str
+age = 20              # whole number -> int
+height = 1.62         # decimal number -> float
+is_enrolled = True    # yes/no -> bool
 
-# Types and conversions
-values = [42, 3.14, True, "hello", None, 2 + 3j]
-for v in values:
-    print(f"{v!r:>10} -> {type(v).__name__}")
-print(int("42") + float("0.5"), str(10) + "%", int(-3.9), round(2.5), round(3.5))
+print(name, "is", age, "years old and", height, "m tall")
+print("Enrolled:", is_enrolled)
 
-# Floating-point surprises
-print(0.1 + 0.2, 0.1 + 0.2 == 0.3, math.isclose(0.1 + 0.2, 0.3))
-nan = float("nan")
-print("nan == nan:", nan == nan, " math.isnan:", math.isnan(nan), " inf > 1e308:", float("inf") > 1e308)
-print("big int:", 2**100)
-
-# Identity vs equality, and aliasing
-a = [1, 2]; b = a; c = list(a)
-b.append(3)
-print("a:", a, " a is b:", a is b, " a == c:", a == c, " a is c:", a is c)
-
-# Shallow vs deep copy of a config
-base = {"lr": 1e-3, "layers": [64, 64]}
-shallow, deep = base.copy(), copy.deepcopy(base)
-shallow["layers"].append(32)
-print("base after shallow-copy edit:", base)
-print("deep copy unaffected:       ", deep)
-
-# Truthiness
-for v in [0, 0.0, "", [], {}, None, "0", [0], -1]:
-    print(f"bool({v!r}) = {bool(v)}")
-
-# Unpacking
-first, *rest = [10, 20, 30, 40]
-x, y = 1, 2; x, y = y, x
-print(first, rest, x, y)
+age = age + 1         # a birthday: the variable now holds a new value
+print("Next year:", age)
 ```
+
+```output
+Asha is 20 years old and 1.62 m tall
+Enrolled: True
+Next year: 21
+```
+
+The name `age` first points to `20`, then to `21`. A variable is a name you can move to a new value at any time.
+
+## [python] Programs for variables and types
+
+### See the type of a value
+
+```python
+print(type(42))
+print(type(3.14))
+print(type("hello"))
+print(type(True))
+print(type(None))
+```
+
+```output
+<class 'int'>
+<class 'float'>
+<class 'str'>
+<class 'bool'>
+<class 'NoneType'>
+```
+
+### Convert from one type to another
+
+Text that looks like a number is still text. Convert it before you calculate.
+
+```python
+price = "250"          # text, for example typed into a form
+quantity = 2
+
+print(price * quantity)         # repeats the text
+print(int(price) * quantity)    # real multiplication
+print(float("9.5") + 1)
+print(str(100) + "%")
+```
+
+```output
+250250
+500
+10.5
+100%
+```
+
+### Create several variables and swap them
+
+```python
+x, y = 5, 10
+print("before:", x, y)
+
+x, y = y, x
+print("after: ", x, y)
+```
+
+```output
+before: 5 10
+after:  10 5
+```
+
+### Print variables inside text with an f-string
+
+```python
+city = "Chennai"
+temperature = 31.456
+
+print(f"It is {temperature:.1f} degrees in {city}")
+```
+
+```output
+It is 31.5 degrees in Chennai
+```
+
+`:.1f` means "show one digit after the decimal point".
+
+### Decimals are not always exact
+
+```python
+total = 0.1 + 0.2
+print(total)
+print(total == 0.3)
+print(round(total, 2) == 0.3)
+```
+
+```output
+0.30000000000000004
+False
+True
+```
+
+Computers store decimals in binary, so tiny errors appear. Round before you compare.
+
+### Two names for the same list
+
+```python
+a = [1, 2]
+b = a              # not a copy: both names point to the same list
+c = a.copy()       # a real copy
+
+b.append(3)
+print("a:", a)
+print("b:", b)
+print("c:", c)
+```
+
+```output
+a: [1, 2, 3]
+b: [1, 2, 3]
+c: [1, 2]
+```
+
+Changing `b` also changed `a`, but the copy `c` stayed the same.
+
+### Which values count as True or False?
+
+```python
+print(bool(0), bool(""), bool([]), bool(None))
+print(bool(7), bool("hi"), bool([1]))
+```
+
+```output
+False False False False
+True True True
+```
+
+Zero and empty values are false. Almost everything else is true.
 
 ## [mistakes] Common mistakes
 

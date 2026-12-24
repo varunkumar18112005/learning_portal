@@ -116,55 +116,103 @@ Use `df.melt(id_vars=[...], var_name="metric", value_name="value")` to convert w
 
 Five lines of plotting, five modelling decisions.
 
-## [python] In code
+## [python] Programs for seaborn
+
+Seaborn is not available in the browser. To run these on your computer, first install it with `pip install seaborn`.
+
+### Bar chart of averages
 
 ```python
-import matplotlib
-matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import pandas as pd
+import seaborn as sns
+
+bills = pd.DataFrame({
+    "day": ["Fri", "Fri", "Sat", "Sat", "Sun", "Sun"],
+    "bill": [300, 420, 550, 610, 480, 530],
+})
+
+sns.barplot(data=bills, x="day", y="bill")
+plt.title("Average bill per day")
+plt.show()
+```
+
+You give seaborn the table and the column names. It works out the averages for you.
+
+### Histogram split by group
+
+```python
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
 
 rng = np.random.default_rng(0)
-n = 1500
-df = pd.DataFrame({
-    "tenure_months": rng.gamma(2.0, 10.0, n).round(),
-    "plan": rng.choice(["basic", "standard", "premium"], n, p=[0.5, 0.35, 0.15]),
-    "support_tickets": rng.poisson(1.2, n),
+data = pd.DataFrame({
+    "minutes": np.concatenate([rng.normal(25, 5, 200), rng.normal(40, 7, 200)]),
+    "delivery": ["express"] * 200 + ["normal"] * 200,
 })
-df["monthly_spend"] = (df["plan"].map({"basic": 15, "standard": 35, "premium": 70}) + rng.normal(0, 6, n)).round(2)
-logit = -1.5 - 0.06 * df["tenure_months"] + 0.5 * df["support_tickets"] + 0.01 * df["monthly_spend"]
-df["churned"] = (rng.random(n) < 1 / (1 + np.exp(-logit))).astype(int)
 
-sns.set_theme(style="whitegrid", palette="colorblind")
-fig, axes = plt.subplots(2, 2, figsize=(12, 9))
-sns.countplot(data=df, x="churned", ax=axes[0, 0]).set_title(f"Class balance ({df.churned.mean():.0%} churn)")
-sns.histplot(data=df, x="tenure_months", hue="churned", stat="density", common_norm=False, element="step", ax=axes[0, 1])
-axes[0, 1].set_title("Tenure by churn")
-sns.boxplot(data=df, x="plan", y="monthly_spend", hue="churned", order=["basic", "standard", "premium"], ax=axes[1, 0])
-axes[1, 0].set_title("Spend by plan and churn")
-sns.heatmap(df.corr(numeric_only=True), annot=True, fmt=".2f", cmap="RdBu_r", vmin=-1, vmax=1, center=0, ax=axes[1, 1])
-axes[1, 1].set_title("Correlations")
-fig.tight_layout()
+sns.histplot(data=data, x="minutes", hue="delivery")
+plt.title("Delivery time")
 plt.show()
-
-# Churn rate by number of support tickets, with bootstrap 95% CIs
-fig, ax = plt.subplots(figsize=(6, 4))
-sns.barplot(data=df.assign(tickets=df.support_tickets.clip(upper=4)), x="tickets", y="churned", errorbar=("ci", 95), ax=ax)
-ax.set(xlabel="support tickets (4 = 4+)", ylabel="churn rate", title="Churn rate vs support tickets")
-plt.show()
-
-# Comparing models across seeds: long-format data + stripplot over boxplot
-runs = pd.DataFrame([(m, s, acc + rng.normal(0, 0.01)) for m, acc in [("logreg", 0.81), ("rf", 0.84), ("gbm", 0.85)] for s in range(5)],
-                    columns=["model", "seed", "accuracy"])
-fig, ax = plt.subplots(figsize=(6, 4))
-sns.boxplot(data=runs, x="model", y="accuracy", color="lightgray", ax=ax)
-sns.stripplot(data=runs, x="model", y="accuracy", size=7, ax=ax)
-ax.set_title("Accuracy across 5 seeds")
-plt.show()
-print(runs.groupby("model")["accuracy"].agg(["mean", "std"]).round(3))
 ```
+
+`hue` gives each group its own colour.
+
+### Box plot: compare the spread of groups
+
+```python
+import matplotlib.pyplot as plt
+import pandas as pd
+import seaborn as sns
+
+marks = pd.DataFrame({
+    "class": ["A"] * 5 + ["B"] * 5,
+    "marks": [55, 62, 70, 74, 80, 40, 58, 66, 85, 95],
+})
+
+sns.boxplot(data=marks, x="class", y="marks")
+plt.title("Marks by class")
+plt.show()
+```
+
+### Scatter plot with a trend line
+
+```python
+import matplotlib.pyplot as plt
+import pandas as pd
+import seaborn as sns
+
+data = pd.DataFrame({
+    "hours": [1, 2, 3, 4, 5, 6, 7],
+    "marks": [35, 45, 50, 62, 70, 74, 88],
+})
+
+sns.regplot(data=data, x="hours", y="marks")
+plt.title("Study time and marks")
+plt.show()
+```
+
+### Heatmap of correlations
+
+```python
+import matplotlib.pyplot as plt
+import pandas as pd
+import seaborn as sns
+
+shop = pd.DataFrame({
+    "temperature": [22, 25, 28, 31, 34],
+    "ice_cream": [20, 35, 50, 70, 95],
+    "soup": [80, 70, 45, 30, 15],
+})
+
+sns.heatmap(shop.corr(), annot=True, cmap="coolwarm", vmin=-1, vmax=1)
+plt.title("What sells together?")
+plt.show()
+```
+
+Values near 1 rise together. Values near -1 move in opposite directions.
 
 ## [mistakes] Common mistakes
 

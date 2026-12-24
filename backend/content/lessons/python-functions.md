@@ -1,6 +1,6 @@
 ---
 slug: python-functions
-summary: Functions package reusable logic behind a name and a clear interface. Master parameters (positional, keyword, defaults, *args, **kwargs), return values, scope, closures and docstrings — the building blocks of clean ML pipelines.
+summary: "A function is a named piece of code you can use again and again. Learn parameters, return values, default values and local variables."
 difficulty: beginner
 minutes: 35
 prerequisites: [python-loops]
@@ -10,10 +10,10 @@ tags: [python, functions, parameters, args, kwargs, scope, closures, docstrings]
 practice:
   - q: "What's wrong with def add_item(item, bucket=[]): bucket.append(item); return bucket — and how do you fix it?"
     solution: "The default list is created once, when the function is defined, so every call without a bucket shares and grows the same list. Fix: def add_item(item, bucket=None): if bucket is None: bucket = []; bucket.append(item); return bucket."
-  - q: "Write a function normalize(values, *, method='minmax') that supports 'minmax' and 'zscore', and raises for anything else. Why use the bare *?"
-    solution: "def normalize(values, *, method='minmax'):\n    if method == 'minmax':\n        lo, hi = min(values), max(values)\n        return [(v - lo) / (hi - lo) for v in values]\n    if method == 'zscore':\n        m = sum(values)/len(values); s = (sum((v-m)**2 for v in values)/len(values))**0.5\n        return [(v - m) / s for v in values]\n    raise ValueError(f'unknown method {method!r}')\nThe * makes method keyword-only, so calls read normalize(x, method='zscore') and can't pass it positionally by accident."
-  - q: "Write make_scaler(factor) that returns a function multiplying its input by factor. What is this pattern called?"
-    solution: "def make_scaler(factor):\n    def scale(x):\n        return x * factor\n    return scale\ndouble = make_scaler(2); double(5) → 10. It's a closure: the inner function remembers factor from the enclosing scope."
+  - q: "Write a function is_even(n) that returns True or False, and use it to count the even numbers in [4, 7, 10, 3]."
+    solution: "def is_even(n):\n    return n % 2 == 0\n\ncount = 0\nfor n in [4, 7, 10, 3]:\n    if is_even(n):\n        count += 1\nprint(count)  # 2"
+  - q: "Write a function that converts a temperature from Celsius to Fahrenheit, with a second parameter digits=1 for rounding."
+    solution: "def to_fahrenheit(celsius, digits=1):\n    return round(celsius * 9 / 5 + 32, digits)\n\nto_fahrenheit(37) gives 98.6."
 interview:
   - q: "Explain *args and **kwargs."
     a: "*args collects extra positional arguments into a tuple; **kwargs collects extra keyword arguments into a dict. They let functions accept variable numbers of arguments and forward them (def wrapper(*args, **kwargs): return fn(*args, **kwargs)), which is how decorators and wrapper APIs work. At call sites, * and ** unpack sequences and dicts into arguments: train(**config)."
@@ -145,80 +145,167 @@ def split(data: list, ratio: float = 0.8) -> tuple[list, list]:
 - **Avoid hidden side effects**: don't mutate inputs or globals unexpectedly.
 - **Validate inputs** at boundaries and raise clear errors.
 
-## [example] Worked example: a reusable metric function
-
-```pysnippet
-def precision_recall(y_true, y_pred, *, positive=1):
-    tp = sum(t == positive and p == positive for t, p in zip(y_true, y_pred))
-    fp = sum(t != positive and p == positive for t, p in zip(y_true, y_pred))
-    fn = sum(t == positive and p != positive for t, p in zip(y_true, y_pred))
-    precision = tp / (tp + fp) if tp + fp else 0.0
-    recall = tp / (tp + fn) if tp + fn else 0.0
-    return precision, recall
-```
-
-For `y_true = [1, 0, 1, 1, 0]`, `y_pred = [1, 1, 0, 1, 0]`: TP = 2, FP = 1, FN = 1 → precision = recall = 2/3. The keyword-only `positive` makes calls like `precision_recall(t, p, positive="spam")` self-explanatory, and the zero-division guards make it safe.
-
-## [python] In code
+## [example] Worked example: a bill calculator
 
 ```python
-def precision_recall(y_true, y_pred, *, positive=1):
-    """Return (precision, recall) for the given positive label."""
-    pairs = list(zip(y_true, y_pred))
-    tp = sum(t == positive and p == positive for t, p in pairs)
-    fp = sum(t != positive and p == positive for t, p in pairs)
-    fn = sum(t == positive and p != positive for t, p in pairs)
-    precision = tp / (tp + fp) if tp + fp else 0.0
-    recall = tp / (tp + fn) if tp + fn else 0.0
-    return precision, recall
+def bill_total(price, quantity, discount=0):
+    """Return the amount to pay after a discount in percent."""
+    amount = price * quantity
+    amount = amount - amount * discount / 100
+    return amount
 
-p, r = precision_recall([1, 0, 1, 1, 0], [1, 1, 0, 1, 0])
-print(f"precision={p:.3f} recall={r:.3f}")
-print(precision_recall.__doc__)
-
-# The mutable default trap
-def bad_append(x, bucket=[]):
-    bucket.append(x); return bucket
-def good_append(x, bucket=None):
-    if bucket is None:
-        bucket = []
-    bucket.append(x); return bucket
-print("bad:", bad_append(1), bad_append(2), " good:", good_append(1), good_append(2))
-
-# *args, **kwargs and unpacking
-def train(model, *datasets, lr=1e-3, **extra):
-    return f"{model}: {len(datasets)} datasets, lr={lr}, extra={extra}"
-config = {"lr": 3e-4, "epochs": 5, "seed": 0}
-print(train("bert", "train.csv", "aug.csv", **config))
-
-# Closures and function factories
-def make_scaler(factor):
-    def scale(x):
-        return x * factor
-    return scale
-double, to_percent = make_scaler(2), make_scaler(100)
-print(double(21), to_percent(0.873))
-
-def make_counter():
-    count = 0
-    def step():
-        nonlocal count
-        count += 1
-        return count
-    return step
-c = make_counter(); c(); c()
-print("counter:", c())
-
-# Functions as values: sorting by a key function
-runs = [{"name": "a", "val_loss": 0.41}, {"name": "b", "val_loss": 0.35}, {"name": "c", "val_loss": 0.52}]
-print("best run:", min(runs, key=lambda r: r["val_loss"])["name"])
-
-# Call by sharing: mutation is visible, rebinding is not
-def mutate(lst): lst.append(99)
-def rebind(lst): lst = [0]
-data = [1, 2]; mutate(data); rebind(data)
-print("after mutate + rebind:", data)
+print(bill_total(50, 4))
+print(bill_total(50, 4, 10))
+print(bill_total(price=120, quantity=1, discount=25))
 ```
+
+```output
+200.0
+180.0
+90.0
+```
+
+You write the calculation once and use it three times. `discount=0` is a default, so you can leave it out when there is no discount.
+
+## [python] Programs for functions
+
+### Define and call a function
+
+```python
+def greet(name):
+    print("Hello,", name)
+
+greet("Asha")
+greet("Ben")
+```
+
+```output
+Hello, Asha
+Hello, Ben
+```
+
+### return gives a value back
+
+`print` only shows a value. `return` hands it back so you can keep using it.
+
+```python
+def square(n):
+    return n * n
+
+answer = square(5)
+print(answer)
+print(square(3) + square(4))
+```
+
+```output
+25
+25
+```
+
+### Return more than one value
+
+```python
+def min_max(numbers):
+    return min(numbers), max(numbers)
+
+lowest, highest = min_max([28, 33, 31, 36])
+print("lowest:", lowest)
+print("highest:", highest)
+```
+
+```output
+lowest: 28
+highest: 36
+```
+
+### Local variables stay inside the function
+
+```python
+total = 100
+
+def add_tax(amount):
+    total = amount * 1.18      # a new, local variable
+    return total
+
+print(add_tax(200))
+print(total)                   # the outer total has not changed
+```
+
+```output
+236.0
+100
+```
+
+### Any number of arguments
+
+`*numbers` collects extra values, and `**details` collects extra named values.
+
+```python
+def add_all(*numbers):
+    return sum(numbers)
+
+def show_profile(name, **details):
+    print(name, details)
+
+print(add_all(1, 2, 3))
+print(add_all(10, 20))
+show_profile("Asha", city="Chennai", age=20)
+```
+
+```output
+6
+30
+Asha {'city': 'Chennai', 'age': 20}
+```
+
+### Functions that use other functions
+
+```python
+def average(numbers):
+    return sum(numbers) / len(numbers)
+
+def result(marks):
+    if average(marks) >= 40:
+        return "Pass"
+    return "Fail"
+
+print(result([55, 62, 48]))
+print(result([20, 35, 30]))
+```
+
+```output
+Pass
+Fail
+```
+
+### Avoid a list as a default value
+
+```python
+def add_item_wrong(item, cart=[]):
+    cart.append(item)
+    return cart
+
+print(add_item_wrong("pen"))
+print(add_item_wrong("book"))       # the pen is still there!
+
+def add_item(item, cart=None):
+    if cart is None:
+        cart = []
+    cart.append(item)
+    return cart
+
+print(add_item("pen"))
+print(add_item("book"))
+```
+
+```output
+['pen']
+['pen', 'book']
+['pen']
+['book']
+```
+
+Python creates the default list only once, so every call shares it. Use `None` and make a new list inside.
 
 ## [mistakes] Common mistakes
 

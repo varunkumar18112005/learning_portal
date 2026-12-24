@@ -1,14 +1,14 @@
 import { python } from "@codemirror/lang-python";
 import { sql as sqlLang } from "@codemirror/lang-sql";
 import { oneDark } from "@codemirror/theme-one-dark";
-import CodeMirror from "@uiw/react-codemirror";
+import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import { Check, Copy, Info, Play, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { runPython, type PyRunResult } from "@/lib/runner";
 import { cn } from "@/lib/utils";
 
-const UNSUPPORTED = /^\s*(import|from)\s+(torch|tensorflow|keras|transformers|cv2|xgboost|lightgbm|catboost|fastapi|flask|mlflow|langchain|langgraph|llama_index|anthropic|openai|sentence_transformers|faiss|chromadb|shap|lime|docker|kubernetes|requests|httpx|boto3|uvicorn|seaborn|plotly|pyspark|great_expectations|dvc|onnx|onnxruntime|kafka|airflow|prefect|spacy|gensim|ultralytics|peft|datasets|trl|bitsandbytes|vllm|ray|librosa|soundfile|psutil|redis|qdrant_client|pinecone|weaviate|mcp|tiktoken|evaluate)\b/m;
+const UNSUPPORTED = /^\s*(import|from)\s+(torch|tensorflow|keras|transformers|cv2|xgboost|lightgbm|catboost|fastapi|flask|mlflow|langchain\w*|langgraph|llama_index|anthropic|openai|sentence_transformers|faiss|chromadb|shap|lime|docker|kubernetes|requests|httpx|boto3|uvicorn|seaborn|plotly|pyspark|great_expectations|dvc|onnx|onnxruntime|kafka|airflow|prefect|spacy|gensim|ultralytics|peft|datasets|trl|bitsandbytes|vllm|ray|librosa|soundfile|psutil|redis|qdrant_client|pinecone|weaviate|mcp|tiktoken|evaluate)\b/m;
 
 const STATUS_TEXT: Record<string, string> = {
   "loading-runtime": "Starting Python (first run downloads ~10 MB)…",
@@ -45,6 +45,16 @@ export function CodeRunner({ code: initial, language = "python", runnable = true
   const isPython = language === "python" || language === "py" || isSnippet;
   const needsLocal = isPython && !isSnippet && UNSUPPORTED.test(code);
   const canRun = runnable && isPython && !isSnippet && !needsLocal;
+
+  // "output" = the real result of the program just above it.
+  if (language === "output") {
+    return (
+      <div className="not-prose -mt-2 mb-5 rounded-xl border border-border bg-surface-2 px-4 py-3">
+        <div className="mb-1 text-xs font-medium text-muted">Output</div>
+        <pre className="overflow-x-auto whitespace-pre font-mono text-xs leading-relaxed">{initial}</pre>
+      </div>
+    );
+  }
 
   const run = async () => {
     setResult(null);
@@ -86,7 +96,7 @@ export function CodeRunner({ code: initial, language = "python", runnable = true
         value={code}
         onChange={setCode}
         theme={oneDark}
-        extensions={language === "sql" ? [sqlLang()] : isPython ? [python()] : []}
+        extensions={[EditorView.lineWrapping, ...(language === "sql" ? [sqlLang()] : isPython ? [python()] : [])]}
         editable={runnable && !isSnippet}
         basicSetup={{ lineNumbers: true, foldGutter: false, highlightActiveLine: false }}
         className={cn("[&_.cm-editor]:!bg-transparent [&_.cm-gutters]:!bg-transparent")}
@@ -94,7 +104,7 @@ export function CodeRunner({ code: initial, language = "python", runnable = true
       {needsLocal && runnable && (
         <div className="flex items-start gap-2 border-t border-white/10 px-4 py-2 text-xs text-slate-400">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          This snippet uses a library that is not available in the browser sandbox (e.g. PyTorch). Run it locally: <code className="font-mono">pip install</code> the imports, then <code className="font-mono">python file.py</code>.
+          <span>This program needs a library that the browser does not have. Copy it and run it on your computer.</span>
         </div>
       )}
       {result && <OutputPanel result={result} />}

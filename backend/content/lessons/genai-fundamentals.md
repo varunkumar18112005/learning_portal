@@ -122,19 +122,28 @@ for a, b in zip(corpus, corpus[1:]):
 def generate(start="the", max_len=8, temperature=1.0):
     words = [start]
     while words[-1] != "." and len(words) < max_len:
-        options = transitions[words[-1]]; toks = list(options); counts = np.array([options[t] for t in toks], float)
-        logits = np.log(counts) / temperature; p = np.exp(logits - logits.max()); p /= p.sum()
+        options = transitions[words[-1]]
+        toks = list(options)
+        counts = np.array([options[t] for t in toks], float)
+        logits = np.log(counts) / temperature
+        p = np.exp(logits - logits.max())
+        p /= p.sum()
         words.append(toks[rng.choice(len(toks), p=p)])
     return " ".join(words)
 seen = {" ".join(corpus[i:j + 1]) for i in range(len(corpus)) for j in range(i, len(corpus)) if corpus[j] == "." and (i == 0 or corpus[i - 1] == ".")}
 print("generated sentences (new ones are marked *):")
 for _ in range(6):
-    s = generate(); print(f"  {'*' if s not in seen else ' '} {s}")
+    s = generate()
+    print(f"  {'*' if s not in seen else ' '} {s}")
 
 # Temperature: precise vs creative sampling from the same model
-counts = transitions["the"]; toks = list(counts); c = np.array([counts[t] for t in toks], float)
+counts = transitions["the"]
+toks = list(counts)
+c = np.array([counts[t] for t in toks], float)
 for T in [0.2, 1.0, 3.0]:
-    logits = np.log(c) / T; p = np.exp(logits - logits.max()); p /= p.sum()
+    logits = np.log(c) / T
+    p = np.exp(logits - logits.max())
+    p /= p.sum()
     print(f"temperature {T}: p(next word | 'the') = " + ", ".join(f"{t} {q:.2f}" for t, q in zip(toks, p)))
 print("low temperature sharpens toward the most likely word; high temperature flattens the choices")
 

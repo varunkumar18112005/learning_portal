@@ -79,7 +79,8 @@ Latency p50/p95 with realistic batch and pre/post-processing; throughput; memory
 ```pysnippet
 from torchmetrics.detection import MeanAveragePrecision
 metric = MeanAveragePrecision(iou_type="bbox", class_metrics=True)
-metric.update(preds, targets); res = metric.compute()     # map, map_50, map_small, map_medium, map_large, per-class
+metric.update(preds, targets)
+res = metric.compute()     # map, map_50, map_small, map_medium, map_large, per-class
 # corruption robustness: imagecorruptions.corrupt(img, corruption_name="gaussian_blur", severity=3)
 ```
 
@@ -95,30 +96,43 @@ from sklearn.datasets import load_digits
 from sklearn.neural_network import MLPClassifier
 
 rng = np.random.default_rng(0)
-X, y = load_digits(return_X_y=True); imgs = X.reshape(-1, 8, 8) / 16
-idx = rng.permutation(len(y)); tr, va, te = idx[:1000], idx[1000:1300], idx[1300:]
+X, y = load_digits(return_X_y=True)
+imgs = X.reshape(-1, 8, 8) / 16
+idx = rng.permutation(len(y))
+tr, va, te = idx[:1000], idx[1000:1300], idx[1300:]
 model = MLPClassifier(hidden_layer_sizes=(64,), max_iter=800, random_state=0).fit(imgs[tr].reshape(-1, 64), y[tr])
-def logits(A): h = np.maximum(A.reshape(len(A), -1) @ model.coefs_[0] + model.intercepts_[0], 0); return h @ model.coefs_[1] + model.intercepts_[1]
-def softmax(z, T=1.0): z = z / T; z = z - z.max(1, keepdims=True); e = np.exp(z); return e / e.sum(1, keepdims=True)
+def logits(A):
+    h = np.maximum(A.reshape(len(A), -1) @ model.coefs_[0] + model.intercepts_[0], 0)
+    return h @ model.coefs_[1] + model.intercepts_[1]
+def softmax(z, T=1.0):
+    z = z / T
+    z = z - z.max(1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(1, keepdims=True)
 
 # Simulated metadata for slicing: capture device and lighting
-device = rng.choice(["scanner", "phone"], len(y), p=[0.7, 0.3]); dark = rng.random(len(y)) < 0.25
+device = rng.choice(["scanner", "phone"], len(y), p=[0.7, 0.3])
+dark = rng.random(len(y)) < 0.25
 test_imgs = imgs[te].copy()
 test_imgs[device[te] == "phone"] = np.clip(test_imgs[device[te] == "phone"] + rng.normal(0, 0.25, test_imgs[device[te] == "phone"].shape), 0, 1)
 test_imgs[dark[te]] *= 0.45
-pred = logits(test_imgs).argmax(1); correct = pred == y[te]
+pred = logits(test_imgs).argmax(1)
+correct = pred == y[te]
 
 def bootstrap_ci(c, n=2000):
-    stats = [rng.choice(c, len(c)).mean() for _ in range(n)]; return np.percentile(stats, [2.5, 97.5])
+    stats = [rng.choice(c, len(c)).mean() for _ in range(n)]
+    return np.percentile(stats, [2.5, 97.5])
 lo, hi = bootstrap_ci(correct)
 print(f"overall accuracy {correct.mean():.3f}  95% CI [{lo:.3f}, {hi:.3f}]  (n={len(te)})")
 print(f"\n{'slice':22s} {'n':>4s} {'accuracy':>9s} {'95% CI':>16s}")
 for name, m in [("scanner, normal light", (device[te] == "scanner") & ~dark[te]), ("scanner, dark", (device[te] == "scanner") & dark[te]),
                 ("phone, normal light", (device[te] == "phone") & ~dark[te]), ("phone, dark", (device[te] == "phone") & dark[te])]:
-    lo, hi = bootstrap_ci(correct[m]); print(f"{name:22s} {m.sum():4d} {correct[m].mean():9.3f}   [{lo:.3f}, {hi:.3f}]")
+    lo, hi = bootstrap_ci(correct[m])
+    print(f"{name:22s} {m.sum():4d} {correct[m].mean():9.3f}   [{lo:.3f}, {hi:.3f}]")
 
 # Corruption robustness at increasing severity (clean test images)
-def blur(a): return (a + np.roll(a, 1, 1) + np.roll(a, -1, 1) + np.roll(a, 1, 2) + np.roll(a, -1, 2)) / 5
+def blur(a):
+    return (a + np.roll(a, 1, 1) + np.roll(a, -1, 1) + np.roll(a, 1, 2) + np.roll(a, -1, 2)) / 5
 corruptions = {"gaussian noise": lambda a, s: np.clip(a + rng.normal(0, 0.1 * s, a.shape), 0, 1),
                "contrast loss": lambda a, s: a * (1 - 0.18 * s) + 0.09 * s,
                "blur": lambda a, s: [a := blur(a) for _ in range(s)][-1]}
@@ -128,12 +142,15 @@ for name, f in corruptions.items():
 
 # Calibration: ECE before/after temperature scaling fitted on the validation set
 def ece(p, yt, bins=10):
-    conf, pr = p.max(1), p.argmax(1); e = 0
+    conf, pr = p.max(1), p.argmax(1)
+    e = 0
     for lo_, hi_ in zip(np.linspace(0, 1, bins + 1)[:-1], np.linspace(0, 1, bins + 1)[1:]):
         m = (conf > lo_) & (conf <= hi_)
-        if m.any(): e += m.mean() * abs(conf[m].mean() - (pr[m] == yt[m]).mean())
+        if m.any():
+            e += m.mean() * abs(conf[m].mean() - (pr[m] == yt[m]).mean())
     return e
-def fit_T(z, yt): return min(np.linspace(0.3, 5, 95), key=lambda T: -np.mean(np.log(softmax(z, T)[np.arange(len(yt)), yt] + 1e-12)))
+def fit_T(z, yt):
+    return min(np.linspace(0.3, 5, 95), key=lambda T: -np.mean(np.log(softmax(z, T)[np.arange(len(yt)), yt] + 1e-12)))
 shift = lambda a: corruptions["contrast loss"](a, 3)                     # a deployment shift: washed-out images
 zt_clean, zt_shift = logits(imgs[te]), logits(shift(imgs[te].copy()))
 T_clean, T_shift = fit_T(logits(imgs[va]), y[va]), fit_T(logits(shift(imgs[va].copy())), y[va])
@@ -144,7 +161,8 @@ print("accuracy unchanged by T:", bool(np.all(softmax(zt_shift).argmax(1) == sof
       "- calibration only holds for the data distribution it was fitted on")
 
 # Worked example: is 92.4% vs 91.0% on 500 images significant?
-se = np.sqrt(0.92 * 0.08 / 500); print(f"standard error at 92%, n=500: {se * 100:.1f} points")
+se = np.sqrt(0.92 * 0.08 / 500)
+print(f"standard error at 92%, n=500: {se * 100:.1f} points")
 ```
 
 ## [mistakes] Common mistakes

@@ -117,17 +117,22 @@ def simulate(continuous, n_requests=300, max_batch=16, arrival_every=2.0):
     queue, active, t, done, next_req, latencies = [], {}, 0.0, 0, 0, []
     while done < n_requests:
         while next_req < n_requests and arrivals[next_req] <= t:
-            queue.append(next_req); next_req += 1
+            queue.append(next_req)
+            next_req += 1
         if continuous or not active:                                      # static: only refill when batch is empty
             while queue and len(active) < max_batch:
-                r = queue.pop(0); active[r] = lengths[r]
+                r = queue.pop(0)
+                active[r] = lengths[r]
         if not active:
-            t = arrivals[next_req]; continue
+            t = arrivals[next_req]
+            continue
         t += 1.0                                                          # one decode step for the whole batch
         for r in list(active):
             active[r] -= 1
             if active[r] == 0:
-                del active[r]; done += 1; latencies.append(t - arrivals[r])
+                del active[r]
+                done += 1
+                latencies.append(t - arrivals[r])
     return lengths.sum() / t, np.mean(latencies), np.percentile(latencies, 95)
 for name, cont in [("static batching", False), ("continuous batching", True)]:
     thr, mean_lat, p95 = simulate(cont)
@@ -141,12 +146,14 @@ paged_waste = np.sum(np.ceil(actual / block) * block - actual) / np.sum(np.ceil(
 print(f"\nKV memory wasted: contiguous max-length reservation {reserved_waste:.0%}, paged blocks {paged_waste:.1%}")
 
 # 4) Speculative decoding: expected tokens per target pass, and a Monte-Carlo check
-def expected_tokens(alpha, gamma): return (1 - alpha ** (gamma + 1)) / (1 - alpha)
+def expected_tokens(alpha, gamma):
+    return (1 - alpha ** (gamma + 1)) / (1 - alpha)
 def simulate_spec(alpha, gamma, passes=20000):
     total = 0
     for _ in range(passes):
         accepted = 0
-        while accepted < gamma and rng.random() < alpha: accepted += 1
+        while accepted < gamma and rng.random() < alpha:
+            accepted += 1
         total += accepted + 1                                             # +1: the target's own token (correction or bonus)
     return total / passes
 for alpha, gamma in [(0.8, 4), (0.5, 3), (0.9, 8)]:

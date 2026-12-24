@@ -146,73 +146,143 @@ Embedding 1 million documents through an API with a limit of 3,000 requests/minu
 4. Write results to disk incrementally with document IDs, so a crash resumes instead of restarting.
 5. Check the response headers for remaining quota; slow down when near zero.
 
-## [python] In code
+## [python] Programs for calling an API
+
+### Call a real API
+
+Run this on your own computer, after `pip install requests`. The site used here is a free practice API.
+
+```pysnippet
+import requests
+
+response = requests.get("https://jsonplaceholder.typicode.com/posts/1", timeout=10)
+print(response.status_code)         # 200 means OK
+print(response.json()["title"])
+
+new_post = {"title": "Hello", "body": "My first post", "userId": 1}
+response = requests.post("https://jsonplaceholder.typicode.com/posts", json=new_post, timeout=10)
+print(response.status_code)         # 201 means created
+```
+
+`GET` asks for data. `POST` sends new data. Always set a `timeout`, or your program may wait for ever.
+
+The programs below run in the browser. They use a small pretend server, so you can see both sides of the conversation.
+
+### GET and POST
 
 ```python
-import json, random, time
+books = {1: "Python Basics", 2: "Learn SQL"}
 
-random.seed(4)
+def server(method, path, body=None):
+    """A pretend web server: returns a status code and some data."""
+    if method == "GET" and path == "/books":
+        return 200, books
+    if method == "GET" and path.startswith("/books/"):
+        book_id = int(path.split("/")[-1])
+        if book_id in books:
+            return 200, books[book_id]
+        return 404, "no such book"
+    if method == "POST" and path == "/books":
+        new_id = max(books) + 1
+        books[new_id] = body["title"]
+        return 201, {"id": new_id}
+    return 404, "unknown address"
 
-class FakeAPI:
-    """Simulates an HTTP API: rate limits, transient errors, validation and pagination."""
-    def __init__(self):
-        self.calls = 0
-        self.items = [{"id": i, "text": f"doc {i}"} for i in range(23)]
-    def request(self, method, path, body=None, headers=None):
-        self.calls += 1
-        headers = headers or {}
-        if headers.get("Authorization") != "Bearer test-key":
-            return 401, {"error": {"code": "unauthorized", "message": "missing or invalid API key"}}, {}
-        if path == "/v1/embeddings" and method == "POST":
-            if not body or not isinstance(body.get("input"), list):
-                return 422, {"error": {"code": "invalid_input", "message": "'input' must be a list"}}, {}
-            r = random.random()
-            if r < 0.25:
-                return 429, {"error": {"code": "rate_limited"}}, {"Retry-After": "0.05"}
-            if r < 0.35:
-                return 503, {"error": {"code": "unavailable"}}, {}
-            return 200, {"data": [[len(t) / 10, t.count("o") / 3] for t in body["input"]]}, {}
-        if path.startswith("/v1/documents") and method == "GET":
-            cursor = int(path.split("after=")[1]) if "after=" in path else 0
-            page = self.items[cursor:cursor + 10]
-            nxt = cursor + 10 if cursor + 10 < len(self.items) else None
-            return 200, {"data": page, "next_cursor": nxt}, {}
-        return 404, {"error": {"code": "not_found"}}, {}
+print(server("GET", "/books/1"))
+print(server("GET", "/books/9"))
+print(server("POST", "/books", {"title": "Git Guide"}))
+print(server("GET", "/books"))
+```
 
-RETRYABLE = {429, 500, 502, 503, 504}
+```output
+(200, 'Python Basics')
+(404, 'no such book')
+(201, {'id': 3})
+(200, {1: 'Python Basics', 2: 'Learn SQL', 3: 'Git Guide'})
+```
 
-def call(api, method, path, body=None, max_attempts=5, base=0.02):
-    headers = {"Authorization": "Bearer test-key", "Content-Type": "application/json"}
-    for attempt in range(1, max_attempts + 1):
-        status, data, resp_headers = api.request(method, path, body, headers)
-        if status < 400:
-            return data
-        if status not in RETRYABLE or attempt == max_attempts:
-            raise RuntimeError(f"{method} {path} failed with {status}: {data['error']}")
-        wait = float(resp_headers.get("Retry-After", base * 2 ** (attempt - 1))) + random.uniform(0, base)
-        print(f"  {status} on attempt {attempt}; retrying in {wait:.3f}s")
+### React to the status code
+
+```python
+def explain(status):
+    if 200 <= status < 300:
+        return "success"
+    if status == 401:
+        return "log in or check your API key"
+    if status == 404:
+        return "not found, check the address"
+    if status == 429:
+        return "too many requests, wait and try again"
+    if 400 <= status < 500:
+        return "your request has a mistake"
+    return "the server has a problem, try again later"
+
+for status in [200, 401, 404, 429, 500]:
+    print(status, "->", explain(status))
+```
+
+```output
+200 -> success
+401 -> log in or check your API key
+404 -> not found, check the address
+429 -> too many requests, wait and try again
+500 -> the server has a problem, try again later
+```
+
+### Try again when the server is busy
+
+```python
+import time
+
+replies = iter([503, 503, 200])         # busy twice, then fine
+
+def fetch_with_retry(max_tries=4):
+    wait = 0.1
+    for attempt in range(1, max_tries + 1):
+        status = next(replies)
+        if status == 200:
+            return f"worked on try {attempt}"
+        print(f"try {attempt}: status {status}, waiting {wait:.1f} s")
         time.sleep(wait)
+        wait *= 2                       # wait longer each time
+    return "gave up"
 
-api = FakeAPI()
-print("embeddings:", call(api, "POST", "/v1/embeddings", {"input": ["hello world", "foo"]}))
+print(fetch_with_retry())
+```
 
-try:
-    call(api, "POST", "/v1/embeddings", {"input": "not a list"})
-except RuntimeError as e:
-    print("not retried:", e)
+```output
+try 1: status 503, waiting 0.1 s
+try 2: status 503, waiting 0.2 s
+worked on try 3
+```
 
-status, data, _ = api.request("GET", "/v1/documents", headers={})
-print("without auth:", status, data["error"]["message"])
+### Collect results that come in pages
 
-# Cursor pagination: loop until there is no next page
-docs, cursor = [], 0
-while cursor is not None:
-    page = call(api, "GET", f"/v1/documents?after={cursor}")
-    docs.extend(page["data"]); cursor = page["next_cursor"]
-print(f"fetched {len(docs)} documents in pages; total API calls so far: {api.calls}")
+```python
+all_items = [f"item {n}" for n in range(1, 8)]
 
-# What a JSON request body looks like on the wire
-print(json.dumps({"model": "embed-small", "input": ["hello"]}))
+def get_page(page, size=3):
+    start = (page - 1) * size
+    return all_items[start:start + size]
+
+page = 1
+collected = []
+while True:
+    items = get_page(page)
+    if not items:
+        break                           # an empty page means we are done
+    print("page", page, items)
+    collected.extend(items)
+    page += 1
+
+print("total:", len(collected))
+```
+
+```output
+page 1 ['item 1', 'item 2', 'item 3']
+page 2 ['item 4', 'item 5', 'item 6']
+page 3 ['item 7']
+total: 7
 ```
 
 ## [mistakes] Common mistakes

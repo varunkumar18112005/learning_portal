@@ -143,17 +143,23 @@ def f(p):
     return 0.5 * (p[0] ** 2 + 50 * p[1] ** 2)
 
 def run(name, steps=150):
-    p = np.array([-8.0, 1.0]); v = np.zeros(2); m = np.zeros(2); s = np.zeros(2)
+    p = np.array([-8.0, 1.0])
+    v = np.zeros(2)
+    m = np.zeros(2)
+    s = np.zeros(2)
     for t in range(1, steps + 1):
         g = grad(p)
         if name == "sgd":
             p -= 0.03 * g
         elif name == "momentum":
-            v = 0.9 * v + g; p -= 0.01 * v
+            v = 0.9 * v + g
+            p -= 0.01 * v
         elif name == "rmsprop":
-            s = 0.9 * s + 0.1 * g**2; p -= 0.1 * g / (np.sqrt(s) + 1e-8)
+            s = 0.9 * s + 0.1 * g**2
+            p -= 0.1 * g / (np.sqrt(s) + 1e-8)
         elif name == "adam":
-            m = 0.9 * m + 0.1 * g; s = 0.999 * s + 0.001 * g**2
+            m = 0.9 * m + 0.1 * g
+            s = 0.999 * s + 0.001 * g**2
             mh, sh = m / (1 - 0.9**t), s / (1 - 0.999**t)
             p -= 0.3 * mh / (np.sqrt(sh) + 1e-8)
     return f(p)
@@ -163,9 +169,11 @@ for name in ("sgd", "momentum", "rmsprop", "adam"):
 
 # Adam's update size is invariant to gradient scale
 def adam_first_steps(gs, lr=0.001):
-    m = v = 0.0; out = []
+    m = v = 0.0
+    out = []
     for t, g in enumerate(gs, 1):
-        m = 0.9 * m + 0.1 * g; v = 0.999 * v + 0.001 * g * g
+        m = 0.9 * m + 0.1 * g
+        v = 0.999 * v + 0.001 * g * g
         out.append(lr * (m / (1 - 0.9**t)) / (np.sqrt(v / (1 - 0.999**t)) + 1e-8))
     return np.round(out, 6)
 

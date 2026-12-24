@@ -115,64 +115,140 @@ Lambdas (and nested defs) look up variables **when called**, not when defined. I
 - Don't assign lambdas to names (`f = lambda ...`): use `def f(...)` for a proper name in tracebacks.
 - Prefer comprehensions over `map`/`filter` with lambdas.
 
-## [example] Worked example: choosing the best checkpoint
-
-```pysnippet
-checkpoints = [
-    {"step": 1000, "val_loss": 0.52, "val_acc": 0.81},
-    {"step": 2000, "val_loss": 0.47, "val_acc": 0.84},
-    {"step": 3000, "val_loss": 0.47, "val_acc": 0.85},
-]
-best = min(checkpoints, key=lambda c: (c["val_loss"], -c["val_acc"]))
-```
-
-Steps 2000 and 3000 tie on loss; the second key (negative accuracy) breaks the tie in favour of step 3000. One readable line replaces a manual loop with comparisons.
-
-## [python] In code
+## [example] Worked example: sort products by price
 
 ```python
-from functools import partial, reduce
-from operator import itemgetter
-import math
+products = [("bag", 750), ("pen", 10), ("lamp", 320)]
 
-checkpoints = [
-    {"step": 1000, "val_loss": 0.52, "val_acc": 0.81},
-    {"step": 2000, "val_loss": 0.47, "val_acc": 0.84},
-    {"step": 3000, "val_loss": 0.47, "val_acc": 0.85},
+cheapest_first = sorted(products, key=lambda product: product[1])
+print(cheapest_first)
+
+most_expensive = max(products, key=lambda product: product[1])
+print(most_expensive)
+```
+
+```output
+[('pen', 10), ('lamp', 320), ('bag', 750)]
+('bag', 750)
+```
+
+`key` needs a function that says what to compare. `lambda product: product[1]` is that function: it takes a product and returns its price.
+
+## [python] Programs for lambda functions
+
+### The same function written two ways
+
+```python
+def double(n):
+    return n * 2
+
+double_lambda = lambda n: n * 2
+
+print(double(5))
+print(double_lambda(5))
+```
+
+```output
+10
+10
+```
+
+A lambda has no name and no `return`. The value after the colon is the result. If a function needs a name, use `def`.
+
+### Several inputs
+
+```python
+area = lambda width, height: width * height
+print(area(4, 5))
+```
+
+```output
+20
+```
+
+### Sort a list of dictionaries
+
+```python
+students = [
+    {"name": "Asha", "marks": 82},
+    {"name": "Ben", "marks": 67},
+    {"name": "Chen", "marks": 91},
 ]
-best = min(checkpoints, key=lambda c: (c["val_loss"], -c["val_acc"]))
-print("best checkpoint:", best["step"])
-print("by step, descending:", [c["step"] for c in sorted(checkpoints, key=itemgetter("step"), reverse=True)])
 
-words = ["Transformer", "attention", "GPU", "embedding"]
-print(sorted(words), sorted(words, key=str.lower), sorted(words, key=len))
+for s in sorted(students, key=lambda s: s["marks"], reverse=True):
+    print(s["name"], s["marks"])
+```
 
-# map/filter vs comprehension
-nums = [-2, -1, 0, 1, 2, 3]
-print(list(map(lambda x: x * 2, filter(lambda x: x > 0, nums))), [x * 2 for x in nums if x > 0])
-print("product:", reduce(lambda a, b: a * b, [1, 2, 3, 4], 1), math.prod([1, 2, 3, 4]))
+```output
+Chen 91
+Asha 82
+Ben 67
+```
 
-# Late-binding gotcha and fix
-late = [lambda: i for i in range(3)]
-bound = [lambda i=i: i for i in range(3)]
-print("late binding:", [f() for f in late], " bound:", [f() for f in bound])
+### Sort by two things
 
-# Warmup learning-rate schedule as a lambda (like torch LambdaLR)
-warmup = lambda step: min(1.0, (step + 1) / 100)
-print("lr multipliers:", [round(warmup(s), 2) for s in (0, 49, 99, 500)])
+Highest marks first, and by name when the marks are equal:
 
-# partial: pre-fill arguments
-def tokenize(text, lower=True, max_len=5):
-    toks = (text.lower() if lower else text).split()
-    return toks[:max_len]
-tok_cased = partial(tokenize, lower=False, max_len=3)
-print(tokenize("The Quick Brown Fox Jumps Over"), tok_cased("The Quick Brown Fox Jumps Over"))
+```python
+students = [("Ben", 82), ("Asha", 82), ("Chen", 91)]
+print(sorted(students, key=lambda s: (-s[1], s[0])))
+```
 
-# Nearest document by cosine similarity using a key function
-docs = {"cats": [0.9, 0.1], "cars": [0.1, 0.95], "pets": [0.8, 0.3]}
-query = [0.85, 0.2]
-cos = lambda a, b: sum(x * y for x, y in zip(a, b)) / (math.hypot(*a) * math.hypot(*b))
-print("most similar:", max(docs, key=lambda name: cos(docs[name], query)))
+```output
+[('Chen', 91), ('Asha', 82), ('Ben', 82)]
+```
+
+### map and filter
+
+`map` changes every item. `filter` keeps the items that pass a test.
+
+```python
+numbers = [1, 2, 3, 4, 5, 6]
+
+print(list(map(lambda n: n * 10, numbers)))
+print(list(filter(lambda n: n % 2 == 0, numbers)))
+
+# A list comprehension does the same and is often easier to read
+print([n * 10 for n in numbers if n % 2 == 0])
+```
+
+```output
+[10, 20, 30, 40, 50, 60]
+[2, 4, 6]
+[20, 40, 60]
+```
+
+### A small menu of actions
+
+```python
+actions = {
+    "add": lambda a, b: a + b,
+    "subtract": lambda a, b: a - b,
+    "multiply": lambda a, b: a * b,
+}
+
+print(actions["add"](6, 3))
+print(actions["multiply"](6, 3))
+```
+
+```output
+9
+18
+```
+
+### A surprise with lambdas in a loop
+
+```python
+functions = [lambda: i for i in range(3)]
+print([f() for f in functions])         # all of them see the last i
+
+functions = [lambda i=i: i for i in range(3)]
+print([f() for f in functions])         # i=i saves the current value
+```
+
+```output
+[2, 2, 2]
+[0, 1, 2]
 ```
 
 ## [mistakes] Common mistakes

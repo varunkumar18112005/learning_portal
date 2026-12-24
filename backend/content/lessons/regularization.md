@@ -135,9 +135,11 @@ import numpy as np
 rng = np.random.default_rng(0)
 n, d = 60, 30                                  # few examples, many features
 X = rng.normal(size=(n, d))
-w_true = np.zeros(d); w_true[:5] = [3, -2, 1.5, 0, 1]   # only a few matter
+w_true = np.zeros(d)
+w_true[:5] = [3, -2, 1.5, 0, 1]   # only a few matter
 y = X @ w_true + rng.normal(0, 1, n)
-Xte = rng.normal(size=(2000, d)); yte = Xte @ w_true + rng.normal(0, 1, 2000)
+Xte = rng.normal(size=(2000, d))
+yte = Xte @ w_true + rng.normal(0, 1, 2000)
 
 def ridge(X, y, lam):
     return np.linalg.solve(X.T @ X + lam * np.eye(X.shape[1]), X.T @ y)
@@ -160,8 +162,10 @@ for lam in (1, 10, 30):
     print(f"lasso lambda={lam:<3} test MSE: {mse(w):.3f}  non-zero weights: {np.sum(np.abs(w) > 1e-8)}")
 
 # Early stopping: track validation loss while running gradient descent
-Xva = rng.normal(size=(500, d)); yva = Xva @ w_true + rng.normal(0, 1, 500)
-w = np.zeros(d); best = (np.inf, 0)
+Xva = rng.normal(size=(500, d))
+yva = Xva @ w_true + rng.normal(0, 1, 500)
+w = np.zeros(d)
+best = (np.inf, 0)
 for step in range(1, 3001):
     w -= 0.01 * 2 * X.T @ (X @ w - y) / n
     val = np.mean((Xva @ w - yva) ** 2)

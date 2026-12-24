@@ -1,6 +1,6 @@
 ---
 slug: python-oop
-summary: Object-oriented programming bundles data and the functions that act on it into classes. Classes, objects, __init__, methods, attributes, dunder methods and dataclasses are how PyTorch models, scikit-learn estimators and most AI libraries are built.
+summary: "A class groups data with the functions that work on it. Learn to write classes, create objects and give each object its own data."
 difficulty: intermediate
 minutes: 40
 prerequisites: [python-functions, python-collections]
@@ -8,12 +8,12 @@ visualizations: []
 next: inheritance
 tags: [python, oop, classes, objects, methods, init, self, dunder, dataclasses]
 practice:
-  - q: "Write a class RunningMean with add(x) and a mean property that tracks a running average without storing all values."
-    solution: "class RunningMean:\n    def __init__(self):\n        self.n = 0\n        self.total = 0.0\n    def add(self, x):\n        self.n += 1\n        self.total += x\n    @property\n    def mean(self):\n        return self.total / self.n if self.n else 0.0"
+  - q: "Write a class Counter with a method add() that increases a number by 1 and a method reset() that sets it back to 0."
+    solution: "class Counter:\n    def __init__(self):\n        self.value = 0\n\n    def add(self):\n        self.value += 1\n\n    def reset(self):\n        self.value = 0"
   - q: "What's the difference between a class attribute and an instance attribute? Show a bug that comes from a mutable class attribute."
     solution: "Class attributes are shared by all instances; instance attributes (set via self.x in __init__) belong to one object. Bug: class Model: layers = [] — then m1.layers.append('conv') also shows up in m2.layers. Initialise mutable state in __init__: self.layers = []."
-  - q: "Implement __len__ and __getitem__ on a TextDataset class wrapping a list of (text, label) pairs. Why are these two methods enough for PyTorch's DataLoader?"
-    solution: "class TextDataset:\n    def __init__(self, pairs): self.pairs = pairs\n    def __len__(self): return len(self.pairs)\n    def __getitem__(self, i): return self.pairs[i]\nA map-style dataset only needs to report its size and return item i; the DataLoader handles shuffling, batching and workers using those two methods (duck typing)."
+  - q: "Write a class Playlist that stores songs, can add a song, and works with len()."
+    solution: "class Playlist:\n    def __init__(self):\n        self.songs = []\n\n    def add(self, song):\n        self.songs.append(song)\n\n    def __len__(self):\n        return len(self.songs)"
 interview:
   - q: "What is `self` in Python methods?"
     a: "self is the instance the method was called on, passed automatically as the first argument: obj.method(x) is equivalent to Class.method(obj, x). It gives methods access to the object's attributes and other methods. It's a convention, not a keyword, but always use the name self."
@@ -146,102 +146,192 @@ Auto-generates `__init__`, `__repr__` and `__eq__`. `frozen=True` makes instance
 
 Build objects from other objects ("has-a") rather than deep inheritance trees ("is-a"). A `Trainer` *has* a model, an optimiser and a data loader.
 
-## [example] Worked example: a tiny estimator in scikit-learn style
-
-```pysnippet
-class MeanRegressor:
-    def fit(self, X, y):
-        self.mean_ = sum(y) / len(y)     # learned attribute (trailing underscore)
-        return self                      # allows chaining
-    def predict(self, X):
-        return [self.mean_] * len(X)
-```
-
-- `MeanRegressor().fit(X_train, y_train).predict(X_test)` works because `fit` returns `self`.
-- The learned state lives on the object; you can save it, inspect `mean_`, or swap it for another estimator with the same interface — which is exactly why sklearn pipelines and grid search can treat all models uniformly.
-
-## [python] In code
+## [example] Worked example: a bank account
 
 ```python
-from dataclasses import dataclass, field
+class BankAccount:
+    def __init__(self, owner, balance=0):
+        self.owner = owner
+        self.balance = balance
 
-class RunningMean:
-    """Track a running average without storing every value."""
-    def __init__(self):
-        self.n, self.total = 0, 0.0
-    def add(self, x):
-        self.n += 1; self.total += x
-        return self
-    @property
-    def mean(self):
-        return self.total / self.n if self.n else 0.0
-    def __repr__(self):
-        return f"RunningMean(n={self.n}, mean={self.mean:.3f})"
+    def deposit(self, amount):
+        self.balance += amount
 
-rm = RunningMean()
-for loss in [0.9, 0.7, 0.65, 0.6]:
-    rm.add(loss)
-print(rm, rm.mean)
+    def withdraw(self, amount):
+        if amount > self.balance:
+            print("Not enough money")
+        else:
+            self.balance -= amount
 
-class TextDataset:
-    def __init__(self, pairs):
-        self.pairs = list(pairs)
+asha = BankAccount("Asha", 500)
+ben = BankAccount("Ben")
+
+asha.deposit(200)
+asha.withdraw(1000)
+asha.withdraw(100)
+
+print(asha.owner, asha.balance)
+print(ben.owner, ben.balance)
+```
+
+```output
+Not enough money
+Asha 600
+Ben 0
+```
+
+`BankAccount` is the **class** (the plan). `asha` and `ben` are **objects** made from it. Each object keeps its own balance.
+
+## [python] Programs for classes and objects
+
+### The smallest useful class
+
+```python
+class Dog:
+    def __init__(self, name):
+        self.name = name            # stored on this object
+
+    def bark(self):
+        print(self.name, "says woof")
+
+first = Dog("Bruno")
+second = Dog("Lucy")
+first.bark()
+second.bark()
+```
+
+```output
+Bruno says woof
+Lucy says woof
+```
+
+`__init__` runs when you create an object. `self` means "this object".
+
+### Methods that calculate something
+
+```python
+class Rectangle:
+    def __init__(self, width, height):
+        self.width = width
+        self.height = height
+
+    def area(self):
+        return self.width * self.height
+
+    def perimeter(self):
+        return 2 * (self.width + self.height)
+
+room = Rectangle(5, 4)
+print("area:", room.area())
+print("perimeter:", room.perimeter())
+```
+
+```output
+area: 20
+perimeter: 18
+```
+
+### Print an object in a readable way
+
+```python
+class Book:
+    def __init__(self, title, pages):
+        self.title = title
+        self.pages = pages
+
+    def __str__(self):
+        return f"{self.title} ({self.pages} pages)"
+
     def __len__(self):
-        return len(self.pairs)
-    def __getitem__(self, i):
-        return self.pairs[i]
+        return self.pages
 
-ds = TextDataset([("great film", 1), ("boring", 0), ("loved it", 1)])
-print(len(ds), ds[0], [label for _, label in ds])        # iteration works via __getitem__
+book = Book("Python Basics", 320)
+print(book)
+print(len(book))
+```
 
-class Linear:
-    """A callable object, like a PyTorch layer."""
-    def __init__(self, w, b):
-        self.w, self.b = w, b
-    def __call__(self, x):
-        return [self.w * xi + self.b for xi in x]
+```output
+Python Basics (320 pages)
+320
+```
 
-layer = Linear(2.0, 1.0)
-print(layer([1, 2, 3]))
+Methods with double underscores let your object work with built-in functions like `print` and `len`.
 
-class MeanRegressor:
-    def fit(self, X, y):
-        self.mean_ = sum(y) / len(y)
-        return self
-    def predict(self, X):
-        return [self.mean_] * len(X)
+### Shared data and own data
 
-print(MeanRegressor().fit([[1], [2], [3]], [10, 20, 30]).predict([[4], [5]]))
+```python
+class Student:
+    school = "Green Valley"         # shared by every student
+
+    def __init__(self, name):
+        self.name = name            # different for each student
+        self.marks = []             # a new list for each student
+
+a = Student("Asha")
+b = Student("Ben")
+a.marks.append(90)
+
+print(a.name, a.school, a.marks)
+print(b.name, b.school, b.marks)
+```
+
+```output
+Asha Green Valley [90]
+Ben Green Valley []
+```
+
+Create lists inside `__init__`. A list written next to `school` would be shared by all students.
+
+### Objects that hold other objects
+
+```python
+class Item:
+    def __init__(self, name, price):
+        self.name = name
+        self.price = price
+
+class Cart:
+    def __init__(self):
+        self.items = []
+
+    def add(self, item):
+        self.items.append(item)
+
+    def total(self):
+        return sum(item.price for item in self.items)
+
+cart = Cart()
+cart.add(Item("Pen", 10))
+cart.add(Item("Bag", 750))
+print("items:", len(cart.items), "total:", cart.total())
+```
+
+```output
+items: 2 total: 760
+```
+
+### dataclass: less typing for classes that hold data
+
+```python
+from dataclasses import dataclass
 
 @dataclass
-class TrainConfig:
-    lr: float = 3e-4
-    epochs: int = 10
-    layers: list = field(default_factory=lambda: [64, 64])
+class Product:
+    name: str
+    price: float
+    in_stock: bool = True
 
-a, b = TrainConfig(), TrainConfig(lr=1e-3)
-a.layers.append(32)
-print(a, b, a == TrainConfig(layers=[64, 64, 32]))
-
-# The shared mutable class attribute bug
-class BadModel:
-    layers = []
-class GoodModel:
-    def __init__(self):
-        self.layers = []
-m1, m2 = BadModel(), BadModel(); m1.layers.append("conv")
-g1, g2 = GoodModel(), GoodModel(); g1.layers.append("conv")
-print("bad shares state:", m2.layers, " good:", g2.layers)
-
-class Temperature:
-    def __init__(self, celsius): self.celsius = celsius
-    @property
-    def fahrenheit(self): return self.celsius * 9 / 5 + 32
-    @classmethod
-    def from_fahrenheit(cls, f): return cls((f - 32) * 5 / 9)
-t = Temperature.from_fahrenheit(212)
-print(t.celsius, t.fahrenheit)
+p = Product("Lamp", 899.0)
+print(p)
+print(p == Product("Lamp", 899.0))
 ```
+
+```output
+Product(name='Lamp', price=899.0, in_stock=True)
+True
+```
+
+Python writes `__init__`, the readable printout and the `==` check for you.
 
 ## [mistakes] Common mistakes
 

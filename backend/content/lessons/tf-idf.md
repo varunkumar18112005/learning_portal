@@ -126,7 +126,8 @@ docs = ["the cat sat", "the cat ran", "the dog ran fast"]
 
 # TF-IDF from scratch (unsmoothed idf, raw counts)
 vocab = sorted({w for d in docs for w in d.split()})
-N = len(docs); df = {t: sum(t in d.split() for d in docs) for t in vocab}
+N = len(docs)
+df = {t: sum(t in d.split() for d in docs) for t in vocab}
 idf = {t: np.log(N / df[t]) for t in vocab}
 print("idf:", {t: round(float(v), 3) for t, v in idf.items()})
 for d in docs:
@@ -152,11 +153,13 @@ corpus = ["reset your password from the account settings page",
           "how to reset a forgotten password",
           "billing questions and invoices"]
 tokenized = [d.split() for d in corpus]
-avgdl = np.mean([len(t) for t in tokenized]); Nd = len(corpus)
+avgdl = np.mean([len(t) for t in tokenized])
+Nd = len(corpus)
 def bm25(query, k1=1.5, b=0.75):
     scores = []
     for toks in tokenized:
-        tf = Counter(toks); s = 0.0
+        tf = Counter(toks)
+        s = 0.0
         for t in query.split():
             n_t = sum(t in d for d in tokenized)
             idf_t = np.log((Nd - n_t + 0.5) / (n_t + 0.5) + 1)
@@ -176,9 +179,11 @@ texts = ["refund my order please", "my payment failed twice", "charged twice for
          "app crashes on login", "cannot log in to my account", "the app freezes when uploading", "error 500 on the website",
          "where is my refund", "billing address update", "password reset link broken", "page not loading on mobile"]
 labels = ["billing"] * 4 + ["technical"] * 4 + ["billing", "billing", "technical", "technical"]
-vec = TfidfVectorizer(); Xc = vec.fit_transform(texts)
+vec = TfidfVectorizer()
+Xc = vec.fit_transform(texts)
 clf = LogisticRegression(C=10, max_iter=1000).fit(Xc, labels)
-coef = clf.coef_[0]; names = vec.get_feature_names_out()
+coef = clf.coef_[0]
+names = vec.get_feature_names_out()
 print("\ncross-validated accuracy:", round(cross_val_score(LogisticRegression(C=10, max_iter=1000), Xc, labels, cv=3).mean(), 3))
 print("most 'technical' words:", list(names[np.argsort(coef)[-5:]][::-1]))
 print("most 'billing' words:  ", list(names[np.argsort(coef)[:5]]))

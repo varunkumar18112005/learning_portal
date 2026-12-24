@@ -109,3 +109,11 @@ def test_jwks_request_does_not_use_urllib_user_agent():
     client = clerk_auth._jwks_client("sk_test_example")
     assert client.headers["User-Agent"] == clerk_auth.USER_AGENT
     clerk_auth._jwks_client.cache_clear()
+
+
+def test_new_google_user_is_asked_for_a_goal_once(_app, clerk_on):
+    clerk_on["current"] = clerk_user("goal@example.com")
+    c = TestClient(_app)
+    assert c.post("/api/auth/clerk", json={"token": make_token()}).json()["profile"]["needs_goal"] is True
+    profile = c.patch("/api/auth/me", json={"target_role": "data_analyst"}).json()["profile"]
+    assert profile["needs_goal"] is False and profile["track"] == "data-analyst"

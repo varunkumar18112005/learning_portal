@@ -144,8 +144,10 @@ from sklearn.model_selection import train_test_split
 
 # Worked example: forward pass by hand
 x = np.array([1.0, 2.0])
-W1 = np.array([[0.5, -1], [1, 0.5], [-0.5, 0.5]]); b1 = np.array([0, 0, 0.5])
-W2 = np.array([1, -0.5, 2]); b2 = -1.0
+W1 = np.array([[0.5, -1], [1, 0.5], [-0.5, 0.5]])
+b1 = np.array([0, 0, 0.5])
+W2 = np.array([1, -0.5, 2])
+b2 = -1.0
 h = np.maximum(0, W1 @ x + b1)
 out = 1 / (1 + np.exp(-(W2 @ h + b2)))
 print("hidden pre-activation:", W1 @ x + b1, "-> ReLU:", h, "-> output:", out)
@@ -161,22 +163,31 @@ X, y = make_moons(n_samples=1000, noise=0.2, random_state=0)
 X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.3, random_state=0)
 rng = np.random.default_rng(0)
 H = 16
-W1 = rng.normal(0, np.sqrt(2 / 2), (2, H)); b1 = np.zeros(H)
-W2 = rng.normal(0, np.sqrt(1 / H), (H, 1)); b2 = np.zeros(1)
+W1 = rng.normal(0, np.sqrt(2 / 2), (2, H))
+b1 = np.zeros(H)
+W2 = rng.normal(0, np.sqrt(1 / H), (H, 1))
+b2 = np.zeros(1)
 sigmoid = lambda z: 1 / (1 + np.exp(-z))
 lr = 0.5
 for epoch in range(2001):
     # forward
-    z1 = X_tr @ W1 + b1; a1 = np.maximum(0, z1)
+    z1 = X_tr @ W1 + b1
+    a1 = np.maximum(0, z1)
     p = sigmoid(a1 @ W2 + b2).ravel()
     loss = -np.mean(y_tr * np.log(p + 1e-9) + (1 - y_tr) * np.log(1 - p + 1e-9))
     # backward (chain rule)
     d_logit = (p - y_tr)[:, None] / len(y_tr)
-    dW2 = a1.T @ d_logit; db2 = d_logit.sum(axis=0)
-    d_a1 = d_logit @ W2.T; d_z1 = d_a1 * (z1 > 0)
-    dW1 = X_tr.T @ d_z1; db1 = d_z1.sum(axis=0)
+    dW2 = a1.T @ d_logit
+    db2 = d_logit.sum(axis=0)
+    d_a1 = d_logit @ W2.T
+    d_z1 = d_a1 * (z1 > 0)
+    dW1 = X_tr.T @ d_z1
+    db1 = d_z1.sum(axis=0)
     # update
-    W1 -= lr * dW1; b1 -= lr * db1; W2 -= lr * dW2; b2 -= lr * db2
+    W1 -= lr * dW1
+    b1 -= lr * db1
+    W2 -= lr * dW2
+    b2 -= lr * db2
     if epoch % 500 == 0:
         print(f"epoch {epoch:4d}: training loss {loss:.3f}")
 

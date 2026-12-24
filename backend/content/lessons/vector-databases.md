@@ -116,22 +116,32 @@ normalise = lambda M: M / np.linalg.norm(M, axis=-1, keepdims=True)
 
 # 1) A minimal vector store: upsert, delete, filtered exact search
 class VectorStore:
-    def __init__(self, dim): self.ids, self.vecs, self.meta, self.dim = [], np.empty((0, dim), np.float32), [], dim
+    def __init__(self, dim):
+        self.ids, self.vecs, self.meta, self.dim = [], np.empty((0, dim), np.float32), [], dim
     def upsert(self, id_, vec, meta):
-        if id_ in self.ids: self.delete(id_)
-        self.ids.append(id_); self.vecs = np.vstack([self.vecs, normalise(vec)[None]]); self.meta.append(meta)
+        if id_ in self.ids:
+            self.delete(id_)
+        self.ids.append(id_)
+        self.vecs = np.vstack([self.vecs, normalise(vec)[None]])
+        self.meta.append(meta)
     def delete(self, id_):
-        i = self.ids.index(id_); self.ids.pop(i); self.meta.pop(i); self.vecs = np.delete(self.vecs, i, axis=0)
+        i = self.ids.index(id_)
+        self.ids.pop(i)
+        self.meta.pop(i)
+        self.vecs = np.delete(self.vecs, i, axis=0)
     def query(self, vec, k=3, where=None):
         mask = np.array([all(m.get(f) == v for f, v in (where or {}).items()) for m in self.meta])
-        scores = np.where(mask, self.vecs @ normalise(vec), -np.inf); top = np.argsort(-scores)[:k]
+        scores = np.where(mask, self.vecs @ normalise(vec), -np.inf)
+        top = np.argsort(-scores)[:k]
         return [(self.ids[i], round(float(scores[i]), 3), self.meta[i]) for i in top if np.isfinite(scores[i])]
 store = VectorStore(8)
 for i in range(6):
     store.upsert(f"doc{i}", rng.normal(size=8), {"lang": "de" if i % 3 == 0 else "en", "tenant": i % 2})
 q = rng.normal(size=8)
-print("top-3:", store.query(q)); print("lang=de:", store.query(q, where={"lang": "de"}))
-store.delete("doc0"); print("after deleting doc0, lang=de:", store.query(q, where={"lang": "de"}))
+print("top-3:", store.query(q))
+print("lang=de:", store.query(q, where={"lang": "de"}))
+store.delete("doc0")
+print("after deleting doc0, lang=de:", store.query(q, where={"lang": "de"}))
 
 # 2) Data for index experiments: clustered vectors with a rare 'de' language tag (2%)
 N, d = 6000, 48
@@ -142,7 +152,8 @@ exact = np.argsort(-(Q @ X.T), axis=1)[:, :10]
 recall = lambda found: np.mean([len(set(f) & set(e)) / 10 for f, e in zip(found, exact)])
 
 # Post-filtering vs filtered search with an over-fetching ANN (here: IVF top-100 candidates)
-km = KMeans(60, n_init=1, random_state=0).fit(X); lists = [np.where(km.labels_ == c)[0] for c in range(60)]
+km = KMeans(60, n_init=1, random_state=0).fit(X)
+lists = [np.where(km.labels_ == c)[0] for c in range(60)]
 def ivf(qv, k, nprobe=4):
     cand = np.concatenate([lists[c] for c in np.argsort(-(km.cluster_centers_ @ qv))[:nprobe]])
     return cand[np.argsort(-(X[cand] @ qv))[:k]]
@@ -156,35 +167,49 @@ def knn_graph(X, M=12, chunk=1000):
     nbrs = np.empty((len(X), M), int)
     for s in range(0, len(X), chunk):
         sims = X[s:s + chunk] @ X.T
-        for r in range(len(sims)): sims[r, s + r] = -np.inf
+        for r in range(len(sims)):
+            sims[r, s + r] = -np.inf
         nbrs[s:s + chunk] = np.argsort(-sims, axis=1)[:, :M]
     rand = rng.integers(0, len(X), (len(X), 4))                         # a few long-range links help navigation
     return np.hstack([nbrs, rand])
 G = knn_graph(X)
 def graph_search(qv, k=10, ef=20, entry=0):
-    visited = {entry}; cand = [(float(X[entry] @ qv), entry)]; best = list(cand); evals = 1
+    visited = {entry}
+    cand = [(float(X[entry] @ qv), entry)]
+    best = list(cand)
+    evals = 1
     while cand:
-        cand.sort(reverse=True); score, node = cand.pop(0)
-        if len(best) >= ef and score < min(best)[0]: break
+        cand.sort(reverse=True)
+        score, node = cand.pop(0)
+        if len(best) >= ef and score < min(best)[0]:
+            break
         for nb in G[node]:
-            if nb in visited: continue
-            visited.add(nb); s = float(X[nb] @ qv); evals += 1
+            if nb in visited:
+                continue
+            visited.add(nb)
+            s = float(X[nb] @ qv)
+            evals += 1
             if len(best) < ef or s > min(best)[0]:
-                cand.append((s, nb)); best.append((s, nb)); best.sort(reverse=True); best = best[:ef]
+                cand.append((s, nb))
+                best.append((s, nb))
+                best.sort(reverse=True)
+                best = best[:ef]
     return [i for _, i in sorted(best, reverse=True)[:k]], evals
 for ef in [10, 20, 50, 100]:
     res = [graph_search(qv, ef=ef) for qv in Q]
     print(f"graph search ef={ef:3d}: recall@10 {recall([r for r, _ in res]):.3f}, distance computations {np.mean([e for _, e in res]):,.0f} of {N:,}")
 
 # 4) Product quantisation: 48 dims -> 8 sub-vectors x 1 byte (256 centroids each) = 8 bytes per vector
-m, ks = 8, 256; sub = d // m
+m, ks = 8, 256
+sub = d // m
 books = [KMeans(ks, n_init=1, random_state=0).fit(X[:, j * sub:(j + 1) * sub]) for j in range(m)]
 codes = np.stack([b.labels_ for b in books], axis=1).astype(np.uint8)
 def pq_search(qv, k=10, rescore=0):
     tables = np.stack([b.cluster_centers_ @ qv[j * sub:(j + 1) * sub] for j, b in enumerate(books)])   # m x 256
     approx = tables[np.arange(m), codes].sum(1)                                                          # asymmetric distance
     if rescore:
-        cand = np.argsort(-approx)[:rescore]; return cand[np.argsort(-(X[cand] @ qv))[:k]]
+        cand = np.argsort(-approx)[:rescore]
+        return cand[np.argsort(-(X[cand] @ qv))[:k]]
     return np.argsort(-approx)[:k]
 print(f"\nPQ: {X.nbytes / N:.0f} bytes -> {codes.nbytes / N:.0f} bytes per vector ({X.nbytes / codes.nbytes:.0f}x smaller)")
 print(f"PQ recall@10 {recall([pq_search(qv) for qv in Q]):.3f}; with rescoring of top-100 on full vectors {recall([pq_search(qv, rescore=100) for qv in Q]):.3f}")

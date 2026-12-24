@@ -1,6 +1,6 @@
 ---
 slug: python-collections
-summary: Lists, tuples, sets and dictionaries are Python's workhorse data structures. Choosing the right one — and knowing their costs — makes code faster and clearer, from building vocabularies to batching data and storing configs.
+summary: "Lists, tuples, sets and dictionaries hold many values together. Learn what each one is good for and how to choose between them."
 difficulty: beginner
 minutes: 40
 prerequisites: [python-variables, python-loops]
@@ -10,10 +10,10 @@ tags: [python, list, tuple, set, dict, collections, counter, defaultdict, comple
 practice:
   - q: "Count word frequencies in a sentence and print the 3 most common words."
     solution: "from collections import Counter; Counter(text.lower().split()).most_common(3). Without Counter: counts = {}; for w in words: counts[w] = counts.get(w, 0) + 1; sorted(counts.items(), key=lambda kv: kv[1], reverse=True)[:3]."
-  - q: "You need to check, for each of 1 million incoming tokens, whether it's in a vocabulary of 50,000 words. Which data structure should hold the vocabulary and why?"
-    solution: "A set (or dict mapping word → id). Membership is O(1) on average via hashing; a list would be O(n) per lookup — 50,000 comparisons each, ~5×10¹⁰ in total."
-  - q: "Group a list of (label, text) pairs into a dict mapping each label to a list of texts."
-    solution: "from collections import defaultdict; groups = defaultdict(list); for label, text in pairs: groups[label].append(text). Or with a plain dict: groups.setdefault(label, []).append(text)."
+  - q: "You have a list of 10,000 blocked phone numbers and must check every incoming call against it. Which collection should hold the numbers, and why?"
+    solution: "A set. Checking `number in blocked` is almost instant in a set, while a list is searched from the start every time."
+  - q: "Group the words ['tea', 'sun', 'book', 'pen', 'lamp'] by their length in a dictionary."
+    solution: "groups = {}\nfor word in words:\n    groups.setdefault(len(word), []).append(word)\nprint(groups)  # {3: ['tea', 'sun', 'pen'], 4: ['book', 'lamp']}"
 interview:
   - q: "Compare lists, tuples, sets and dicts."
     a: "List: ordered, mutable, allows duplicates; O(1) index and append, O(n) membership and insert at the front. Tuple: ordered, immutable, hashable if its contents are, lighter; used for fixed records and dict keys. Set: unordered, unique, mutable, O(1) average membership/add/remove, set algebra. Dict: key→value mapping with unique hashable keys, insertion-ordered (3.7+), O(1) average lookup/insert/delete."
@@ -79,9 +79,13 @@ The `collections` module adds specialised versions: `Counter`, `defaultdict`, `d
 
 ```pysnippet
 xs = [3, 1, 2]
-xs.append(4); xs.extend([5, 6]); xs.insert(0, 0)
-xs.pop(); xs.remove(3)            # remove by index (end) / by value
-xs.sort(); sorted(xs, reverse=True)
+xs.append(4)
+xs.extend([5, 6])
+xs.insert(0, 0)
+xs.pop()
+xs.remove(3)            # remove by index (end) / by value
+xs.sort()
+sorted(xs, reverse=True)
 xs[1:3], len(xs), xs.index(2), xs.count(1)
 ```
 
@@ -102,7 +106,8 @@ Immutable and hashable (if contents are), so they can be dict keys or set member
 ```pysnippet
 a, b = {1, 2, 3}, {2, 3, 4}
 a | b, a & b, a - b, a ^ b        # union, intersection, difference, symmetric difference
-a.add(5); a.discard(9)
+a.add(5)
+a.discard(9)
 ```
 
 `{}` is an empty **dict**; use `set()` for an empty set. Elements must be hashable.
@@ -140,73 +145,183 @@ Hash-table lookups are O(1) on average. Keys must be hashable.
 
 `list(xs)`, `xs[:]`, `d.copy()` are **shallow**: nested lists/dicts are shared. Use `copy.deepcopy` for independent nested structures. Avoid `[[0] * 3] * 3` — it repeats the same inner list three times.
 
-## [example] Worked example: building a vocabulary
+## [example] Worked example: a shopping cart
 
-Corpus: `["the cat sat", "the dog sat", "a cat ran"]`.
-
-1. Count tokens: `Counter` → the: 2, cat: 2, sat: 2, dog: 1, a: 1, ran: 1.
-2. Keep tokens with count ≥ 2, add special tokens: `["<pad>", "<unk>", "the", "cat", "sat"]`.
-3. Map to ids: `{tok: i for i, tok in enumerate(tokens)}` → `{"<pad>": 0, "<unk>": 1, "the": 2, "cat": 3, "sat": 4}`.
-4. Encode "the dog sat": `[vocab.get(t, vocab["<unk>"]) for t in sentence.split()]` → `[2, 1, 4]`.
-
-Every lookup is an O(1) dict access, so encoding millions of tokens stays fast.
-
-## [python] In code
+A dictionary links each item to its price, and a list holds what you put in the cart.
 
 ```python
-from collections import Counter, defaultdict, deque, namedtuple
-import time
+prices = {"bread": 40, "milk": 30, "eggs": 60}
+cart = ["milk", "bread", "milk"]
 
-corpus = ["the cat sat", "the dog sat", "a cat ran"]
-counts = Counter(tok for line in corpus for tok in line.split())
-print("counts:", counts.most_common(3))
+total = 0
+for item in cart:
+    total += prices[item]
 
-tokens = ["<pad>", "<unk>"] + [t for t, c in counts.items() if c >= 2]
-vocab = {tok: i for i, tok in enumerate(tokens)}
-encode = lambda s: [vocab.get(t, vocab["<unk>"]) for t in s.split()]
-print("vocab:", vocab, " encode('the dog sat'):", encode("the dog sat"))
-
-# Grouping with defaultdict
-pairs = [("spam", "win money"), ("ham", "see you at 5"), ("spam", "free prize")]
-groups = defaultdict(list)
-for label, text in pairs:
-    groups[label].append(text)
-print(dict(groups))
-
-# Sets: uniqueness and algebra
-a, b = {"cat", "dog", "fish"}, {"dog", "bird"}
-print("union", a | b, "intersection", a & b, "difference", a - b)
-
-# Tuples as dict keys (e.g. bigram counts)
-bigrams = Counter(zip("the cat sat on the cat".split(), "the cat sat on the cat".split()[1:]))
-print("bigram ('the','cat'):", bigrams[("the", "cat")])
-
-# deque as a bounded chat history
-history = deque(maxlen=3)
-for msg in ["hi", "how are you", "tell me a joke", "another one"]:
-    history.append(msg)
-print("last 3 messages:", list(history))
-
-Point = namedtuple("Point", "x y")
-p = Point(3, 4)
-print(p, p.x, (p.x**2 + p.y**2) ** 0.5)
-
-# Membership speed: list vs set
-vocab_list = [f"w{i}" for i in range(50_000)]; vocab_set = set(vocab_list)
-queries = [f"w{i}" for i in range(0, 100_000, 50)]
-t = time.perf_counter(); hits_l = sum(q in vocab_list for q in queries); tl = time.perf_counter() - t
-t = time.perf_counter(); hits_s = sum(q in vocab_set for q in queries); ts = time.perf_counter() - t
-print(f"list: {tl * 1e3:.1f} ms, set: {ts * 1e3:.3f} ms, same hits: {hits_l == hits_s}")
-
-# The nested-list pitfall
-grid_bad = [[0] * 3] * 3; grid_bad[0][0] = 1
-grid_ok = [[0] * 3 for _ in range(3)]; grid_ok[0][0] = 1
-print("bad:", grid_bad, " ok:", grid_ok)
-
-# Merging configs
-defaults = {"lr": 1e-3, "epochs": 10}; overrides = {"lr": 3e-4}
-print({**defaults, **overrides}, defaults | overrides)
+print("Cart:", cart)
+print("Total:", total)
+print("Different items:", len(set(cart)))
 ```
+
+```output
+Cart: ['milk', 'bread', 'milk']
+Total: 100
+Different items: 2
+```
+
+- The **list** keeps the order and allows `milk` twice.
+- The **dictionary** finds a price by name.
+- The **set** keeps each item once.
+
+## [python] Programs for each collection
+
+### List: ordered, can change
+
+```python
+tasks = ["email", "report"]
+
+tasks.append("call")          # add at the end
+tasks.insert(0, "meeting")    # add at position 0
+tasks.remove("email")         # remove by value
+tasks[1] = "final report"     # replace by position
+
+print(tasks)
+print("first:", tasks[0], "| last:", tasks[-1], "| how many:", len(tasks))
+
+numbers = [40, 10, 30]
+numbers.sort()
+print(numbers)
+```
+
+```output
+['meeting', 'final report', 'call']
+first: meeting | last: call | how many: 3
+[10, 30, 40]
+```
+
+### Tuple: ordered, cannot change
+
+```python
+point = (3, 7)
+x, y = point
+
+print("x is", x, "and y is", y)
+
+try:
+    point[0] = 5
+except TypeError as error:
+    print("Error:", error)
+```
+
+```output
+x is 3 and y is 7
+Error: 'tuple' object does not support item assignment
+```
+
+Use a tuple for values that belong together and should stay fixed, such as a position or a date.
+
+### Set: no duplicates
+
+```python
+maths = {"Asha", "Ben", "Chen"}
+physics = {"Ben", "Dev"}
+
+print("both:       ", sorted(maths & physics))
+print("either:     ", sorted(maths | physics))
+print("only maths: ", sorted(maths - physics))
+
+visits = ["Asha", "Ben", "Asha", "Asha"]
+print("different visitors:", len(set(visits)))
+```
+
+```output
+both:        ['Ben']
+either:      ['Asha', 'Ben', 'Chen', 'Dev']
+only maths:  ['Asha', 'Chen']
+different visitors: 2
+```
+
+A set has no fixed order, so the program sorts the names before printing.
+
+### Dictionary: look up a value by its key
+
+```python
+stock = {"pen": 20, "book": 5}
+
+stock["bag"] = 3              # add a new key
+stock["pen"] -= 2             # change a value
+
+print(stock)
+print(stock["book"])
+print(stock.get("ruler", 0))  # 0 when the key is missing
+
+for name, count in stock.items():
+    print(name, "->", count)
+```
+
+```output
+{'pen': 18, 'book': 5, 'bag': 3}
+5
+0
+pen -> 18
+book -> 5
+bag -> 3
+```
+
+### Count things with a dictionary
+
+```python
+votes = ["tea", "coffee", "tea", "juice", "tea", "coffee"]
+counts = {}
+
+for vote in votes:
+    counts[vote] = counts.get(vote, 0) + 1
+
+print(counts)
+```
+
+```output
+{'tea': 3, 'coffee': 2, 'juice': 1}
+```
+
+Python has a ready-made tool for the same job:
+
+```python
+from collections import Counter
+
+votes = ["tea", "coffee", "tea", "juice", "tea", "coffee"]
+print(Counter(votes).most_common(1))
+```
+
+```output
+[('tea', 3)]
+```
+
+### Collections inside collections
+
+```python
+students = [
+    {"name": "Asha", "marks": [80, 90]},
+    {"name": "Ben", "marks": [60, 75]},
+]
+
+for student in students:
+    average = sum(student["marks"]) / len(student["marks"])
+    print(student["name"], average)
+```
+
+```output
+Asha 85.0
+Ben 67.5
+```
+
+### Which one should you use?
+
+| You need | Use |
+|---|---|
+| Items in order that may change | list `[ ]` |
+| A few fixed values that belong together | tuple `( )` |
+| Unique items, or fast "is it in there?" checks | set `{ }` |
+| Find a value by a name or id | dictionary `{key: value}` |
 
 ## [mistakes] Common mistakes
 

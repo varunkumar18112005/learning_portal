@@ -54,7 +54,9 @@ import matplotlib.pyplot as plt
 
 fig, ax = plt.subplots(figsize=(6, 4))
 ax.plot([1, 2, 3, 4], [0.9, 0.6, 0.45, 0.4], marker="o", label="train loss")
-ax.set_xlabel("epoch"); ax.set_ylabel("loss"); ax.set_title("Training")
+ax.set_xlabel("epoch")
+ax.set_ylabel("loss")
+ax.set_title("Training")
 ax.legend()
 fig.savefig("loss.png", dpi=150, bbox_inches="tight")
 ```
@@ -123,60 +125,103 @@ Plot train and validation loss per epoch:
 - **Loss spikes or NaN** → learning rate too high, bad batch, numerical instability.
 - **Validation lower than train** → regularisation (dropout) active only in training, or an easier validation set — check for leakage.
 
-## [python] In code
+## [python] Programs for charts
+
+Press **Run** on any program to see its chart.
+
+### Line chart: change over time
 
 ```python
-import matplotlib
-matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+months = ["Jan", "Feb", "Mar", "Apr", "May"]
+sales = [120, 135, 128, 160, 182]
+
+plt.plot(months, sales, marker="o")
+plt.title("Monthly sales")
+plt.xlabel("Month")
+plt.ylabel("Sales (thousands)")
+plt.show()
+```
+
+### Bar chart: compare groups
+
+```python
+import matplotlib.pyplot as plt
+
+fruits = ["Apple", "Banana", "Mango"]
+sold = [45, 80, 62]
+
+bars = plt.bar(fruits, sold, color="seagreen")
+plt.bar_label(bars)
+plt.title("Fruit sold today")
+plt.ylabel("Pieces")
+plt.show()
+```
+
+### Histogram: how values are spread
+
+```python
 import matplotlib.pyplot as plt
 import numpy as np
 
 rng = np.random.default_rng(0)
-epochs = np.arange(1, 31)
-train_loss = 2.0 * np.exp(-epochs / 6) + 0.15 + rng.normal(0, 0.02, epochs.size)
-val_loss = 2.0 * np.exp(-epochs / 6) + 0.25 + 0.012 * np.maximum(0, epochs - 12) ** 1.3 + rng.normal(0, 0.03, epochs.size)
-best = int(np.argmin(val_loss))
+heights = rng.normal(165, 8, 500)       # 500 made-up heights
 
-fig, axes = plt.subplots(2, 2, figsize=(11, 8))
+plt.hist(heights, bins=20, edgecolor="white")
+plt.title("Heights of 500 people")
+plt.xlabel("Height (cm)")
+plt.ylabel("Number of people")
+plt.show()
+```
 
-# 1. Learning curves with the best epoch marked
-ax = axes[0, 0]
-ax.plot(epochs, train_loss, label="train")
-ax.plot(epochs, val_loss, label="validation")
-ax.scatter(epochs[best], val_loss[best], color="red", zorder=3, label=f"best epoch {epochs[best]}")
-ax.axvline(epochs[best], color="red", ls="--", alpha=0.4)
-ax.set(xlabel="epoch", ylabel="loss", title="Learning curves", yscale="log")
-ax.legend(); ax.grid(alpha=0.3)
+### Scatter plot: relation between two values
 
-# 2. Feature distributions by class
-ax = axes[0, 1]
-neg, pos = rng.normal(0, 1, 800), rng.normal(1.5, 1.2, 300)
-ax.hist(neg, bins=40, alpha=0.6, density=True, label="class 0")
-ax.hist(pos, bins=40, alpha=0.6, density=True, label="class 1")
-ax.set(xlabel="feature value", ylabel="density", title="Feature distribution by class"); ax.legend()
+```python
+import matplotlib.pyplot as plt
 
-# 3. 2-D embedding scatter coloured by label
-ax = axes[1, 0]
-centers = np.array([[0, 0], [3, 3], [0, 4]])
-pts = np.vstack([c + rng.normal(0, 0.7, (100, 2)) for c in centers]); labels = np.repeat([0, 1, 2], 100)
-sc = ax.scatter(pts[:, 0], pts[:, 1], c=labels, cmap="tab10", s=10, alpha=0.7)
-ax.legend(*sc.legend_elements(), title="class", loc="lower right")
-ax.set(title="Embeddings (2-D projection)", xlabel="dim 1", ylabel="dim 2")
+hours = [1, 2, 3, 4, 5, 6, 7]
+marks = [35, 45, 50, 62, 70, 74, 88]
 
-# 4. Normalised confusion matrix heatmap
-ax = axes[1, 1]
-cm = np.array([[85, 10, 5], [7, 80, 13], [3, 15, 82]], dtype=float)
-cm_norm = cm / cm.sum(axis=1, keepdims=True)
-im = ax.imshow(cm_norm, cmap="Blues", vmin=0, vmax=1)
-for i in range(3):
-    for j in range(3):
-        ax.text(j, i, f"{cm_norm[i, j]:.2f}", ha="center", va="center", color="white" if cm_norm[i, j] > 0.5 else "black")
-ax.set(xticks=range(3), yticks=range(3), xlabel="predicted", ylabel="true", title="Confusion matrix (row-normalised)")
-fig.colorbar(im, ax=ax, fraction=0.046)
+plt.scatter(hours, marks)
+plt.title("Study time and marks")
+plt.xlabel("Hours studied")
+plt.ylabel("Marks")
+plt.show()
+```
+
+### Two lines with a legend
+
+```python
+import matplotlib.pyplot as plt
+
+days = [1, 2, 3, 4, 5]
+plt.plot(days, [30, 32, 31, 34, 33], label="Chennai")
+plt.plot(days, [22, 21, 24, 23, 25], label="Bengaluru")
+
+plt.title("Temperature")
+plt.xlabel("Day")
+plt.ylabel("Degrees C")
+plt.legend()
+plt.show()
+```
+
+### Two charts side by side, saved to a file
+
+```python
+import matplotlib.pyplot as plt
+
+fig, (left, right) = plt.subplots(1, 2, figsize=(9, 3.5))
+
+left.plot([1, 2, 3], [10, 20, 15])
+left.set_title("Visitors")
+
+right.bar(["A", "B"], [5, 8])
+right.set_title("Orders")
 
 fig.tight_layout()
+fig.savefig("report.png", dpi=150)
 plt.show()
-print("best validation epoch:", epochs[best], "loss", round(val_loss[best], 3))
 ```
 
 ## [mistakes] Common mistakes

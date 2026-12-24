@@ -131,7 +131,8 @@ def format_chat(messages):
     return tokens, labels
 toks, labs = format_chat([{"role": "system", "content": "Be brief."}, {"role": "user", "content": "Reset password?"},
                           {"role": "assistant", "content": "Go to Settings > Security."}])
-print("tokens:", toks); print("labels:", labs)
+print("tokens:", toks)
+print("labels:", labs)
 print(f"{sum(l != -100 for l in labs)} of {len(labs)} positions are trained on")
 
 # 2) A tiny next-word model: pretrain on general text, fine-tune on a support style, measure forgetting
@@ -142,7 +143,8 @@ support_open = ["thanks for reaching out", "sorry for the trouble", "happy to he
 support_act = ["please reset your password", "please check your settings", "please update the app", "please clear the cache"]
 gen = lambda: f"{rng.choice(general_subj)} {rng.choice(general_verb)} {rng.choice(general_obj)} ."
 sup = lambda: f"{rng.choice(support_open)} , {rng.choice(support_act)} ."
-vocab = sorted({w for _ in range(500) for w in (gen() + " " + sup()).split()} | {"<s>"}); idx = {w: i for i, w in enumerate(vocab)}
+vocab = sorted({w for _ in range(500) for w in (gen() + " " + sup()).split()} | {"<s>"})
+idx = {w: i for i, w in enumerate(vocab)}
 V = len(vocab)
 def pairs(sentences):
     p = []
@@ -151,14 +153,17 @@ def pairs(sentences):
         p += [(idx[a], idx[b]) for a, b in zip(w, w[1:])]
     return np.array(p)
 def perplexity(W, P):
-    logits = W[P[:, 0]]; logits = logits - logits.max(1, keepdims=True)
+    logits = W[P[:, 0]]
+    logits = logits - logits.max(1, keepdims=True)
     logp = logits - np.log(np.exp(logits).sum(1, keepdims=True))
     return float(np.exp(-logp[np.arange(len(P)), P[:, 1]].mean()))
 def train(W, P, steps, lr, batch=256):
     W = W.copy()
     for _ in range(steps):
         b = P[rng.integers(0, len(P), batch)]
-        logits = W[b[:, 0]]; p = np.exp(logits - logits.max(1, keepdims=True)); p /= p.sum(1, keepdims=True)
+        logits = W[b[:, 0]]
+        p = np.exp(logits - logits.max(1, keepdims=True))
+        p /= p.sum(1, keepdims=True)
         p[np.arange(batch), b[:, 1]] -= 1
         np.add.at(W, b[:, 0], -lr * p / batch * 50)
     return W

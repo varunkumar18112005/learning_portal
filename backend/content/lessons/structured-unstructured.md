@@ -170,7 +170,8 @@ print("note: 'broken package' and 'damaged order' share no words -> TF-IDF simil
       round(float(cosine_similarity(X[0], X[1])[0, 0]), 3), "; embeddings capture meaning instead")
 
 # Images are arrays: a tiny synthetic grayscale 'image'
-img = np.zeros((8, 8)); img[2:6, 2:6] = 1.0
+img = np.zeros((8, 8))
+img[2:6, 2:6] = 1.0
 print("\nimage as array", img.shape, "mean brightness", img.mean(), "-> features need models (CNN/ViT embeddings)")
 ```
 

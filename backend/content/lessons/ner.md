@@ -140,12 +140,16 @@ def make_sentence(split):
     toks, tags = [], []
     for slot in TEMPLATES[split][rng.integers(len(TEMPLATES[split]))]:
         if slot.startswith("{"):
-            t = slot[1:-1]; span = sample(t, split)
-            toks += span; tags += [f"B-{t}"] + [f"I-{t}"] * (len(span) - 1)
+            t = slot[1:-1]
+            span = sample(t, split)
+            toks += span
+            tags += [f"B-{t}"] + [f"I-{t}"] * (len(span) - 1)
         else:
-            toks.append(slot); tags.append("O")
+            toks.append(slot)
+            tags.append("O")
     return toks, tags
-train = [make_sentence("train") for _ in range(400)]; test = [make_sentence("test") for _ in range(200)]
+train = [make_sentence("train") for _ in range(400)]
+test = [make_sentence("test") for _ in range(200)]
 print("test sentence example:", " ".join(test[0][0]))
 
 def shape(w):
@@ -167,28 +171,38 @@ labels = [str(c) for c in clf.classes_]
 def viterbi(log_probs, labels):
     """Best tag sequence under BIO constraints: I-X must follow B-X or I-X."""
     allowed = lambda prev, cur: not cur.startswith("I-") or (prev is not None and prev[2:] == cur[2:] and prev != "O")
-    T, K = log_probs.shape; score = np.full((T, K), -np.inf); back = np.zeros((T, K), int)
+    T, K = log_probs.shape
+    score = np.full((T, K), -np.inf)
+    back = np.zeros((T, K), int)
     for k, lab in enumerate(labels):
-        if allowed(None, lab): score[0, k] = log_probs[0, k]
+        if allowed(None, lab):
+            score[0, k] = log_probs[0, k]
     for t in range(1, T):
         for k, lab in enumerate(labels):
             cands = [score[t - 1, j] if allowed(labels[j], lab) else -np.inf for j in range(K)]
-            back[t, k] = int(np.argmax(cands)); score[t, k] = max(cands) + log_probs[t, k]
+            back[t, k] = int(np.argmax(cands))
+            score[t, k] = max(cands) + log_probs[t, k]
     path = [int(np.argmax(score[-1]))]
-    for t in range(T - 1, 0, -1): path.append(back[t, path[-1]])
+    for t in range(T - 1, 0, -1):
+        path.append(back[t, path[-1]])
     return [labels[k] for k in path[::-1]]
 
 def spans(tags):
     out, start = set(), None
     for i, tag in enumerate(tags + ["O"]):
         if start is not None and not tag.startswith("I-"):
-            out.add((start, i, tags[start][2:])); start = None
-        if tag.startswith("B-") or (tag.startswith("I-") and start is None): start = i   # lenient start for invalid I-
+            out.add((start, i, tags[start][2:]))
+            start = None
+        if tag.startswith("B-") or (tag.startswith("I-") and start is None):
+            start = i   # lenient start for invalid I-
     return out
 def entity_prf(gold_seqs, pred_seqs):
     tp = fp = fn = 0
     for g, p in zip(gold_seqs, pred_seqs):
-        G, P = spans(g), spans(p); tp += len(G & P); fp += len(P - G); fn += len(G - P)
+        G, P = spans(g), spans(p)
+        tp += len(G & P)
+        fp += len(P - G)
+        fn += len(G - P)
     prec, rec = tp / max(tp + fp, 1), tp / max(tp + fn, 1)
     return prec, rec, 2 * prec * rec / max(prec + rec, 1e-9)
 
@@ -196,7 +210,8 @@ gold = [tags for _, tags in test]
 greedy, constrained = [], []
 for toks, _ in test:
     lp = clf.predict_log_proba(vec.transform([token_features(toks, i) for i in range(len(toks))]))
-    greedy.append([labels[k] for k in lp.argmax(1)]); constrained.append(viterbi(lp, labels))
+    greedy.append([labels[k] for k in lp.argmax(1)])
+    constrained.append(viterbi(lp, labels))
 tok_acc = np.mean([p == g for gs, ps in zip(gold, greedy) for g, p in zip(gs, ps)])
 print(f"token accuracy (greedy): {tok_acc:.3f}")
 for name, preds in [("greedy", greedy), ("Viterbi (BIO constraints)", constrained)]:
@@ -213,8 +228,10 @@ print("\n" + " ".join(f"{t}/{tag}" for t, tag in zip(toks, viterbi(lp, labels)))
 print("'Hooli Systems' is tagged as a person: with no ORG cue like 'Corp' or 'joined', the model guesses from shape")
 
 # Worked example scoring
-g = [("Ada Lovelace", "PER"), ("Acme Corp", "ORG"), ("London", "LOC")]; pr = [("Ada Lovelace", "PER"), ("Acme", "ORG"), ("London", "LOC"), ("May", "PER")]
-tp = len(set(g) & set(pr)); P, R = tp / len(pr), tp / len(g)
+g = [("Ada Lovelace", "PER"), ("Acme Corp", "ORG"), ("London", "LOC")]
+pr = [("Ada Lovelace", "PER"), ("Acme", "ORG"), ("London", "LOC"), ("May", "PER")]
+tp = len(set(g) & set(pr))
+P, R = tp / len(pr), tp / len(g)
 print(f"worked example: precision {P:.2f}, recall {R:.2f}, F1 {2 * P * R / (P + R):.3f}")
 ```
 

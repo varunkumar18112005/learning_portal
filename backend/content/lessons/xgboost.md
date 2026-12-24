@@ -133,70 +133,43 @@ Squared-error loss: $g_i = \hat{y}_i - y_i$, $h_i = 1$. Current predictions are 
 
 ## [python] In code
 
+### Use XGBoost
+
+Install it first with `pip install xgboost scikit-learn`.
+
 ```python
-import numpy as np
-from sklearn.datasets import make_classification
-from sklearn.metrics import average_precision_score, roc_auc_score
+from sklearn.datasets import load_breast_cancer
 from sklearn.model_selection import train_test_split
-from sklearn.tree import DecisionTreeRegressor
+from xgboost import XGBClassifier
 
-# Split gain and leaf weights, exactly as XGBoost computes them
-def score(G, H, lam): return G ** 2 / (H + lam)
-def gain(GL, HL, GR, HR, lam=1.0, gamma=0.0):
-    return 0.5 * (score(GL, HL, lam) + score(GR, HR, lam) - score(GL + GR, HL + HR, lam)) - gamma
-g = np.array([2, 1, -3, -4.0]); h = np.ones(4)
-print(f"worked example gain: {gain(g[:2].sum(), 2, g[2:].sum(), 2):.2f}")
-print(f"leaf weights: left {-g[:2].sum() / (2 + 1):.2f}, right {-g[2:].sum() / (2 + 1):.2f}")
-print(f"practice: gain {gain(-8, 3, 4, 2, lam=1, gamma=0.5):.3f}, leaf weight {12 / (4 + 2):.1f}")
-for lam in [0, 1, 10]:
-    print(f"lambda={lam:2d}: right leaf weight {7 / (2 + lam):.2f}   (larger lambda shrinks leaf values)")
+X, y = load_breast_cancer(return_X_y=True)
+X_train, X_test, y_train, y_test = train_test_split(X, y, stratify=y, random_state=0)
 
-# A minimal XGBoost-style booster for log loss: second-order leaf values with L2 penalty
-X, y = make_classification(n_samples=6000, n_features=20, n_informative=8, weights=[0.95], flip_y=0.02, random_state=0)
-X_tr, X_val, y_tr, y_val = train_test_split(X, y, test_size=0.3, stratify=y, random_state=0)
-sigmoid = lambda z: 1 / (1 + np.exp(-z))
+model = XGBClassifier(n_estimators=200, learning_rate=0.1, max_depth=3)
+model.fit(X_train, y_train)
 
-def newton_boost(X_tr, y_tr, X_val, rounds=150, eta=0.1, depth=4, lam=1.0, min_child_weight=1.0):
-    base = np.log(y_tr.mean() / (1 - y_tr.mean()))
-    F_tr, F_val = np.full(len(y_tr), base), np.full(len(X_val), base)
-    for _ in range(rounds):
-        p = sigmoid(F_tr); grad, hess = p - y_tr, p * (1 - p)
-        # structure: a regression tree on -g/h weighted by h (the standard Newton-boosting trick)
-        tree = DecisionTreeRegressor(max_depth=depth, min_weight_fraction_leaf=0.0, random_state=0)
-        tree.fit(X_tr, -grad / hess, sample_weight=hess)
-        leaves_tr, leaves_val = tree.apply(X_tr), tree.apply(X_val)
-        # leaf values: w* = -G / (H + lambda), skipping leaves with too little Hessian
-        values = {}
-        for leaf in np.unique(leaves_tr):
-            m = leaves_tr == leaf
-            G, H = grad[m].sum(), hess[m].sum()
-            values[leaf] = -G / (H + lam) if H >= min_child_weight else 0.0
-        F_tr += eta * np.array([values[l] for l in leaves_tr])
-        F_val += eta * np.array([values.get(l, 0.0) for l in leaves_val])
-    return sigmoid(F_val)
-
-for lam in [0.0, 1.0, 10.0]:
-    p_val = newton_boost(X_tr, y_tr, X_val, lam=lam)
-    print(f"Newton boosting lambda={lam:4}: val ROC-AUC {roc_auc_score(y_val, p_val):.3f}, PR-AUC {average_precision_score(y_val, p_val):.3f}")
-
-# Gradients and Hessians of log loss: confident correct predictions contribute little
-p = np.array([0.01, 0.5, 0.99]); yy = np.array([0, 1, 1])
-print("\nlog loss: p =", p, "y =", yy, "-> g =", (p - yy).round(3), "h =", (p * (1 - p)).round(4))
-print(f"scale_pos_weight suggestion for this data: {(y_tr == 0).sum() / (y_tr == 1).sum():.1f}")
+print("accuracy:", model.score(X_test, y_test))
+print("probability of class 1:", model.predict_proba(X_test[:1])[0, 1])
 ```
 
-## [mistakes] Common mistakes
+### Let XGBoost choose the number of trees
 
-- **Leaving eta at 0.3 and n_estimators at 100** without early stopping.
-- **Early stopping on the test set.**
-- **Using accuracy as eval metric for imbalanced data** — use logloss, AUC or PR-AUC.
-- **Huge max_depth** with tiny min_child_weight on noisy data.
-- **Mismatched preprocessing** or feature order between training and serving.
-- **Grid-searching everything at once** instead of a staged or Bayesian search.
+```python
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from xgboost import XGBClassifier
 
-## [summary] Key takeaways
+X, y = load_breast_cancer(return_X_y=True)
+X_train, X_val, y_train, y_val = train_test_split(X, y, stratify=y, random_state=0)
 
-- XGBoost = gradient boosting with a regularised objective (γ, λ, α) and second-order (Newton) updates.
-- Leaf weights $-G/(H+\lambda)$ and split gain formulas explain the main hyperparameters.
-- Sparsity-aware splits handle missing values; histogram/GPU training scales to large data.
-- Tune with early stopping: depth/min_child_weight → sampling → regularisation → lower learning rate.
+model = XGBClassifier(n_estimators=2000, learning_rate=0.05, max_depth=3,
+                      eval_metric="logloss", early_stopping_rounds=30)
+model.fit(X_train, y_train, eval_set=[(X_val, y_val)], verbose=False)
+print("best number of trees:", model.best_iteration + 1)
+```
+
+Training stops when 30 new trees in a row bring no improvement.
+
+### How it works inside
+
+Below is the parts that make XGBoost special, built from scratch so you can run them in the browser.

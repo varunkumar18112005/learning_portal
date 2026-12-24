@@ -81,13 +81,13 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
                   if (e.key === "ArrowUp") setActive((a) => Math.max(a - 1, 0));
                   if (e.key === "Enter" && results[active]) go(results[active]);
                 }}
-                placeholder="Search concepts, algorithms, projects, interview questions, problems, resources…"
+                placeholder="Search lessons, projects and questions"
                 className="h-12 flex-1 bg-transparent text-sm text-fg placeholder:text-subtle focus:outline-none"
               />
               {loading && <Spinner className="h-4 w-4" />}
             </div>
             <div className="max-h-[55vh] overflow-y-auto p-2">
-              {!q.trim() && <p className="px-3 py-6 text-center text-sm text-subtle">Try “eigenvalues”, “RAG”, “fraud”, “two sum” or “docker”.</p>}
+              {!q.trim() && <p className="px-3 py-6 text-center text-sm text-subtle">Type a topic, for example “joins” or “regression”.</p>}
               {q.trim() && !loading && results.length === 0 && <p className="px-3 py-6 text-center text-sm text-subtle">No results for “{q}”.</p>}
               {results.map((r, i) => {
                 const Icon = ICONS[r.type];

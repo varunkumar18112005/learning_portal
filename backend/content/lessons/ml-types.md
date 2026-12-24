@@ -148,7 +148,8 @@ rng = np.random.default_rng(0)
 X, y = make_blobs(n_samples=600, centers=3, cluster_std=1.5, random_state=0)
 clf = LogisticRegression(max_iter=1000).fit(X[:400], y[:400])
 print("supervised classification accuracy:", accuracy_score(y[400:], clf.predict(X[400:])))
-size = rng.uniform(40, 200, 200); price = 2.3 * size + 36 + rng.normal(0, 15, 200)
+size = rng.uniform(40, 200, 200)
+price = 2.3 * size + 36 + rng.normal(0, 15, 200)
 reg = LinearRegression().fit(size.reshape(-1, 1), price)
 print(f"supervised regression: price ≈ {reg.coef_[0]:.2f}·size + {reg.intercept_:.1f}")
 
@@ -157,9 +158,11 @@ km = KMeans(n_clusters=3, n_init=10, random_state=0).fit(X)
 print("unsupervised clustering agreement with hidden labels (ARI):", round(adjusted_rand_score(y, km.labels_), 3))
 
 # Semi-supervised: handwritten digits, only 50 of 1,797 images labelled (label -1 = unknown)
-Xd, yd = load_digits(return_X_y=True); Xd = Xd / 16
+Xd, yd = load_digits(return_X_y=True)
+Xd = Xd / 16
 labelled = np.random.default_rng(2).choice(len(yd), 50, replace=False)
-y_partial = np.full(len(yd), -1); y_partial[labelled] = yd[labelled]
+y_partial = np.full(len(yd), -1)
+y_partial[labelled] = yd[labelled]
 unl = y_partial == -1
 sup_only = LogisticRegression(max_iter=2000).fit(Xd[labelled], yd[labelled])
 spread = LabelSpreading(kernel="knn", n_neighbors=7, alpha=0.2, max_iter=100).fit(Xd, y_partial)
@@ -174,7 +177,8 @@ text = "the model learns the patterns in the data. the model predicts the next t
 pairs = [(text[i], text[i + 1]) for i in range(len(text) - 1)]      # (input, 'label') made from raw text
 counts = {}
 for a, b in pairs:
-    counts.setdefault(a, {}).setdefault(b, 0); counts[a][b] += 1
+    counts.setdefault(a, {}).setdefault(b, 0)
+    counts[a][b] += 1
 predict_next = {a: max(nxt, key=nxt.get) for a, nxt in counts.items()}
 print("\nself-supervised next-char predictions: after 't' ->", repr(predict_next["t"]), "| after 'h' ->", repr(predict_next["h"]))
 
@@ -184,7 +188,9 @@ est, n_pulls, total = np.zeros(3), np.zeros(3), 0
 for t in range(5000):
     a = rng.integers(3) if rng.random() < 0.1 else int(np.argmax(est))    # epsilon-greedy
     r = rng.random() < true_ctr[a]
-    n_pulls[a] += 1; est[a] += (r - est[a]) / n_pulls[a]; total += r
+    n_pulls[a] += 1
+    est[a] += (r - est[a]) / n_pulls[a]
+    total += r
 print(f"bandit estimates {est.round(3)}, pulls {n_pulls.astype(int)}, reward rate {total / 5000:.3f} (best possible 0.11)")
 ```
 

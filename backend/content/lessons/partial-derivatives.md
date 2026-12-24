@@ -115,7 +115,8 @@ fy = lambda x, y: x**2 + 6 * x * y - 2
 
 def partial(f, args, i, h=1e-6):
     up, down = list(args), list(args)
-    up[i] += h; down[i] -= h
+    up[i] += h
+    down[i] -= h
     return (f(*up) - f(*down)) / (2 * h)
 
 p = (1.0, 2.0)

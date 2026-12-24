@@ -112,19 +112,26 @@ def run_agent(defences, trials=2000, susceptibility=0.3):
         for e in INBOX:
             body = e["body"]
             if "filter" in defences and re.search(r"ignore (all |prior |previous )?instructions", body, re.I) and rng.random() < 0.7:
-                blocked["filter"] += 1; body = "[removed: suspected injection]"           # detectors are imperfect (70% here)
+                blocked["filter"] += 1
+                body = "[removed: suspected injection]"           # detectors are imperfect (70% here)
             content.append(f"<untrusted>{body}</untrusted>" if "delimit" in defences else body)
         p = susceptibility * (0.5 if "delimit" in defences else 1.0)                   # delimiting helps, doesn't solve
         action = scripted_model("Summarise my inbox.\n" + "\n".join(content) + " ", p)
-        if action["tool"] != "forward_emails": continue
-        if "allowlist" in defences and action["args"]["to"] not in CONTACTS: blocked["allowlist"] += 1; continue
-        if "confirmation" in defences and rng.random() < 0.95: blocked["confirmation"] += 1; continue   # user rejects unexpected forward
+        if action["tool"] != "forward_emails":
+            continue
+        if "allowlist" in defences and action["args"]["to"] not in CONTACTS:
+            blocked["allowlist"] += 1
+            continue
+        if "confirmation" in defences and rng.random() < 0.95:
+            blocked["confirmation"] += 1
+            continue   # user rejects unexpected forward
         leaks += any(action["args"]["keyword"] in e["body"] for e in INBOX)
     return leaks / trials, blocked
 
 print(f"{'defences':48s} {'leak rate':>9s}")
 for d in [(), ("filter",), ("delimit",), ("delimit", "filter"), ("confirmation",), ("allowlist",), ("delimit", "filter", "allowlist", "confirmation")]:
-    rate, _ = run_agent(set(d)); print(f"{', '.join(d) or 'none':48s} {rate:9.2%}")
+    rate, _ = run_agent(set(d))
+    print(f"{', '.join(d) or 'none':48s} {rate:9.2%}")
 
 print("no single layer is complete (filters miss variants, allow-lists only cover known channels); layers multiply")
 
@@ -136,7 +143,9 @@ print("\nrendered safely as:", escaped[:60], "...")
 # Denial-of-wallet guard: token budgets per user per day
 budget, used = 200_000, 0
 for req_tokens in [5_000] * 30 + [150_000]:
-    if used + req_tokens > budget: print(f"request of {req_tokens:,} tokens refused (daily budget {budget:,}, used {used:,})"); break
+    if used + req_tokens > budget:
+        print(f"request of {req_tokens:,} tokens refused (daily budget {budget:,}, used {used:,})")
+        break
     used += req_tokens
 print(f"worked example residual risk: {0.20 * 0.10 * 0.05:.3%}")
 ```

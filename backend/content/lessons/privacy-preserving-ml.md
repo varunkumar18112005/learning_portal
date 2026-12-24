@@ -90,16 +90,20 @@ rng = np.random.default_rng(0)
 
 # 1) Linkage attack: 'anonymised' records re-identified by quasi-identifiers
 n = 5000
-zipc = rng.integers(10000, 10100, n); birth_year = rng.integers(1940, 2005, n); sex = rng.integers(0, 2, n)
+zipc = rng.integers(10000, 10100, n)
+birth_year = rng.integers(1940, 2005, n)
+sex = rng.integers(0, 2, n)
 qi = np.c_[zipc, birth_year, sex]
 _, counts = np.unique(qi, axis=0, return_counts=True)
 print(f"records unique on (zip, birth year, sex): {np.mean(counts == 1) * len(counts) / n:.0%} of {n} people -> linkable to a voter roll")
 # k-anonymity by generalisation: zip -> 3-digit prefix, birth year -> decade
-gen = np.c_[zipc // 100, birth_year // 10, sex]; _, c2 = np.unique(gen, axis=0, return_counts=True)
+gen = np.c_[zipc // 100, birth_year // 10, sex]
+_, c2 = np.unique(gen, axis=0, return_counts=True)
 print(f"after generalisation, smallest group size k = {c2.min()} (k-anonymity), but rich data (e.g. ratings) defeats this")
 
 # 2) Laplace mechanism for counts and the privacy-utility trade-off
-def dp_count(true_count, eps): return true_count + rng.laplace(0, 1 / eps)
+def dp_count(true_count, eps):
+    return true_count + rng.laplace(0, 1 / eps)
 for eps in (0.1, 0.5, 1.0, 5.0):
     errs = [abs(dp_count(1000, eps) - 1000) for _ in range(2000)]
     print(f"eps {eps:4.1f}: noise scale {1 / eps:5.1f}, mean abs error {np.mean(errs):5.2f} on 1000, i.e. {np.mean(errs) / 5:.0%} on a group of 5")
@@ -109,14 +113,19 @@ print(f"\n10 queries at eps 0.5 each -> total eps {10 * 0.5} (basic composition)
 
 # 4) DP-SGD for logistic regression: clip per-example gradients, add Gaussian noise
 from sklearn.datasets import load_breast_cancer
-X, y = load_breast_cancer(return_X_y=True); X = (X - X.mean(0)) / X.std(0); X = np.c_[X, np.ones(len(X))]
-idx = rng.permutation(len(y)); tr, te = idx[:400], idx[400:]
+X, y = load_breast_cancer(return_X_y=True)
+X = (X - X.mean(0)) / X.std(0)
+X = np.c_[X, np.ones(len(X))]
+idx = rng.permutation(len(y))
+tr, te = idx[:400], idx[400:]
 def dp_sgd(noise_multiplier, clip=1.0, epochs=30, lr=0.5, batch=50):
-    w = np.zeros(X.shape[1]); r = np.random.default_rng(1)
+    w = np.zeros(X.shape[1])
+    r = np.random.default_rng(1)
     for _ in range(epochs):
         for s in range(0, len(tr), batch):
             b = tr[r.permutation(len(tr))[:batch]]
-            p = 1 / (1 + np.exp(-X[b] @ w)); g = (p - y[b])[:, None] * X[b]                         # per-example gradients
+            p = 1 / (1 + np.exp(-X[b] @ w))
+            g = (p - y[b])[:, None] * X[b]                         # per-example gradients
             g = g / np.maximum(1, np.linalg.norm(g, axis=1, keepdims=True) / clip)                    # clip each to norm <= C
             noisy = g.sum(0) + r.normal(0, noise_multiplier * clip, g.shape[1])                        # add noise to the sum
             w -= lr * noisy / batch
@@ -130,7 +139,8 @@ print("(computing the exact epsilon needs a privacy accountant, e.g. Opacus' RDP
 import re
 text = "Patient Jane Roe, DOB 1984-03-12, phone 555-201-7788, email jane.roe@example.com, MRN 99231."
 patterns = {"DATE": r"\b\d{4}-\d{2}-\d{2}\b", "PHONE": r"\b\d{3}-\d{3}-\d{4}\b", "EMAIL": r"[\w.+-]+@[\w-]+\.\w+", "MRN": r"\bMRN \d+\b"}
-for label, pat in patterns.items(): text = re.sub(pat, f"<{label}>", text)
+for label, pat in patterns.items():
+    text = re.sub(pat, f"<{label}>", text)
 print("\nredacted:", text, " <- note the NAME was missed: regexes are not enough; use NER-based detectors too")
 ```
 

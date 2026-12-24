@@ -138,8 +138,10 @@ from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeRegressor
 
 # Worked example: boosting with stumps by hand
-x = np.array([[1], [2], [3], [4]], dtype=float); y = np.array([10, 20, 30, 40], dtype=float)
-F = np.full(4, y.mean()); eta = 0.5
+x = np.array([[1], [2], [3], [4]], dtype=float)
+y = np.array([10, 20, 30, 40], dtype=float)
+F = np.full(4, y.mean())
+eta = 0.5
 print(f"round 0: predictions {F}, SSE {np.sum((y - F) ** 2):.1f}")
 for m in range(1, 4):
     stump = DecisionTreeRegressor(max_depth=1).fit(x, y - F)
@@ -154,7 +156,8 @@ def boost(X_tr, y_tr, X_val, n_rounds=300, lr=0.1, depth=3):
     val_curve = []
     for _ in range(n_rounds):
         tree = DecisionTreeRegressor(max_depth=depth).fit(X_tr, y_tr - F_tr)   # fit the residuals
-        F_tr += lr * tree.predict(X_tr); F_val += lr * tree.predict(X_val)
+        F_tr += lr * tree.predict(X_tr)
+        F_val += lr * tree.predict(X_val)
         val_curve.append(mean_squared_error(y_val, F_val))
     return np.array(val_curve), mean_squared_error(y_tr, F_tr)
 curve, train_mse = boost(X_tr, y_tr, X_val)

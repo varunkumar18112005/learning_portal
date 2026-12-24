@@ -108,16 +108,20 @@ def lcs(a, b):
             dp[i + 1, j + 1] = dp[i, j] + 1 if a[i] == b[j] else max(dp[i, j + 1], dp[i + 1, j])
     return dp[-1, -1]
 def rouge_l(x, y):
-    a, b = x.lower().strip(".").split(), y.lower().strip(".").split(); l = lcs(a, b)
-    if l == 0: return 0.0
-    p, r = l / len(b), l / len(a); return 2 * p * r / (p + r)
+    a, b = x.lower().strip(".").split(), y.lower().strip(".").split()
+    l = lcs(a, b)
+    if l == 0:
+        return 0.0
+    p, r = l / len(b), l / len(a)
+    return 2 * p * r / (p + r)
 pool = ["Write a poem about the sea."]
 candidates = ["Write a short poem about the ocean.", "Summarise this contract in three bullet points.",
               "Write a poem about the sea at night.", "Convert this table of prices to JSON.", "Explain recursion to a child."]
 for c in candidates:
     score = max(rouge_l(p, c) for p in pool)
     verdict = "reject (near-duplicate)" if score > 0.7 else "keep"
-    if verdict == "keep": pool.append(c)
+    if verdict == "keep":
+        pool.append(c)
     print(f"{c:50s} max ROUGE-L {score:.3f} -> {verdict}")
 
 # 2) Why task DIVERSITY matters: zero-shot generalisation to unseen tasks
@@ -126,13 +130,16 @@ for c in candidates:
 d_x, d_t = 12, 10
 M = rng.normal(size=(d_x, d_t))
 def make(tasks, n):
-    t = tasks[rng.integers(0, len(tasks), n)]; x = rng.normal(size=(n, d_x))
+    t = tasks[rng.integers(0, len(tasks), n)]
+    x = rng.normal(size=(n, d_x))
     y = (np.einsum("ni,ij,nj->n", x, M, t) > 0).astype(int)
     return np.einsum("ni,nj->nij", x, t).reshape(n, -1), y          # features: instruction x input interactions
-unseen_tasks = rng.normal(size=(200, d_t)); X_test, y_test = make(unseen_tasks, 4000)
+unseen_tasks = rng.normal(size=(200, d_t))
+X_test, y_test = make(unseen_tasks, 4000)
 print("\nsame total budget (4,000 examples), different numbers of distinct training tasks:")
 for n_tasks in [1, 3, 10, 30, 300]:
-    tasks = rng.normal(size=(n_tasks, d_t)); X, y = make(tasks, 4000)
+    tasks = rng.normal(size=(n_tasks, d_t))
+    X, y = make(tasks, 4000)
     acc = LogisticRegression(C=10, max_iter=3000).fit(X, y).score(X_test, y_test)
     print(f"  {n_tasks:3d} training tasks -> accuracy on 200 never-seen tasks: {acc:.3f}")
 print("with few tasks the model memorises them; with many diverse tasks it learns the general rule (cf. FLAN)")

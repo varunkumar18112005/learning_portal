@@ -105,7 +105,8 @@ Use `.loc[...] = value` for assignment to avoid the chained-assignment pitfall (
 df["spend_per_year"] = df["spend"] / df["age"]
 df["tier"] = np.where(df["spend"] > 100, "high", "low")
 df["name_len"] = df["user"].str.len()                 # .str for strings
-df["signup"] = pd.to_datetime(df["signup"]); df["month"] = df["signup"].dt.month   # .dt for dates
+df["signup"] = pd.to_datetime(df["signup"])
+df["month"] = df["signup"].dt.month   # .dt for dates
 df = df.assign(log_spend=np.log1p(df["spend"]))
 ```
 
@@ -164,59 +165,182 @@ Transactions table: `customer_id, date, amount`.
 
 Each step is a whole-column operation: millions of transactions are processed in seconds.
 
-## [python] In code
+## [python] Programs for pandas
+
+All of these use a small table of orders.
+
+### Create a table and look at it
 
 ```python
-import numpy as np
 import pandas as pd
 
-rng = np.random.default_rng(0)
-n = 12
-df = pd.DataFrame({
-    "customer_id": rng.integers(1, 5, n),
-    "country": rng.choice(["DE", "FR", "US"], n),
-    "date": pd.date_range("2024-01-01", periods=n, freq="9D"),
-    "amount": rng.gamma(2.0, 40.0, n).round(2),
+orders = pd.DataFrame({
+    "customer": ["Asha", "Ben", "Asha", "Chen", "Ben"],
+    "city": ["Chennai", "Delhi", "Chennai", "Mumbai", "Delhi"],
+    "amount": [250, 100, 400, 150, 300],
 })
-df.loc[[2, 7], "amount"] = np.nan                     # some missing values
-print(df.head(), "\n")
-df.info()
 
-# Selection and filtering
-print("\nbig orders in DE/FR:\n", df.loc[(df["amount"] > 60) & df["country"].isin(["DE", "FR"]), ["customer_id", "amount"]])
-print("\nmissing fraction:", df["amount"].isna().mean().round(3))
-df["amount"] = df["amount"].fillna(df["amount"].median())
+print(orders.head(3))
+print(orders.shape)
+print(orders["amount"].describe())
+```
 
-# Vectorised feature columns
-df["month"] = df["date"].dt.month
-df["tier"] = np.where(df["amount"] > 80, "high", "low")
-df["cust_avg"] = df.groupby("customer_id")["amount"].transform("mean")
-df["vs_avg"] = (df["amount"] / df["cust_avg"]).round(2)
+```output
+  customer     city  amount
+0     Asha  Chennai     250
+1      Ben    Delhi     100
+2     Asha  Chennai     400
+(5, 3)
+count      5.000000
+mean     240.000000
+std      119.373364
+min      100.000000
+25%      150.000000
+50%      250.000000
+75%      300.000000
+max      400.000000
+Name: amount, dtype: float64
+```
 
-# Group and aggregate
-summary = df.groupby("country").agg(orders=("amount", "size"), revenue=("amount", "sum"), avg=("amount", "mean"))
-print("\n", summary.sort_values("revenue", ascending=False).round(1))
+With real data you would start with `orders = pd.read_csv("orders.csv")`.
 
-# Per-customer features + merge with a labels table
-feats = df.groupby("customer_id").agg(n_orders=("amount", "size"), total=("amount", "sum"), last=("date", "max"))
-feats["days_since_last"] = (pd.Timestamp("2024-05-01") - feats["last"]).dt.days
-labels = pd.DataFrame({"customer_id": [1, 2, 3, 4], "churned": [0, 1, 0, 1]})
-train = labels.merge(feats.reset_index(), on="customer_id", how="left", validate="one_to_one")
-print("\n", train)
+### Select columns and filter rows
 
-# Pivot table
-print("\n", df.pivot_table(index="country", columns="tier", values="amount", aggfunc="count", fill_value=0))
+```python
+import pandas as pd
 
-# Vectorised vs row-wise apply
-big = pd.DataFrame({"a": rng.random(200_000), "b": rng.random(200_000)})
-import time
-t = time.perf_counter(); r1 = big.apply(lambda row: row["a"] * row["b"], axis=1); t_apply = time.perf_counter() - t
-t = time.perf_counter(); r2 = big["a"] * big["b"]; t_vec = time.perf_counter() - t
-print(f"\napply: {t_apply:.2f}s, vectorised: {t_vec * 1e3:.2f} ms, equal: {np.allclose(r1, r2)}")
+orders = pd.DataFrame({
+    "customer": ["Asha", "Ben", "Asha", "Chen", "Ben"],
+    "city": ["Chennai", "Delhi", "Chennai", "Mumbai", "Delhi"],
+    "amount": [250, 100, 400, 150, 300],
+})
 
-# Memory: category dtype
-s = pd.Series(rng.choice(["Germany", "France", "United States"], 500_000))
-print(f"object dtype {s.memory_usage(deep=True) / 1e6:.1f} MB -> category {s.astype('category').memory_usage(deep=True) / 1e6:.1f} MB")
+print(orders[["customer", "amount"]])
+print(orders[orders["amount"] > 200])
+print(orders[(orders["amount"] > 200) & (orders["city"] == "Delhi")])
+```
+
+```output
+  customer  amount
+0     Asha     250
+1      Ben     100
+2     Asha     400
+3     Chen     150
+4      Ben     300
+  customer     city  amount
+0     Asha  Chennai     250
+2     Asha  Chennai     400
+4      Ben    Delhi     300
+  customer   city  amount
+4      Ben  Delhi     300
+```
+
+### Add a column and sort
+
+```python
+import pandas as pd
+
+orders = pd.DataFrame({
+    "item": ["pen", "bag", "lamp"],
+    "price": [10, 750, 320],
+    "quantity": [12, 1, 2],
+})
+
+orders["total"] = orders["price"] * orders["quantity"]
+print(orders.sort_values("total", ascending=False))
+```
+
+```output
+   item  price  quantity  total
+1   bag    750         1    750
+2  lamp    320         2    640
+0   pen     10        12    120
+```
+
+### Group and summarise
+
+```python
+import pandas as pd
+
+orders = pd.DataFrame({
+    "customer": ["Asha", "Ben", "Asha", "Chen", "Ben"],
+    "amount": [250, 100, 400, 150, 300],
+})
+
+summary = orders.groupby("customer")["amount"].agg(["count", "sum", "mean"])
+print(summary)
+```
+
+```output
+          count  sum   mean
+customer                   
+Asha          2  650  325.0
+Ben           2  400  200.0
+Chen          1  150  150.0
+```
+
+### Find and fill missing values
+
+```python
+import pandas as pd
+
+marks = pd.DataFrame({
+    "name": ["Asha", "Ben", "Chen"],
+    "marks": [80, None, 90],
+})
+
+print(marks["marks"].isna().sum(), "missing")
+
+marks["marks"] = marks["marks"].fillna(marks["marks"].mean())
+print(marks)
+```
+
+```output
+1 missing
+   name  marks
+0  Asha   80.0
+1   Ben   85.0
+2  Chen   90.0
+```
+
+### Join two tables
+
+```python
+import pandas as pd
+
+orders = pd.DataFrame({"customer_id": [1, 2, 1], "amount": [250, 100, 400]})
+customers = pd.DataFrame({"customer_id": [1, 2], "name": ["Asha", "Ben"]})
+
+print(orders.merge(customers, on="customer_id", how="left"))
+```
+
+```output
+   customer_id  amount  name
+0            1     250  Asha
+1            2     100   Ben
+2            1     400  Asha
+```
+
+### Work with dates
+
+```python
+import pandas as pd
+
+sales = pd.DataFrame({
+    "date": ["2025-01-05", "2025-01-20", "2025-02-03"],
+    "amount": [200, 150, 500],
+})
+
+sales["date"] = pd.to_datetime(sales["date"])
+sales["month"] = sales["date"].dt.strftime("%b")
+print(sales.groupby("month")["amount"].sum())
+```
+
+```output
+month
+Feb    500
+Jan    350
+Name: amount, dtype: int64
 ```
 
 ## [mistakes] Common mistakes

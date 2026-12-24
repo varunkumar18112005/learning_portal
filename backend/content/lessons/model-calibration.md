@@ -139,7 +139,8 @@ from sklearn.model_selection import train_test_split
 from sklearn.naive_bayes import GaussianNB
 
 def ece(y, p, bins=10):
-    edges = np.linspace(0, 1, bins + 1); idx = np.clip(np.digitize(p, edges) - 1, 0, bins - 1)
+    edges = np.linspace(0, 1, bins + 1)
+    idx = np.clip(np.digitize(p, edges) - 1, 0, bins - 1)
     return sum(np.mean(idx == b) * abs(y[idx == b].mean() - p[idx == b].mean()) for b in range(bins) if np.any(idx == b))
 
 # Worked example: ECE from bin statistics
@@ -159,7 +160,8 @@ for name, m in models.items():
                        (name + " + sigmoid", CalibratedClassifierCV(m, method="sigmoid", cv=3))]:
         p = est.fit(X_tr, y_tr).predict_proba(X_te)[:, 1]
         print(f"{label:32s} {roc_auc_score(y_te, p):.3f}  {brier_score_loss(y_te, p):.4f}  {log_loss(y_te, np.clip(p, 1e-6, 1 - 1e-6)):.3f}   {ece(y_te, p):.3f}")
-    if name != "random forest": print()
+    if name != "random forest":
+        print()
 
 # Reliability diagram as a table: naive Bayes before and after calibration
 p_nb = GaussianNB().fit(X_tr, y_tr).predict_proba(X_te)[:, 1]
@@ -182,14 +184,20 @@ print(f"after prior correction: mean predicted {pc.mean():.3f}, ECE {ece(yi_te, 
 rng = np.random.default_rng(0)
 n, k = 5000, 5
 true_cls = rng.integers(0, k, n)
-logits = rng.normal(0, 1, (n, k)); logits[np.arange(n), true_cls] += 1.5
+logits = rng.normal(0, 1, (n, k))
+logits[np.arange(n), true_cls] += 1.5
 logits *= 3.0                                                         # overconfidence
 val, test = slice(0, 2500), slice(2500, None)
-def softmax(z): e = np.exp(z - z.max(axis=1, keepdims=True)); return e / e.sum(axis=1, keepdims=True)
-def nll(T, sl): return -np.mean(np.log(softmax(logits[sl] / T)[np.arange(len(true_cls[sl])), true_cls[sl]]))
+def softmax(z):
+    e = np.exp(z - z.max(axis=1, keepdims=True))
+    return e / e.sum(axis=1, keepdims=True)
+def nll(T, sl):
+    return -np.mean(np.log(softmax(logits[sl] / T)[np.arange(len(true_cls[sl])), true_cls[sl]]))
 T_best = min(np.linspace(0.5, 6, 111), key=lambda T: nll(T, val))
 for T in [1.0, T_best]:
-    pr = softmax(logits[test] / T); conf = pr.max(axis=1); acc = (pr.argmax(axis=1) == true_cls[test]).mean()
+    pr = softmax(logits[test] / T)
+    conf = pr.max(axis=1)
+    acc = (pr.argmax(axis=1) == true_cls[test]).mean()
     print(f"T={T:.2f}: accuracy {acc:.3f}, mean confidence {conf.mean():.3f}, test NLL {nll(T, test):.3f}")
 ```
 

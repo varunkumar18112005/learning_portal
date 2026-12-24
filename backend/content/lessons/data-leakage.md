@@ -148,11 +148,13 @@ print(f"+ closure reason (target leakage):  AUC {auc_for(honest + ['closure_reas
 
 # Detection: single-feature AUC flags suspicious columns
 for col in ["tenure", "tickets_90d", "spend", "tickets_all_time", "closure_reason_filled"]:
-    a = roc_auc_score(df.churned, df[col]); a = max(a, 1 - a)
+    a = roc_auc_score(df.churned, df[col])
+    a = max(a, 1 - a)
     print(f"   single-feature AUC {col:22s} {a:.3f}" + ("  <- investigate" if a > 0.85 else ""))
 
 # Selection leakage: choosing features on all data before CV, with pure-noise features
-Xn = rng.normal(size=(300, 3000)); yn = rng.integers(0, 2, 300)
+Xn = rng.normal(size=(300, 3000))
+yn = rng.integers(0, 2, 300)
 leaky_cols = SelectKBest(f_classif, k=15).fit(Xn, yn).get_support()
 leaky = cross_val_score(LogisticRegression(max_iter=1000), Xn[:, leaky_cols], yn, cv=5, scoring="roc_auc").mean()
 clean = cross_val_score(make_pipeline(SelectKBest(f_classif, k=15), LogisticRegression(max_iter=1000)), Xn, yn, cv=5, scoring="roc_auc").mean()
@@ -161,7 +163,8 @@ print(f"\nnoise data: selection outside CV AUC {leaky:.3f} | inside pipeline AUC
 # Adversarial validation: can a model tell training rows from test rows?
 old = pd.DataFrame({"amount": rng.lognormal(3, 0.5, 2000), "hour": rng.integers(0, 24, 2000)})
 new = pd.DataFrame({"amount": rng.lognormal(3.4, 0.5, 2000), "hour": rng.integers(0, 24, 2000)})
-X_adv = pd.concat([old, new]); y_adv = np.r_[np.zeros(2000), np.ones(2000)]
+X_adv = pd.concat([old, new])
+y_adv = np.r_[np.zeros(2000), np.ones(2000)]
 adv_auc = cross_val_score(LogisticRegression(), X_adv, y_adv, cv=5, scoring="roc_auc").mean()
 print(f"adversarial validation AUC {adv_auc:.3f} (0.5 = indistinguishable; higher = splits differ)")
 ```

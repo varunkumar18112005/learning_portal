@@ -19,22 +19,24 @@ export default function ProgressTracker() {
   const notes = useApi<{ topic_slug: string; title: string; updated_at: string; preview?: string }[]>("/api/notes");
   const bookmarks = useApi<{ kind: string; ref_slug: string; title: string }[]>("/api/bookmarks");
   const [mod, setMod] = useState("all");
-  const modules = useMemo(() => [...new Set((data?.topics ?? []).map((t) => t.module))], [data]);
+  const modules = useMemo(() => [...new Set((data?.topics ?? []).filter((t) => t.mastery !== "not_started").map((t) => t.module))], [data]);
   if (loading) return <PageLoader />;
   if (error || !data) return <ErrorState message={error ?? "Could not load progress"} onRetry={reload} />;
-  const topics = data.topics.filter((t) => mod === "all" || t.module === mod);
+  const started = data.topics.filter((t) => t.mastery !== "not_started" || t.attempts > 0 || t.time_minutes > 0);
+  const topics = started.filter((t) => mod === "all" || t.module === mod);
+  const hasHistory = data.attempts.length + data.submissions.length + data.interviews.length > 0;
   const totalMin = data.topics.reduce((s, t) => s + t.time_minutes, 0);
 
   return (
     <div>
-      <PageHeader eyebrow="Progress" title="Progress tracker" description={`Mastery is computed from evidence: 25% reading, 60% best assessment score, 15% solved coding problems. ${Math.round(totalMin / 6) / 10} hours of tracked study so far.`} />
+      <PageHeader title="Progress" description={`${started.length} of ${data.topics.length} lessons started, ${Math.round(totalMin / 6) / 10} hours studied.`} />
       <Card className="mb-4">
-        <CardHeader title="Study activity" description="Last 26 weeks — each square is a day" />
+        <CardHeader title="Study days" description="Last 26 weeks" />
         <CardBody><Heatmap activity={data.activity} /></CardBody>
       </Card>
-      <div className="grid gap-4 lg:grid-cols-2">
+      {hasHistory && <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader title="Assessment history" description="Every quiz attempt, in order" />
+          <CardHeader title="Quiz scores" />
           <CardBody className="h-64">
             {data.attempts.length === 0 ? <EmptyState title="No assessments taken yet" /> : (
               <ResponsiveContainer>
@@ -66,13 +68,14 @@ export default function ProgressTracker() {
             ))}
           </CardBody>
         </Card>
-      </div>
+      </div>}
 
       <Card className="mt-4">
-        <CardHeader title="Lesson mastery" action={<Select value={mod} onChange={(e) => setMod(e.target.value)} className="w-auto"><option value="all">All modules</option>{modules.map((m) => <option key={m}>{m}</option>)}</Select>} />
-        <div className="overflow-x-auto px-2 pb-3 pt-2">
+        <CardHeader title="Lessons you've started" action={<Select value={mod} onChange={(e) => setMod(e.target.value)} className="w-auto"><option value="all">All modules</option>{modules.map((m) => <option key={m}>{m}</option>)}</Select>} />
+        {topics.length === 0 && <p className="px-5 pb-5 pt-2 text-sm text-muted">Nothing here yet. <Link to="/learn" className="font-medium text-primary hover:underline">Open your first lesson</Link>.</p>}
+        {topics.length > 0 && <div className="overflow-x-auto px-2 pb-3 pt-2">
           <table className="w-full text-sm">
-            <thead><tr className="text-left text-[11px] uppercase tracking-wider text-subtle"><th className="px-3 py-2">Lesson</th><th className="px-3 py-2">Level</th><th className="px-3 py-2 text-right">Evidence</th><th className="px-3 py-2 text-right">Best quiz</th><th className="px-3 py-2 text-right">Attempts</th><th className="px-3 py-2 text-right">Time</th></tr></thead>
+            <thead><tr className="text-left text-[11px] uppercase tracking-wider text-subtle"><th className="px-3 py-2">Lesson</th><th className="px-3 py-2">Level</th><th className="px-3 py-2 text-right">Best quiz</th><th className="px-3 py-2 text-right">Time</th></tr></thead>
             <tbody>
               {topics.map((t) => {
                 const m = MASTERY_META[t.mastery];
@@ -80,16 +83,14 @@ export default function ProgressTracker() {
                   <tr key={t.slug} className="border-t border-border">
                     <td className="px-3 py-2"><Link to={`/learn/topic/${t.slug}`} className="hover:text-primary">{t.title}</Link><div className="text-[11px] text-subtle">{t.chapter}</div></td>
                     <td className="px-3 py-2"><Badge style={{ background: m.soft, color: m.color }}>{m.label}</Badge></td>
-                    <td className="px-3 py-2 text-right tabular-nums">{Math.round(t.score)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{t.attempts ? `${t.best}%` : "—"}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{t.attempts}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{t.time_minutes ? `${Math.round(t.time_minutes)}m` : "—"}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-        </div>
+        </div>}
       </Card>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">

@@ -11,6 +11,7 @@ from ..models import InterviewQuestion, MockInterviewSession, User
 from ..security import get_current_user
 from ..services.evaluator import evaluate, parse_key_point
 from ..services.progress import record_activity
+from ..tracks import INTERVIEW_CATEGORIES, user_track
 
 router = APIRouter(prefix="/api/interview", tags=["interview"])
 
@@ -56,12 +57,13 @@ def q_out(q: InterviewQuestion, include_answer: bool = True) -> dict:
 
 @router.get("/meta")
 def meta(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    allowed = INTERVIEW_CATEGORIES[user_track(user)]
     counts: dict[str, int] = {}
     for c in db.scalars(select(InterviewQuestion.category)):
         counts[c] = counts.get(c, 0) + 1
     return {
-        "categories": [{"key": k, "title": v, "count": counts.get(k, 0)} for k, v in CATEGORIES.items()],
-        "modes": [{"key": k, **v} for k, v in MODES.items()],
+        "categories": [{"key": k, "title": v, "count": counts.get(k, 0)} for k, v in CATEGORIES.items() if k in allowed],
+        "modes": [{"key": k, **v} for k, v in MODES.items() if set(v["categories"]) <= allowed],
     }
 
 
@@ -71,6 +73,8 @@ def list_questions(category: str | None = None, difficulty: str | None = None, k
     stmt = select(InterviewQuestion)
     if category:
         stmt = stmt.where(InterviewQuestion.category == category)
+    else:
+        stmt = stmt.where(InterviewQuestion.category.in_(INTERVIEW_CATEGORIES[user_track(user)]))
     if difficulty:
         stmt = stmt.where(InterviewQuestion.difficulty == difficulty)
     if kind:

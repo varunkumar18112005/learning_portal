@@ -104,9 +104,12 @@ with open("cfg.json", encoding="utf-8") as f:
 
 ```pysnippet
 def to_jsonable(o):
-    if hasattr(o, "isoformat"): return o.isoformat()
-    if isinstance(o, set): return sorted(o)
-    if hasattr(o, "tolist"): return o.tolist()        # NumPy arrays and scalars
+    if hasattr(o, "isoformat"):
+        return o.isoformat()
+    if isinstance(o, set):
+        return sorted(o)
+    if hasattr(o, "tolist"):
+        return o.tolist()        # NumPy arrays and scalars
     raise TypeError(f"not serialisable: {type(o)}")
 json.dumps(obj, default=to_jsonable)
 ```
@@ -160,82 +163,163 @@ Task: extract `{"name": str, "email": str, "intent": "refund" | "question" | "co
 4. One response has `"intent": "billing"` → validation fails → re-ask: "intent must be one of refund, question, complaint". Second try succeeds.
 5. Track the validation-failure rate as a quality metric for the prompt/model.
 
-## [python] In code
+## [python] Programs for JSON
+
+### Python to JSON and back
 
 ```python
-import json, re
-from dataclasses import dataclass, asdict
-from datetime import datetime, timezone
-import numpy as np
+import json
 
-record = {"model": "classifier-v3", "threshold": 0.72, "labels": ["spam", "ham"], "active": True, "notes": None, "city": "Zürich"}
-text = json.dumps(record, indent=2, ensure_ascii=False)
+student = {"name": "Asha", "age": 20, "enrolled": True, "phone": None}
+
+text = json.dumps(student)          # dictionary -> JSON text
 print(text)
-back = json.loads(text)
-print(back == record, type(back["notes"]))
+print(type(text))
 
-# Non-standard types need converting
-@dataclass
-class Run:
-    name: str
-    started: datetime
-    scores: np.ndarray
-    tags: set
-
-def to_jsonable(o):
-    if hasattr(o, "isoformat"): return o.isoformat()
-    if isinstance(o, set): return sorted(o)
-    if hasattr(o, "tolist"): return o.tolist()
-    raise TypeError(f"not serialisable: {type(o).__name__}")
-
-run = Run("exp-42", datetime(2024, 5, 1, 12, 0, tzinfo=timezone.utc), np.array([0.81, 0.84]), {"bert", "lr-sweep"})
-try:
-    json.dumps(asdict(run))
-except TypeError as e:
-    print("TypeError:", e)
-print(json.dumps(asdict(run), default=to_jsonable))
-print("tuple round trip:", json.loads(json.dumps({"shape": (3, 4)})))
-
-# JSONL: write and stream
-lines = [json.dumps({"id": i, "text": t}, ensure_ascii=False) for i, t in enumerate(["héllo", "world"])]
-jsonl = "\n".join(lines) + "\n"
-print([json.loads(l)["text"] for l in jsonl.splitlines() if l.strip()])
-
-# Robustly extract and validate JSON from an LLM reply
-FENCE = "`" * 3                                         # a markdown code fence
-reply = f'Sure! Here is the JSON:\n{FENCE}json\n{{"name": "Ada", "email": "ada@example.com", "intent": "billing"}}\n{FENCE}\nLet me know!'
-SCHEMA = {"name": str, "email": str, "intent": {"refund", "question", "complaint"}}
-
-def extract_json(text):
-    m = re.search(r"`{3}(?:json)?\s*(\{.*?\})\s*`{3}", text, re.S) or re.search(r"\{.*\}", text, re.S)
-    if not m:
-        raise ValueError("no JSON object found")
-    return json.loads(m.group(1) if m.lastindex else m.group(0))
-
-def validate(obj):
-    errors = []
-    for key, rule in SCHEMA.items():
-        if key not in obj:
-            errors.append(f"missing '{key}'")
-        elif isinstance(rule, set) and obj[key] not in rule:
-            errors.append(f"'{key}' must be one of {sorted(rule)}, got {obj[key]!r}")
-        elif isinstance(rule, type) and not isinstance(obj[key], rule):
-            errors.append(f"'{key}' must be {rule.__name__}")
-    return errors
-
-data = extract_json(reply)
-print("parsed:", data, "| errors:", validate(data))
-fixed = dict(data, intent="refund")                     # what a retry with the error message might return
-print("after retry:", validate(fixed) or "valid")
-
-# Invalid JSON variants an LLM might produce
-for bad in ["{'a': 1}", '{"a": 1,}', '{"a": NaN}']:
-    try:
-        json.loads(bad, parse_constant=lambda c: (_ for _ in ()).throw(ValueError(f"non-standard constant {c}")))
-        print(repr(bad), "parsed")
-    except (json.JSONDecodeError, ValueError) as e:
-        print(repr(bad), "->", type(e).__name__, str(e)[:45])
+back = json.loads(text)             # JSON text -> dictionary
+print(back["name"], back["age"])
 ```
+
+```output
+{"name": "Asha", "age": 20, "enrolled": true, "phone": null}
+<class 'str'>
+Asha 20
+```
+
+JSON writes `true` and `null` where Python writes `True` and `None`.
+
+### Print JSON neatly
+
+```python
+import json
+
+order = {"id": 15, "items": ["pen", "bag"], "city": "Zürich"}
+print(json.dumps(order, indent=2, ensure_ascii=False))
+```
+
+```output
+{
+  "id": 15,
+  "items": [
+    "pen",
+    "bag"
+  ],
+  "city": "Zürich"
+}
+```
+
+`ensure_ascii=False` keeps letters such as `ü` readable.
+
+### Read nested JSON
+
+Replies from web services often look like this:
+
+```python
+import json
+
+reply = '''
+{
+  "city": "Chennai",
+  "forecast": [
+    {"day": "Mon", "high": 33},
+    {"day": "Tue", "high": 31}
+  ]
+}
+'''
+
+data = json.loads(reply)
+print(data["city"])
+for day in data["forecast"]:
+    print(day["day"], day["high"])
+print(data.get("humidity", "not given"))
+```
+
+```output
+Chennai
+Mon 33
+Tue 31
+not given
+```
+
+### Save to a file and load it again
+
+```python
+import json
+
+with open("cart.json", "w", encoding="utf-8") as file:
+    json.dump({"pen": 2, "bag": 1}, file)
+
+with open("cart.json", encoding="utf-8") as file:
+    cart = json.load(file)
+
+print(cart, "items:", sum(cart.values()))
+```
+
+```output
+{'pen': 2, 'bag': 1} items: 3
+```
+
+`dump` and `load` work with files. `dumps` and `loads` work with text (the **s** means string).
+
+### Handle broken JSON
+
+```python
+import json
+
+for text in ['{"a": 1}', "{'a': 1}", '{"a": 1,}']:
+    try:
+        print(text, "->", json.loads(text))
+    except json.JSONDecodeError:
+        print(text, "-> not valid JSON")
+```
+
+```output
+{"a": 1} -> {'a': 1}
+{'a': 1} -> not valid JSON
+{"a": 1,} -> not valid JSON
+```
+
+JSON needs double quotes and does not allow a comma after the last item.
+
+### Save a type that JSON does not know
+
+```python
+import json
+from datetime import date
+
+event = {"title": "Exam", "day": date(2025, 3, 14)}
+
+try:
+    json.dumps(event)
+except TypeError as error:
+    print("Error:", error)
+
+print(json.dumps(event, default=str))       # turn unknown types into text
+```
+
+```output
+Error: Object of type date is not JSON serializable
+{"title": "Exam", "day": "2025-03-14"}
+```
+
+### JSON Lines: one record per line
+
+```python
+import json
+
+lines = '{"id": 1, "text": "good"}\n{"id": 2, "text": "bad"}'
+
+for line in lines.splitlines():
+    record = json.loads(line)
+    print(record["id"], record["text"])
+```
+
+```output
+1 good
+2 bad
+```
+
+This format suits large data, because you can read one line at a time.
 
 ## [mistakes] Common mistakes
 

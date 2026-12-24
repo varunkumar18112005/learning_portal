@@ -1,4 +1,3 @@
-import { Brain, Code2, LineChart, MessagesSquare } from "lucide-react";
 import { Suspense, lazy, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -99,42 +98,26 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
 
   return (
     <div className="grid min-h-full lg:grid-cols-2">
-      <div className="relative hidden flex-col justify-between overflow-hidden border-r border-border bg-bg-elev p-12 lg:flex">
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-hero p-12 text-white lg:flex">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-accent">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/15">
             <svg viewBox="0 0 32 32" className="h-5 w-5">
               <path d="M8 22 L16 8 L24 22" stroke="white" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
               <circle cx="16" cy="18" r="2.5" fill="white" />
             </svg>
           </div>
-          <span className="font-semibold">AI Engineer Mastery Hub</span>
+          <span className="font-semibold">Mastery Hub</span>
         </div>
         <div className="max-w-md">
-          <h2 className="text-3xl font-semibold leading-tight tracking-tight">From zero to industry-ready AI engineer or data analyst.</h2>
-          <p className="mt-3 text-muted">Two complete career tracks: in-depth lessons, code you run yourself, real projects with milestones, and interview practice graded against what interviewers listen for.</p>
-          <ul className="mt-8 space-y-4 text-sm">
-            {[
-              [Brain, "Deep lessons with derivations, code, and interactive simulations"],
-              [LineChart, "Mastery measured by assessments — not by page views"],
-              [MessagesSquare, "Mock interviews for AI and data-analyst roles, with feedback"],
-              [Code2, "Run real Python and SQL right in your browser"],
-            ].map(([Icon, text], i) => {
-              const I = Icon as typeof Brain;
-              return (
-                <li key={i} className="flex items-start gap-3">
-                  <I className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <span className="text-muted">{text as string}</span>
-                </li>
-              );
-            })}
-          </ul>
+          <h2 className="text-4xl font-semibold leading-tight tracking-tight text-balance">Learn the skills. Get the job.</h2>
+          <p className="mt-4 text-lg leading-relaxed text-white/80">Short lessons, code you run in your browser, and real projects for future AI engineers and data analysts.</p>
         </div>
-        <p className="text-xs text-subtle">AI Engineer: Python · Math · ML · DL · NLP · GenAI · CV · MLOps<br />Data Analyst: Excel · SQL · Statistics · pandas · Visualisation · Power BI · Tableau</p>
+        <span />
       </div>
       <div className="flex items-center justify-center p-6">
         <div className="w-full max-w-sm">
           <h1 className="text-2xl font-semibold tracking-tight">{mode === "login" ? "Welcome back" : "Create your account"}</h1>
-          <p className="mt-1 text-sm text-muted">{mode === "login" ? "Sign in to continue your learning path." : "Your progress is saved to your account across sessions."}</p>
+          <p className="mt-1 text-sm text-muted">{mode === "login" ? "Sign in to continue learning." : "Your progress is saved to your account."}</p>
           <form onSubmit={submit} className="mt-8 space-y-4">
             {mode === "register" && (
               <div>
@@ -154,7 +137,7 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
                     </button>
                   ))}
                 </div>
-                <p className="mt-1 text-[11px] text-subtle">You can switch tracks any time in Settings.</p>
+                <p className="mt-1 text-[11px] text-subtle">You can change this later.</p>
               </div>
             )}
             <div>
@@ -164,7 +147,7 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
             <div>
               <Label htmlFor="password">Password</Label>
               <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={mode === "register" ? 8 : undefined} autoComplete={mode === "login" ? "current-password" : "new-password"} />
-              {mode === "register" && <p className="mt-1 text-[11px] text-subtle">At least 8 characters. Stored as a bcrypt hash.</p>}
+              {mode === "register" && <p className="mt-1 text-[11px] text-subtle">At least 8 characters.</p>}
             </div>
             {error && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
             <Button type="submit" className="w-full" size="lg" loading={busy}>

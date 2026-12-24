@@ -127,7 +127,8 @@ $H(W) = H(0.3)\approx0.881$ bits, so seeing the umbrella removes about half the 
 import numpy as np
 
 def mutual_information(joint):
-    joint = np.asarray(joint, float); joint /= joint.sum()
+    joint = np.asarray(joint, float)
+    joint /= joint.sum()
     px, py = joint.sum(1, keepdims=True), joint.sum(0, keepdims=True)
     nz = joint > 0
     return float(np.sum(joint[nz] * np.log2(joint[nz] / (px @ py)[nz])))
@@ -151,7 +152,9 @@ print("corr(x, noise) =", round(np.corrcoef(x, noise)[0, 1], 3), "  MI =", round
 
 # Feature ranking by MI with a binary label
 n = 20_000
-f_linear = rng.normal(size=n); f_quad = rng.normal(size=n); f_useless = rng.normal(size=n)
+f_linear = rng.normal(size=n)
+f_quad = rng.normal(size=n)
+f_useless = rng.normal(size=n)
 label = ((f_linear + f_quad**2 + rng.normal(0, 0.5, n)) > 1).astype(int)
 for name, f in [("linear", f_linear), ("quadratic", f_quad), ("useless", f_useless)]:
     joint, _, _ = np.histogram2d(f, label, bins=[20, 2])

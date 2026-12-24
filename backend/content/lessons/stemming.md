@@ -112,8 +112,10 @@ from collections import Counter
 VOWELS = set("aeiou")
 def is_consonant(word, i):
     ch = word[i]
-    if ch in VOWELS: return False
-    if ch == "y": return i == 0 or not is_consonant(word, i - 1)
+    if ch in VOWELS:
+        return False
+    if ch == "y":
+        return i == 0 or not is_consonant(word, i - 1)
     return True
 def measure(stem):
     """Porter's m: number of vowel-consonant sequences."""
@@ -131,34 +133,45 @@ STEP4 = ["ement", "ance", "ence", "able", "ible", "ment", "ant", "ent", "ism", "
 def porter_lite(word):
     """A compact version of the Porter stemmer's main rules (illustrative, not complete)."""
     w = word.lower()
-    if len(w) <= 2: return w
+    if len(w) <= 2:
+        return w
     # Step 1a: plurals
     for suf, rep in [("sses", "ss"), ("ies", "i"), ("ss", "ss"), ("s", "")]:
-        if w.endswith(suf): w = w[: len(w) - len(suf)] + rep; break
+        if w.endswith(suf):
+            w = w[: len(w) - len(suf)] + rep
+            break
     # Step 1b: -ed / -ing
     for suf in ["eed", "ed", "ing"]:
         if w.endswith(suf):
             stem = w[: -len(suf)]
             if suf == "eed":
-                if measure(stem) > 0: w = stem + "ee"
+                if measure(stem) > 0:
+                    w = stem + "ee"
             elif has_vowel(stem):
                 w = stem
-                if w.endswith(("at", "bl", "iz")): w += "e"
-                elif len(w) > 1 and w[-1] == w[-2] and w[-1] not in "lsz": w = w[:-1]
+                if w.endswith(("at", "bl", "iz")):
+                    w += "e"
+                elif len(w) > 1 and w[-1] == w[-2] and w[-1] not in "lsz":
+                    w = w[:-1]
             break
     # Step 1c: y -> i
-    if w.endswith("y") and has_vowel(w[:-1]): w = w[:-1] + "i"
+    if w.endswith("y") and has_vowel(w[:-1]):
+        w = w[:-1] + "i"
     # Steps 2-4: derivational suffixes, conditioned on the measure of what remains
     for table, min_m in [(STEP2, 0), (STEP3, 0)]:
         for suf in sorted(table, key=len, reverse=True):
             if w.endswith(suf) and measure(w[: -len(suf)]) > min_m:
-                w = w[: -len(suf)] + table[suf]; break
+                w = w[: -len(suf)] + table[suf]
+                break
     for suf in STEP4:
         if w.endswith(suf) and measure(w[: -len(suf)]) > 1:
-            w = w[: -len(suf)]; break
+            w = w[: -len(suf)]
+            break
     # Step 5: final -e and double l
-    if w.endswith("e") and measure(w[:-1]) > 1: w = w[:-1]
-    if w.endswith("ll") and measure(w) > 1: w = w[:-1]
+    if w.endswith("e") and measure(w[:-1]) > 1:
+        w = w[:-1]
+    if w.endswith("ll") and measure(w) > 1:
+        w = w[:-1]
     return w
 
 for group in [["connect", "connected", "connecting", "connection", "connections"],

@@ -81,30 +81,36 @@ from sklearn.linear_model import LogisticRegression
 
 class ModelStore:
     """Content-addressed, immutable model store with lineage, contracts, aliases and an append-only audit log."""
-    def __init__(self): self.blobs, self.versions, self.aliases, self.audit = {}, {}, {}, []
+    def __init__(self):
+        self.blobs, self.versions, self.aliases, self.audit = {}, {}, {}, []
     def put(self, name, weights, lineage, contract):
         blob = json.dumps({k: np.asarray(v).tolist() for k, v in weights.items()}, sort_keys=True).encode()
         digest = "sha256:" + hashlib.sha256(blob).hexdigest()[:16]
         self.blobs.setdefault(digest, blob)                          # identical content stored once
-        vs = self.versions.setdefault(name, []); v = len(vs) + 1
+        vs = self.versions.setdefault(name, [])
+        v = len(vs) + 1
         vs.append({"version": v, "digest": digest, "lineage": lineage, "contract": contract, "created": "2025-06-0" + str(v)})
-        self.audit.append(("register", name, v, digest)); return v
+        self.audit.append(("register", name, v, digest))
+        return v
     def set_alias(self, name, alias, version, who):
         self.audit.append(("alias", name, alias, self.aliases.get((name, alias)), "->", version, "by", who))
         self.aliases[(name, alias)] = version
     def load(self, name, alias):
-        rec = self.versions[name][self.aliases[(name, alias)] - 1]; blob = self.blobs[rec["digest"]]
+        rec = self.versions[name][self.aliases[(name, alias)] - 1]
+        blob = self.blobs[rec["digest"]]
         assert "sha256:" + hashlib.sha256(blob).hexdigest()[:16] == rec["digest"], "integrity check failed"
         return rec, {k: np.array(v) for k, v in json.loads(blob).items()}
 
 def compatibility(old, new):
     """Classify a contract change: patch / minor (compatible) / major (breaking)."""
     o, n = old["inputs"], new["inputs"]
-    removed = [k for k in o if k not in n]; changed = [k for k in o if k in n and o[k]["type"] != n[k]["type"]]
+    removed = [k for k in o if k not in n]
+    changed = [k for k in o if k in n and o[k]["type"] != n[k]["type"]]
     new_required = [k for k in n if k not in o and n[k].get("required", True)]
     if removed or changed or new_required or old["outputs"] != new["outputs"]:
         return "MAJOR", {"removed": removed, "type_changed": changed, "new_required": new_required}
-    if any(k not in o for k in n): return "MINOR", {"new_optional": [k for k in n if k not in o]}
+    if any(k not in o for k in n):
+        return "MINOR", {"new_optional": [k for k in n if k not in o]}
     return "PATCH", {}
 
 X, y = load_breast_cancer(return_X_y=True)
@@ -117,20 +123,26 @@ for i, (rows, C) in enumerate([(400, 1.0), (569, 1.0), (569, 1.0)]):
     print(f"registered v{v}: digest {store.versions['cancer-lr'][-1]['digest']} lineage data={lineage['data_snapshot']}")
 print(f"3 versions, {len(store.blobs)} unique blobs (v3 retrained identically -> same content hash, stored once)")
 
-store.set_alias("cancer-lr", "champion", 1, "alice"); store.set_alias("cancer-lr", "champion", 2, "ci-gate")
-rec, w = store.load("cancer-lr", "champion"); print(f"\nchampion -> v{rec['version']} ({rec['digest']}), data {rec['lineage']['data_snapshot']}")
+store.set_alias("cancer-lr", "champion", 1, "alice")
+store.set_alias("cancer-lr", "champion", 2, "ci-gate")
+rec, w = store.load("cancer-lr", "champion")
+print(f"\nchampion -> v{rec['version']} ({rec['digest']}), data {rec['lineage']['data_snapshot']}")
 store.set_alias("cancer-lr", "champion", 1, "oncall-bob")                          # rollback
 print("after rollback champion ->", store.load("cancer-lr", "champion")[0]["version"])
 store.blobs[store.versions["cancer-lr"][0]["digest"]] = b'{"coef": [[0]], "intercept": [0]}'   # simulate corruption
-try: store.load("cancer-lr", "champion")
-except AssertionError as e: print("load refused:", e)
+try:
+    store.load("cancer-lr", "champion")
+except AssertionError as e:
+    print("load refused:", e)
 
-print("\naudit log:"); [print("  ", *entry) for entry in store.audit]
+print("\naudit log:")
+[print("  ", *entry) for entry in store.audit]
 
 v2 = {"inputs": {"age": {"type": "int"}, "income": {"type": "float"}, "region": {"type": "str"}}, "outputs": "probability"}
 v3 = {"inputs": {**v2["inputs"], "tenure": {"type": "int", "required": False}}, "outputs": "probability"}
 v4 = {"inputs": {"age": {"type": "int"}, "annual_income": {"type": "float"}, "region": {"type": "str"}, "tenure": {"type": "int", "required": False}}, "outputs": "probability"}
-print("\nv2 -> v3:", compatibility(v2, v3)); print("v3 -> v4:", compatibility(v3, v4))
+print("\nv2 -> v3:", compatibility(v2, v3))
+print("v3 -> v4:", compatibility(v3, v4))
 ```
 
 ## [mistakes] Common mistakes

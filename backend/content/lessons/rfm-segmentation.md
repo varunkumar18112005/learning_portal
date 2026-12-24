@@ -120,12 +120,18 @@ rfm["Fs"] = pd.qcut(rfm["F"].rank(method="first"), 5, labels=[1, 2, 3, 4, 5]).as
 rfm["Ms"] = pd.qcut(rfm["M"].rank(method="first"), 5, labels=[1, 2, 3, 4, 5]).astype(int)
 
 def segment(r):
-    if r.R >= 4 and r.Fs >= 4: return "Champions"
-    if r.Fs >= 4 and r.R >= 3: return "Loyal"
-    if r.R >= 4 and r.Fs <= 1: return "New"
-    if r.R >= 4: return "Potential loyalists"
-    if r.R <= 2 and r.Fs >= 3: return "At risk"
-    if r.R <= 2: return "Hibernating"
+    if r.R >= 4 and r.Fs >= 4:
+        return "Champions"
+    if r.Fs >= 4 and r.R >= 3:
+        return "Loyal"
+    if r.R >= 4 and r.Fs <= 1:
+        return "New"
+    if r.R >= 4:
+        return "Potential loyalists"
+    if r.R <= 2 and r.Fs >= 3:
+        return "At risk"
+    if r.R <= 2:
+        return "Hibernating"
     return "Need attention"
 rfm["segment"] = rfm.apply(segment, axis=1)
 

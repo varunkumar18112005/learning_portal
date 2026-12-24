@@ -231,7 +231,8 @@ def show(node, indent=""):
         print(f"{indent}predict {node['pred']} (n={node['n']})")
         return
     print(f"{indent}x{node['feature']} <= {node['threshold']:.2f}  (gain {node['gain']})")
-    show(node["left"], indent + "  "); show(node["right"], indent + "  ")
+    show(node["left"], indent + "  ")
+    show(node["right"], indent + "  ")
 
 # The worked example: features = [age, income_high]
 X = np.array([[22, 0], [25, 1], [31, 0], [35, 1], [42, 0], [47, 1], [52, 0], [60, 1]], float)

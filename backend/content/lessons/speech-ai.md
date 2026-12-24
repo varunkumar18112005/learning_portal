@@ -70,7 +70,8 @@ Speech recognition first turns sound into a picture of which frequencies are act
 from faster_whisper import WhisperModel
 model = WhisperModel("small", device="cuda", compute_type="float16")
 segments, info = model.transcribe("call.wav", vad_filter=True, beam_size=5, initial_prompt="Acme Router X200, firmware")
-for s in segments: print(f"[{s.start:6.2f} -> {s.end:6.2f}] {s.text}")
+for s in segments:
+    print(f"[{s.start:6.2f} -> {s.end:6.2f}] {s.text}")
 # diarisation: pyannote.audio Pipeline.from_pretrained("pyannote/speaker-diarization-3.1")(wav)
 ```
 
@@ -92,55 +93,69 @@ SR = 8000
 WORDS = {"yes": [(300, 2300), (500, 1800), (700, 1200)], "no": [(400, 900), (500, 1000), (450, 800)],
          "stop": [(350, 2600), (600, 1300), (300, 700)], "go": [(450, 1100), (500, 800), (400, 700)]}
 def say(word, snr_db=10):
-    pitch = rng.uniform(0.8, 1.25); tempo = rng.uniform(0.8, 1.2); parts = []
+    pitch = rng.uniform(0.8, 1.25)
+    tempo = rng.uniform(0.8, 1.2)
+    parts = []
     for f1, f2 in WORDS[word]:
-        n = int(SR * 0.12 * tempo); t = np.arange(n) / SR
+        n = int(SR * 0.12 * tempo)
+        t = np.arange(n) / SR
         seg = np.sin(2 * np.pi * f1 * pitch * t) + 0.6 * np.sin(2 * np.pi * f2 * pitch * t)
         parts.append(seg * np.hanning(n))
     sig = np.concatenate([np.zeros(int(SR * rng.uniform(0.05, 0.2)))] + parts + [np.zeros(int(SR * 0.1))])
-    noise = rng.normal(0, 1, len(sig)); noise *= np.sqrt(np.mean(sig ** 2) / 10 ** (snr_db / 10)) / noise.std()
+    noise = rng.normal(0, 1, len(sig))
+    noise *= np.sqrt(np.mean(sig ** 2) / 10 ** (snr_db / 10)) / noise.std()
     return sig + noise
 
 def log_mel(sig, n_fft=256, hop=80, n_mels=24):
     frames = np.lib.stride_tricks.sliding_window_view(sig, n_fft)[::hop] * np.hanning(n_fft)
     power = np.abs(np.fft.rfft(frames, axis=1)) ** 2
-    mel = lambda f: 2595 * np.log10(1 + f / 700); imel = lambda m: 700 * (10 ** (m / 2595) - 1)
-    pts = imel(np.linspace(0, mel(SR / 2), n_mels + 2)); bins = np.floor((n_fft + 1) * pts / SR).astype(int)
+    mel = lambda f: 2595 * np.log10(1 + f / 700)
+    imel = lambda m: 700 * (10 ** (m / 2595) - 1)
+    pts = imel(np.linspace(0, mel(SR / 2), n_mels + 2))
+    bins = np.floor((n_fft + 1) * pts / SR).astype(int)
     fb = np.zeros((n_mels, power.shape[1]))
     for m in range(1, n_mels + 1):
         l, c, r = bins[m - 1], bins[m], bins[m + 1]
-        fb[m - 1, l:c] = (np.arange(l, c) - l) / max(c - l, 1); fb[m - 1, c:r] = (r - np.arange(c, r)) / max(r - c, 1)
+        fb[m - 1, l:c] = (np.arange(l, c) - l) / max(c - l, 1)
+        fb[m - 1, c:r] = (r - np.arange(c, r)) / max(r - c, 1)
     return np.log(power @ fb.T + 1e-6)
 
 def vad(sig, frame=160, k=2.0):                                     # energy-based voice activity detection
     e = np.array([np.mean(sig[i:i + frame] ** 2) for i in range(0, len(sig) - frame, frame)])
     active = e > k * np.percentile(e, 20)
-    idx = np.where(active)[0]; return (idx[0] * frame, (idx[-1] + 1) * frame) if len(idx) else (0, len(sig))
+    idx = np.where(active)[0]
+    return (idx[0] * frame, (idx[-1] + 1) * frame) if len(idx) else (0, len(sig))
 
 def features(sig):                                                  # VAD-trim -> log-mel -> pool over 3 time segments
     s, e = vad(sig)
-    if e - s < int(0.2 * SR): s, e = 0, len(sig)                   # VAD unreliable in heavy noise: fall back to whole clip
+    if e - s < int(0.2 * SR):
+        s, e = 0, len(sig)                   # VAD unreliable in heavy noise: fall back to whole clip
     M = log_mel(sig[s:e])
     M = M - M.mean(0)                                               # cepstral-mean-style normalisation
     return np.concatenate([seg.mean(0) for seg in np.array_split(M, 3)])
 
 labels = list(WORDS)
 data = [(features(say(w)), i) for i, w in enumerate(labels) for _ in range(150)]
-X = np.array([d[0] for d in data]); y = np.array([d[1] for d in data])
+X = np.array([d[0] for d in data])
+y = np.array([d[1] for d in data])
 Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=0, stratify=y)
 clf = LogisticRegression(max_iter=3000).fit(Xtr, ytr)
 print(f"keyword spotter accuracy at 10 dB SNR: {clf.score(Xte, yte):.3f}  (synthetic tones standing in for words)")
 for snr in (5, 0, -5):
-    Xn = np.array([features(say(w, snr)) for w in labels for _ in range(60)]); yn = np.repeat(range(4), 60)
+    Xn = np.array([features(say(w, snr)) for w in labels for _ in range(60)])
+    yn = np.repeat(range(4), 60)
     print(f"  tested at {snr:3d} dB SNR (trained at 10 dB): {clf.score(Xn, yn):.3f}")
 
 print("accuracy collapses in noise the model never saw: train with noise augmentation at many SNRs")
-sig = say("stop"); s, e = vad(sig)
+sig = say("stop")
+s, e = vad(sig)
 print(f"\nVAD: speech from {s / SR:.2f}s to {e / SR:.2f}s of a {len(sig) / SR:.2f}s clip")
 
 def wer(ref, hyp):
-    r, h = ref.split(), hyp.split(); D = np.zeros((len(r) + 1, len(h) + 1), int)
-    D[:, 0] = range(len(r) + 1); D[0, :] = range(len(h) + 1)
+    r, h = ref.split(), hyp.split()
+    D = np.zeros((len(r) + 1, len(h) + 1), int)
+    D[:, 0] = range(len(r) + 1)
+    D[0, :] = range(len(h) + 1)
     for i in range(1, len(r) + 1):
         for j in range(1, len(h) + 1):
             D[i, j] = min(D[i - 1, j] + 1, D[i, j - 1] + 1, D[i - 1, j - 1] + (r[i - 1] != h[j - 1]))
@@ -150,7 +165,8 @@ print(f"WER('turn on the kitchen lights' vs 'turn the kitchen light on') = {wer(
 def ctc_collapse(frames, blank="_"):
     out, prev = [], None
     for f in frames:
-        if f != prev and f != blank: out.append(f)
+        if f != prev and f != blank:
+            out.append(f)
         prev = f
     return "".join(out)
 print("CTC collapse:", ctc_collapse(list("hh_ee_ll_loo")))

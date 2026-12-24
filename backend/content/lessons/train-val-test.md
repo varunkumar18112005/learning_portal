@@ -135,7 +135,10 @@ for c in range(n_customers):
         x = trait[c] + rng.normal(0, 0.1, 4)
         w = 1.0 if m < 12 else 0.4
         logit = w * x[0] - 0.5 * x[1] + hidden[c] - 1.0
-        rows.append(x); groups.append(c); t_idx.append(m); ys.append(rng.random() < 1 / (1 + np.exp(-logit)))
+        rows.append(x)
+        groups.append(c)
+        t_idx.append(m)
+        ys.append(rng.random() < 1 / (1 + np.exp(-logit)))
 X, y, groups, t_idx = np.array(rows), np.array(ys, dtype=int), np.array(groups), np.array(t_idx)
 
 def auc(train_idx, test_idx):
@@ -149,7 +152,8 @@ tr, te = next(GroupShuffleSplit(test_size=0.2, random_state=0).split(X, y, group
 print(f"grouped by customer:     AUC {auc(tr, te):.3f}")
 test_customers = rng.choice(n_customers, 200, replace=False)
 is_test_c = np.isin(groups, test_customers)
-tr = idx[(~is_test_c) & (t_idx < 12)]; te = idx[is_test_c & (t_idx >= 18)]
+tr = idx[(~is_test_c) & (t_idx < 12)]
+te = idx[is_test_c & (t_idx >= 18)]
 print(f"grouped + future months: AUC {auc(tr, te):.3f}   <- closest to deployment")
 print("the random split lets the forest recognise customers it saw in training (their snapshots look alike)")
 
@@ -159,7 +163,8 @@ for n in [100, 1000, 10_000]:
     print(f"accuracy 0.90 on n={n:6d}: ±{1.96 * se:.3f} (95% CI)")
 
 # Overfitting the validation set: pick the best of many random 'models' on a small validation set
-y_val = rng.integers(0, 2, 200); y_test = rng.integers(0, 2, 200)
+y_val = rng.integers(0, 2, 200)
+y_test = rng.integers(0, 2, 200)
 val_scores, test_scores = [], []
 for _ in range(300):                                 # 300 useless random classifiers
     val_scores.append(np.mean(rng.integers(0, 2, 200) == y_val))

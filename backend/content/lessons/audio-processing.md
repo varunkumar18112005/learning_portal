@@ -98,18 +98,21 @@ t = np.arange(SR) / SR
 
 # 1) Aliasing: a 10 kHz tone sampled at 16 kHz appears at 6 kHz
 x = np.sin(2 * np.pi * 10000 * t)
-spec = np.abs(np.fft.rfft(x)); freqs = np.fft.rfftfreq(len(x), 1 / SR)
+spec = np.abs(np.fft.rfft(x))
+freqs = np.fft.rfftfreq(len(x), 1 / SR)
 print(f"10 kHz tone at 16 kHz sampling -> FFT peak at {freqs[spec.argmax()]:.0f} Hz (alias); Nyquist = {SR // 2} Hz")
 
 # 2) FFT of a chord: recover the notes
 chord = sum(np.sin(2 * np.pi * f * t) * a for f, a in [(220, 1.0), (277.2, 0.7), (329.6, 0.5)])
 spec = np.abs(np.fft.rfft(chord * np.hanning(len(chord))))
 is_peak = (spec[1:-1] > spec[:-2]) & (spec[1:-1] > spec[2:])                 # local maxima, not neighbouring bins
-cands = np.where(is_peak)[0] + 1; peaks = cands[np.argsort(spec[cands])[-3:]]
+cands = np.where(is_peak)[0] + 1
+peaks = cands[np.argsort(spec[cands])[-3:]]
 print("chord notes found:", sorted(np.round(freqs[peaks], 1).tolist()), "Hz (A3, C#4, E4)")
 
 # 3) STFT time-frequency trade-off: a 1 kHz tone plus a click at 0.5 s
-sig = np.sin(2 * np.pi * 1000 * t); sig[8000] += 20
+sig = np.sin(2 * np.pi * 1000 * t)
+sig[8000] += 20
 def stft(x, n_fft, hop):
     frames = np.lib.stride_tricks.sliding_window_view(x, n_fft)[::hop] * np.hanning(n_fft)
     return np.abs(np.fft.rfft(frames, axis=1))
@@ -125,20 +128,28 @@ print(f"\nquiet clip peak {20 * np.log10(np.abs(quiet).max()):.1f} dBFS -> norma
 
 # 5) Pitch detection by autocorrelation
 def pitch(x, fmin=60, fmax=500):
-    x = x - x.mean(); ac = np.correlate(x, x, "full")[len(x) - 1:]
-    lo, hi = SR // fmax, SR // fmin; lag = lo + np.argmax(ac[lo:hi]); return SR / lag
+    x = x - x.mean()
+    ac = np.correlate(x, x, "full")[len(x) - 1:]
+    lo, hi = SR // fmax, SR // fmin
+    lag = lo + np.argmax(ac[lo:hi])
+    return SR / lag
 voice = sum(np.sin(2 * np.pi * 140 * h * t[:2048]) / h for h in range(1, 6)) + 0.3 * rng.normal(size=2048)
 print(f"estimated pitch of a 140 Hz harmonic 'voice' in noise: {pitch(voice):.1f} Hz")
 
 # 6) Spectral subtraction denoising
-clean = np.sin(2 * np.pi * 440 * t) * (t > 0.3) * (t < 0.8); noisy = clean + 0.4 * rng.normal(size=SR)
+clean = np.sin(2 * np.pi * 440 * t) * (t > 0.3) * (t < 0.8)
+noisy = clean + 0.4 * rng.normal(size=SR)
 n_fft, hop = 512, 128
 frames = np.lib.stride_tricks.sliding_window_view(noisy, n_fft)[::hop] * np.hanning(n_fft)
-X = np.fft.rfft(frames, axis=1); noise_mag = np.abs(X[:30]).mean(0)                      # first 0.25 s is noise only
-mag = np.maximum(np.abs(X) - 2.0 * noise_mag, 0.05 * np.abs(X)); Y = mag * np.exp(1j * np.angle(X))
-out = np.zeros(len(noisy)); win = np.zeros(len(noisy))
+X = np.fft.rfft(frames, axis=1)
+noise_mag = np.abs(X[:30]).mean(0)                      # first 0.25 s is noise only
+mag = np.maximum(np.abs(X) - 2.0 * noise_mag, 0.05 * np.abs(X))
+Y = mag * np.exp(1j * np.angle(X))
+out = np.zeros(len(noisy))
+win = np.zeros(len(noisy))
 for i, fr in enumerate(np.fft.irfft(Y, axis=1)):
-    out[i * hop:i * hop + n_fft] += fr * np.hanning(n_fft); win[i * hop:i * hop + n_fft] += np.hanning(n_fft) ** 2
+    out[i * hop:i * hop + n_fft] += fr * np.hanning(n_fft)
+    win[i * hop:i * hop + n_fft] += np.hanning(n_fft) ** 2
 ok = win > 0.5                                                                   # ignore the clip edges with no full overlap
 out[ok] /= win[ok]
 snr = lambda ref, est: 10 * np.log10(np.sum(ref ** 2) / np.sum((ref - est) ** 2))
@@ -148,28 +159,44 @@ print("(a steady tone is the easy case; on speech, spectral subtraction leaves '
 
 # 7) Sound-event classifier on log-mel features with noise augmentation
 def mel_fb(n_fft=512, n_mels=32):
-    mel = lambda f: 2595 * np.log10(1 + f / 700); imel = lambda m: 700 * (10 ** (m / 2595) - 1)
-    bins = np.floor((n_fft + 1) * imel(np.linspace(0, mel(SR / 2), n_mels + 2)) / SR).astype(int); fb = np.zeros((n_mels, n_fft // 2 + 1))
+    mel = lambda f: 2595 * np.log10(1 + f / 700)
+    imel = lambda m: 700 * (10 ** (m / 2595) - 1)
+    bins = np.floor((n_fft + 1) * imel(np.linspace(0, mel(SR / 2), n_mels + 2)) / SR).astype(int)
+    fb = np.zeros((n_mels, n_fft // 2 + 1))
     for m in range(1, n_mels + 1):
         l, c, r = bins[m - 1], bins[m], bins[m + 1]
-        fb[m - 1, l:c] = (np.arange(l, c) - l) / max(c - l, 1); fb[m - 1, c:r] = (r - np.arange(c, r)) / max(r - c, 1)
+        fb[m - 1, l:c] = (np.arange(l, c) - l) / max(c - l, 1)
+        fb[m - 1, c:r] = (r - np.arange(c, r)) / max(r - c, 1)
     return fb
 FB = mel_fb()
 def make(kind, snr_db):
-    tt = t[:8000]; f0 = rng.uniform(0.9, 1.1)
-    if kind == "alarm": s = np.sign(np.sin(2 * np.pi * 900 * f0 * tt)) * (np.sin(2 * np.pi * 4 * tt) > 0)
-    elif kind == "engine": s = sum(np.sin(2 * np.pi * 60 * f0 * h * tt) / h for h in range(1, 8))
-    elif kind == "knock": s = np.zeros(8000); [s.__setitem__(slice(p, p + 200), rng.normal(size=200) * np.exp(-np.arange(200) / 30)) for p in rng.integers(0, 7800, 4)]
-    else: s = np.sin(2 * np.pi * (300 + 2000 * tt) * f0 * tt)                              # chirp / bird
-    n = rng.normal(size=8000); n *= np.sqrt(np.mean(s ** 2) / 10 ** (snr_db / 10)) / n.std(); return s + n
+    tt = t[:8000]
+    f0 = rng.uniform(0.9, 1.1)
+    if kind == "alarm":
+        s = np.sign(np.sin(2 * np.pi * 900 * f0 * tt)) * (np.sin(2 * np.pi * 4 * tt) > 0)
+    elif kind == "engine":
+        s = sum(np.sin(2 * np.pi * 60 * f0 * h * tt) / h for h in range(1, 8))
+    elif kind == "knock":
+        s = np.zeros(8000)
+        [s.__setitem__(slice(p, p + 200), rng.normal(size=200) * np.exp(-np.arange(200) / 30)) for p in rng.integers(0, 7800, 4)]
+    else:
+        s = np.sin(2 * np.pi * (300 + 2000 * tt) * f0 * tt)                              # chirp / bird
+    n = rng.normal(size=8000)
+    n *= np.sqrt(np.mean(s ** 2) / 10 ** (snr_db / 10)) / n.std()
+    return s + n
 def logmel_feats(x):
-    P = stft(x, 512, 160) ** 2; L = np.log(P @ FB.T + 1e-8); return np.r_[L.mean(0), L.std(0)]
+    P = stft(x, 512, 160) ** 2
+    L = np.log(P @ FB.T + 1e-8)
+    return np.r_[L.mean(0), L.std(0)]
 kinds = ["alarm", "engine", "knock", "chirp"]
-def dataset(n, snrs): return (np.array([logmel_feats(make(k, rng.choice(snrs))) for k in kinds for _ in range(n)]), np.repeat(range(4), n))
-Xc, yc = dataset(80, [20]); Xa, ya = dataset(80, [20, 5, 0])
+def dataset(n, snrs):
+    return (np.array([logmel_feats(make(k, rng.choice(snrs))) for k in kinds for _ in range(n)]), np.repeat(range(4), n))
+Xc, yc = dataset(80, [20])
+Xa, ya = dataset(80, [20, 5, 0])
 Xtest, ytest = dataset(40, [0])
 for name, (Xt, yt_) in {"clean training (20 dB)": (Xc, yc), "noise-augmented training": (Xa, ya)}.items():
-    m = LogisticRegression(max_iter=3000).fit(Xt, yt_); print(f"{name:26s} -> accuracy on 0 dB test: {m.score(Xtest, ytest):.3f}")
+    m = LogisticRegression(max_iter=3000).fit(Xt, yt_)
+    print(f"{name:26s} -> accuracy on 0 dB test: {m.score(Xtest, ytest):.3f}")
 print(f"worked example: bin width {16000 / 400:.0f} Hz, halving amplitude = {20 * np.log10(0.5):.1f} dB")
 ```
 

@@ -124,7 +124,8 @@ def backtest(model, start=48, h=3):
     for origin in range(start, len(sales) - h + 1):
         train, test = sales.iloc[:origin], sales.iloc[origin:origin + h]
         fc = model(train, h)
-        errs.extend(fc - test.to_numpy()); acts.extend(test.to_numpy())
+        errs.extend(fc - test.to_numpy())
+        acts.extend(test.to_numpy())
     errs, acts = np.array(errs), np.array(acts)
     return {"MAE": np.abs(errs).mean(), "WAPE_%": 100 * np.abs(errs).sum() / acts.sum(),
             "MAPE_%": 100 * np.mean(np.abs(errs) / acts), "bias_%": 100 * errs.sum() / acts.sum()}, errs
@@ -146,8 +147,10 @@ fig, ax = plt.subplots(figsize=(8, 3.8))
 ax.plot(sales.index, sales, color="#57606a", label="actual")
 ax.plot(future.index, future, color="#0969da", lw=2, label="Holt-Winters forecast")
 ax.fill_between(future.index, band["low_80"], band["high_80"], color="#0969da", alpha=0.2, label="80% interval")
-ax.legend(); ax.set_title("Monthly sales forecast with an 80% interval", loc="left")
-plt.tight_layout(); plt.show()
+ax.legend()
+ax.set_title("Monthly sales forecast with an 80% interval", loc="left")
+plt.tight_layout()
+plt.show()
 ```
 
 The backtest uses rolling origins — each forecast only sees data before it — and evaluates both models on identical folds. Holt-Winters beats the seasonal naive baseline because it captures the upward trend that "same as last year" misses (visible as the naive model's negative bias: it systematically under-forecasts a growing business). The interval comes from the model's own historical errors, so it reflects real forecast accuracy rather than a textbook assumption.

@@ -1,6 +1,6 @@
 ---
 slug: python-loops
-summary: Loops repeat work — for loops over iterables, while loops until a condition, plus enumerate, zip, range, break/continue and loop-else. Learn idiomatic iteration and when to replace Python loops with vectorised NumPy for 100× speed-ups.
+summary: "Loops repeat work. Learn for and while loops, range, break, continue, enumerate and zip with small everyday programs."
 difficulty: beginner
 minutes: 30
 prerequisites: [python-conditionals]
@@ -8,10 +8,10 @@ visualizations: []
 next: python-functions
 tags: [python, for, while, enumerate, zip, range, break, continue, iteration, vectorization]
 practice:
-  - q: "Given parallel lists names and scores, print 'rank. name: score' sorted by score descending, starting rank at 1."
-    solution: "for rank, (name, score) in enumerate(sorted(zip(names, scores), key=lambda t: t[1], reverse=True), start=1):\n    print(f'{rank}. {name}: {score}')"
-  - q: "Write a training loop skeleton that runs up to 100 epochs but stops early if validation loss hasn't improved for 5 epochs."
-    solution: "best, patience, bad = float('inf'), 5, 0\nfor epoch in range(100):\n    train_one_epoch()\n    val = evaluate()\n    if val < best:\n        best, bad = val, 0\n    else:\n        bad += 1\n        if bad >= patience:\n            print(f'early stop at epoch {epoch}')\n            break"
+  - q: "Given names = ['Asha', 'Ben'] and marks = [81, 93], print each name with its marks, numbered from 1."
+    solution: "for number, (name, mark) in enumerate(zip(names, marks), start=1):\n    print(number, name, mark)"
+  - q: "Add up the numbers 1, 2, 3, ... and stop as soon as the total is more than 50. Which number were you on?"
+    solution: "total = 0\nn = 0\nwhile total <= 50:\n    n += 1\n    total += n\nprint(n, total)  # 10 55"
   - q: "Why is removing items from a list while iterating over it a bug? Show a correct way to drop negative numbers."
     solution: "Removing shifts later elements left, so the iterator skips the element after each removal. Build a new list instead: nums = [x for x in nums if x >= 0] (or iterate over a copy: for x in nums[:]: ...)."
 interview:
@@ -141,79 +141,177 @@ for x in values:
 total = np.dot(values, values)
 ```
 
-## [example] Worked example: early stopping
-
-A training loop with patience 3, validation losses per epoch: 0.90, 0.75, 0.70, 0.71, 0.69, 0.72, 0.73, 0.74.
-
-| epoch | val loss | best | epochs without improvement |
-|---|---|---|---|
-| 0 | 0.90 | 0.90 | 0 |
-| 1 | 0.75 | 0.75 | 0 |
-| 2 | 0.70 | 0.70 | 0 |
-| 3 | 0.71 | 0.70 | 1 |
-| 4 | 0.69 | 0.69 | 0 |
-| 5 | 0.72 | 0.69 | 1 |
-| 6 | 0.73 | 0.69 | 2 |
-| 7 | 0.74 | 0.69 | 3 → **break** |
-
-The best checkpoint is from epoch 4.
-
-## [python] In code
+## [example] Worked example: total and average marks
 
 ```python
-import time
-import numpy as np
+marks = [72, 85, 90, 64]
 
-# Idiomatic iteration
-names, scores = ["ana", "ben", "cy"], [0.81, 0.93, 0.77]
-for rank, (name, score) in enumerate(sorted(zip(names, scores), key=lambda t: t[1], reverse=True), start=1):
-    print(f"{rank}. {name}: {score}")
-for key, value in {"lr": 1e-3, "epochs": 10}.items():
-    print(f"{key} = {value}")
+total = 0
+for mark in marks:
+    total = total + mark
+    print("added", mark, "-> total is", total)
 
-# Early stopping with break
-val_losses = [0.90, 0.75, 0.70, 0.71, 0.69, 0.72, 0.73, 0.74]
-best, best_epoch, bad, patience = float("inf"), -1, 0, 3
-for epoch, loss in enumerate(val_losses):
-    if loss < best:
-        best, best_epoch, bad = loss, epoch, 0
-    else:
-        bad += 1
-        if bad >= patience:
-            print(f"early stop at epoch {epoch}; best {best} at epoch {best_epoch}")
-            break
-
-# for-else: search loop
-for n in [4, 6, 9, 15]:
-    if n % 7 == 0:
-        print("found multiple of 7:", n); break
-else:
-    print("no multiple of 7 found")
-
-# while loop with a safety cap (a toy 'agent' loop)
-state, steps = 37, 0
-while state != 1 and steps < 200:
-    state = state // 2 if state % 2 == 0 else 3 * state + 1
-    steps += 1
-print("Collatz steps from 37:", steps)
-
-# Modifying a list while iterating is a bug
-nums = [-1, -2, 3, -4, 5]
-buggy = nums.copy()
-for x in buggy:
-    if x < 0:
-        buggy.remove(x)
-print("buggy removal:", buggy, " correct:", [x for x in nums if x >= 0])
-
-# Loop vs vectorised
-values = np.random.default_rng(0).random(1_000_000)
-t = time.perf_counter(); total = 0.0
-for x in values:
-    total += x * x
-t_loop = time.perf_counter() - t
-t = time.perf_counter(); total_vec = float(values @ values); t_vec = time.perf_counter() - t
-print(f"loop {t_loop * 1e3:.0f} ms, vectorised {t_vec * 1e3:.2f} ms, same result: {np.isclose(total, total_vec)}")
+average = total / len(marks)
+print("Average:", average)
 ```
+
+```output
+added 72 -> total is 72
+added 85 -> total is 157
+added 90 -> total is 247
+added 64 -> total is 311
+Average: 77.75
+```
+
+The loop body runs once for each mark. `total` starts at 0 and grows on every pass.
+
+## [python] Programs for loops
+
+### for with range: a multiplication table
+
+```python
+number = 7
+
+for i in range(1, 6):
+    print(number, "x", i, "=", number * i)
+```
+
+```output
+7 x 1 = 7
+7 x 2 = 14
+7 x 3 = 21
+7 x 4 = 28
+7 x 5 = 35
+```
+
+`range(1, 6)` gives 1, 2, 3, 4, 5. The last number is not included.
+
+### while: repeat until something changes
+
+```python
+savings = 1000
+months = 0
+
+while savings < 2000:
+    savings = savings + 300
+    months = months + 1
+
+print("Goal reached after", months, "months with", savings)
+```
+
+```output
+Goal reached after 4 months with 2200
+```
+
+Something inside a `while` loop must change the condition, or the loop never ends.
+
+### break and continue
+
+`break` leaves the loop. `continue` skips to the next item.
+
+```python
+numbers = [4, 9, -1, 7, 0, 5]
+
+for n in numbers:
+    if n == 0:
+        print("found 0, stopping")
+        break
+    if n < 0:
+        print("skipping", n)
+        continue
+    print("using", n)
+```
+
+```output
+using 4
+using 9
+skipping -1
+using 7
+found 0, stopping
+```
+
+### enumerate and zip
+
+`enumerate` gives you a position with each item. `zip` walks through two lists together.
+
+```python
+names = ["Asha", "Ben", "Chen"]
+marks = [81, 93, 77]
+
+for position, name in enumerate(names, start=1):
+    print(position, name)
+
+for name, mark in zip(names, marks):
+    print(name, "scored", mark)
+```
+
+```output
+1 Asha
+2 Ben
+3 Chen
+Asha scored 81
+Ben scored 93
+Chen scored 77
+```
+
+### A loop inside a loop
+
+```python
+for row in range(1, 5):
+    line = ""
+    for star in range(row):
+        line = line + "*"
+    print(line)
+```
+
+```output
+*
+**
+***
+****
+```
+
+### Find the largest value
+
+```python
+temperatures = [28, 33, 31, 36, 30]
+
+highest = temperatures[0]
+for t in temperatures:
+    if t > highest:
+        highest = t
+
+print("Highest:", highest)
+```
+
+```output
+Highest: 36
+```
+
+### Don't remove items from the list you are looping over
+
+```python
+numbers = [-1, -2, 3, -4, 5]
+
+for n in numbers:
+    if n < 0:
+        numbers.remove(n)
+print("wrong:", numbers)       # -2 was skipped
+
+numbers = [-1, -2, 3, -4, 5]
+positive = []
+for n in numbers:
+    if n >= 0:
+        positive.append(n)
+print("right:", positive)
+```
+
+```output
+wrong: [-2, 3, 5]
+right: [3, 5]
+```
+
+Removing an item shifts the rest, so the loop misses some. Build a new list instead.
 
 ## [mistakes] Common mistakes
 

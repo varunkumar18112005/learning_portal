@@ -135,7 +135,9 @@ print("Region variants:", df["region"].tolist())
 print("Amount is numeric?", pd.to_numeric(df["amount"], errors="coerce").notna().sum(), "of", len(df))
 
 # 2. Remove exact duplicates on the key
-n = len(df); df = df.drop_duplicates("order_id"); step("drop duplicate order_id", n, len(df))
+n = len(df)
+df = df.drop_duplicates("order_id")
+step("drop duplicate order_id", n, len(df))
 
 # 3. Standardise text: non-breaking spaces, TRIM, case, mapping table
 region_map = {"N": "North", "NORTH": "North", "SOUTH": "South", "WEST": "West", "EAST": "East"}

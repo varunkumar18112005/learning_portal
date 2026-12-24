@@ -145,7 +145,8 @@ def rule_based(text):
 
 # Generation 2: machine learning from examples
 vec = CountVectorizer(ngram_range=(1, 2))
-X = vec.fit_transform([t for t, _ in train]); y = [l for _, l in train]
+X = vec.fit_transform([t for t, _ in train])
+y = [l for _, l in train]
 model = MultinomialNB().fit(X, y)
 
 print(f"{'message':45s} truth  rules  ML(p_spam)")

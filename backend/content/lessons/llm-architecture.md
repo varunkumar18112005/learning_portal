@@ -132,27 +132,37 @@ def swiglu(x, W_gate, W_up, W_down):
     return (silu(x @ W_gate) * (x @ W_up)) @ W_down
 
 def gqa_attention(x, Wq, Wk, Wv, Wo, n_heads, n_kv):
-    T, d = x.shape; dh = d // n_heads; group = n_heads // n_kv
+    T, d = x.shape
+    dh = d // n_heads
+    group = n_heads // n_kv
     q = (x @ Wq).reshape(T, n_heads, dh).transpose(1, 0, 2)
-    k = (x @ Wk).reshape(T, n_kv, dh).transpose(1, 0, 2); v = (x @ Wv).reshape(T, n_kv, dh).transpose(1, 0, 2)
+    k = (x @ Wk).reshape(T, n_kv, dh).transpose(1, 0, 2)
+    v = (x @ Wv).reshape(T, n_kv, dh).transpose(1, 0, 2)
     k, v = np.repeat(k, group, axis=0), np.repeat(v, group, axis=0)          # each KV head serves `group` query heads
     scores = q @ k.transpose(0, 2, 1) / np.sqrt(dh)
     scores = np.where(np.triu(np.ones((T, T), bool), 1), -1e9, scores)
-    w = np.exp(scores - scores.max(-1, keepdims=True)); w /= w.sum(-1, keepdims=True)
+    w = np.exp(scores - scores.max(-1, keepdims=True))
+    w /= w.sum(-1, keepdims=True)
     return (w @ v).transpose(1, 0, 2).reshape(T, d) @ Wo
 
 def moe(x, experts, W_router, top_k=2):
-    logits = x @ W_router; top = np.argsort(-logits, axis=1)[:, :top_k]
-    out = np.zeros_like(x); load = np.zeros(len(experts), int)
+    logits = x @ W_router
+    top = np.argsort(-logits, axis=1)[:, :top_k]
+    out = np.zeros_like(x)
+    load = np.zeros(len(experts), int)
     for t in range(len(x)):
-        sel = logits[t, top[t]]; w = np.exp(sel - sel.max()); w /= w.sum()
+        sel = logits[t, top[t]]
+        w = np.exp(sel - sel.max())
+        w /= w.sum()
         for weight, e in zip(w, top[t]):
-            out[t] += weight * swiglu(x[t:t + 1], *experts[e])[0]; load[e] += 1
+            out[t] += weight * swiglu(x[t:t + 1], *experts[e])[0]
+            load[e] += 1
     return out, load
 
 # One block: RMSNorm -> GQA attention -> residual -> RMSNorm -> SwiGLU -> residual
 d, n_heads, n_kv, d_ff, T = 64, 8, 2, 172, 10
-x = rng.normal(size=(T, d)); s = 1 / np.sqrt(d)
+x = rng.normal(size=(T, d))
+s = 1 / np.sqrt(d)
 Wq, Wo = rng.normal(0, s, (d, d)), rng.normal(0, s, (d, d))
 Wk, Wv = rng.normal(0, s, (d, n_kv * d // n_heads)), rng.normal(0, s, (d, n_kv * d // n_heads))
 ffn = (rng.normal(0, s, (d, d_ff)), rng.normal(0, s, (d, d_ff)), rng.normal(0, 1 / np.sqrt(d_ff), (d_ff, d)))

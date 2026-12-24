@@ -98,7 +98,8 @@ from sentence_transformers import SentenceTransformer, CrossEncoder
 import faiss, numpy as np
 model = SentenceTransformer("BAAI/bge-small-en-v1.5")
 doc_vecs = model.encode(docs, normalize_embeddings=True)
-index = faiss.IndexHNSWFlat(doc_vecs.shape[1], 32); index.add(doc_vecs.astype(np.float32))
+index = faiss.IndexHNSWFlat(doc_vecs.shape[1], 32)
+index.add(doc_vecs.astype(np.float32))
 q = model.encode(["my parcel never arrived"], normalize_embeddings=True)
 scores, ids = index.search(q.astype(np.float32), 50)
 reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
@@ -133,23 +134,30 @@ docs, doc_topic = [], []
 for t, (formal, informal) in topics.items():
     for i in range(60):
         words = [str(w) for w in rng.choice(formal, 3, replace=False)]
-        if i < 12: words += [str(w) for w in rng.choice(informal, 2, replace=False)]
-        words += [str(w) for w in rng.choice(filler, 4)]; rng.shuffle(words)
-        docs.append(" ".join(words)); doc_topic.append(t)
+        if i < 12:
+            words += [str(w) for w in rng.choice(informal, 2, replace=False)]
+        words += [str(w) for w in rng.choice(filler, 4)]
+        rng.shuffle(words)
+        docs.append(" ".join(words))
+        doc_topic.append(t)
 codes = [f"e{1000 + i}" for i in range(6)]                       # exact identifiers (error codes)
 for t, code in zip(topics, codes):
-    docs.append(f"error {code} appears {t} {topics[t][0][0]}"); doc_topic.append(code)
+    docs.append(f"error {code} appears {t} {topics[t][0][0]}")
+    doc_topic.append(code)
 doc_topic = np.array(doc_topic)
 queries, query_rel = [], []
 for t, (_, informal) in topics.items():
     for _ in range(20):
-        queries.append(" ".join([str(w) for w in rng.choice(informal, 2, replace=False)] + [str(w) for w in rng.choice(filler, 2)])); query_rel.append(t)
+        queries.append(" ".join([str(w) for w in rng.choice(informal, 2, replace=False)] + [str(w) for w in rng.choice(filler, 2)]))
+        query_rel.append(t)
 for code in codes:
-    queries.append(f"what does {code} mean"); query_rel.append(code)
+    queries.append(f"what does {code} mean")
+    query_rel.append(code)
 query_rel = np.array(query_rel)
 
 # Lexical retrieval (TF-IDF) and a simple 'semantic' embedding (LSA: TF-IDF + truncated SVD)
-tfidf = TfidfVectorizer().fit(docs); D, Q = tfidf.transform(docs), tfidf.transform(queries)
+tfidf = TfidfVectorizer().fit(docs)
+D, Q = tfidf.transform(docs), tfidf.transform(queries)
 svd = TruncatedSVD(6, random_state=0).fit(D)
 normalise = lambda M: M / np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-12)
 D_emb, Q_emb = normalise(svd.transform(D)), normalise(svd.transform(Q))
@@ -164,17 +172,22 @@ def rrf(*score_matrices, k=60):
 def evaluate(S, mask):
     r_prec, mrr = [], []
     for i in np.where(mask)[0]:
-        order = np.argsort(-S[i]); rel = doc_topic[order] == query_rel[i]; n_rel = rel.sum()
-        r_prec.append(rel[:n_rel].mean()); mrr.append(1 / (np.argmax(rel) + 1))
+        order = np.argsort(-S[i])
+        rel = doc_topic[order] == query_rel[i]
+        n_rel = rel.sum()
+        r_prec.append(rel[:n_rel].mean())
+        mrr.append(1 / (np.argmax(rel) + 1))
     return np.mean(r_prec), np.mean(mrr)
 is_code = np.isin(query_rel, codes)
 print(f"{'method':18s} {'topic R-prec / MRR':>24s} {'error-code queries MRR':>24s}")
 def minmax(S):
-    lo, hi = S.min(1, keepdims=True), S.max(1, keepdims=True); return (S - lo) / np.maximum(hi - lo, 1e-12)
+    lo, hi = S.min(1, keepdims=True), S.max(1, keepdims=True)
+    return (S - lo) / np.maximum(hi - lo, 1e-12)
 methods = [("TF-IDF (lexical)", lexical), ("LSA (semantic)", dense), ("hybrid RRF", rrf(lexical, dense))]
 methods += [(f"hybrid score a={a}", a * minmax(lexical) + (1 - a) * minmax(dense)) for a in (0.5, 0.7)]
 for name, S in methods:
-    rp, mrr = evaluate(S, ~is_code); _, mrr_code = evaluate(S, is_code)
+    rp, mrr = evaluate(S, ~is_code)
+    _, mrr_code = evaluate(S, is_code)
     print(f"{name:18s} {rp:>15.3f} / {mrr:.3f} {mrr_code:>24.3f}")
 print("lexical misses documents written in different words; the semantic model misses exact codes.")
 print("Fusion trades the two off: equal-weight RRF is dragged down when one ranker is very wrong, and the")
@@ -184,12 +197,14 @@ print("score weight 'a' must be tuned on labelled queries - there is no free lun
 big = normalise(rng.normal(size=(20_000, 32)) + np.repeat(rng.normal(size=(50, 32)) * 3, 400, axis=0))
 queries_vec = normalise(big[rng.choice(len(big), 200)] + 0.3 * rng.normal(size=(200, 32)))
 exact = np.argsort(-(queries_vec @ big.T), axis=1)[:, :10]
-km = KMeans(64, n_init=1, random_state=0).fit(big); lists = [np.where(km.labels_ == c)[0] for c in range(64)]
+km = KMeans(64, n_init=1, random_state=0).fit(big)
+lists = [np.where(km.labels_ == c)[0] for c in range(64)]
 for nprobe in [1, 4, 16]:
     hits, compared = 0, 0
     for qi, q in enumerate(queries_vec):
         probe = np.argsort(-(km.cluster_centers_ @ q))[:nprobe]
-        cand = np.concatenate([lists[c] for c in probe]); compared += len(cand)
+        cand = np.concatenate([lists[c] for c in probe])
+        compared += len(cand)
         top = cand[np.argsort(-(big[cand] @ q))[:10]]
         hits += len(set(top) & set(exact[qi]))
     print(f"IVF nprobe={nprobe:2d}: recall@10 {hits / (10 * len(queries_vec)):.3f}, vectors compared {compared / len(queries_vec):,.0f} of {len(big):,}")

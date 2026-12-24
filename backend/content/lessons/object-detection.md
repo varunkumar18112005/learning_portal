@@ -106,19 +106,30 @@ def iou(a, b):
 def nms(boxes, scores, thr=0.5):
     order, keep = list(np.argsort(-scores)), []
     while order:
-        i = order.pop(0); keep.append(i); order = [j for j in order if iou(boxes[i], boxes[j]) <= thr]
+        i = order.pop(0)
+        keep.append(i)
+        order = [j for j in order if iou(boxes[i], boxes[j]) <= thr]
     return keep
 def average_precision(dets, gts, thr=0.5):
     """dets: list of (image_id, score, box); gts: dict image_id -> list of boxes."""
-    dets = sorted(dets, key=lambda d: -d[1]); used = {k: [False] * len(v) for k, v in gts.items()}; tp = []
+    dets = sorted(dets, key=lambda d: -d[1])
+    used = {k: [False] * len(v) for k, v in gts.items()}
+    tp = []
     for img_id, _, box in dets:
-        ious = [iou(box, g) for g in gts.get(img_id, [])]; j = int(np.argmax(ious)) if ious else -1
-        if j >= 0 and ious[j] >= thr and not used[img_id][j]: used[img_id][j] = True; tp.append(1)
-        else: tp.append(0)
-    tp = np.array(tp); n_gt = sum(len(v) for v in gts.values())
-    recall = np.cumsum(tp) / n_gt; precision = np.cumsum(tp) / np.arange(1, len(tp) + 1)
+        ious = [iou(box, g) for g in gts.get(img_id, [])]
+        j = int(np.argmax(ious)) if ious else -1
+        if j >= 0 and ious[j] >= thr and not used[img_id][j]:
+            used[img_id][j] = True
+            tp.append(1)
+        else:
+            tp.append(0)
+    tp = np.array(tp)
+    n_gt = sum(len(v) for v in gts.values())
+    recall = np.cumsum(tp) / n_gt
+    precision = np.cumsum(tp) / np.arange(1, len(tp) + 1)
     prec_interp = np.maximum.accumulate(precision[::-1])[::-1]
-    r = np.concatenate([[0], recall]); return float(np.sum((r[1:] - r[:-1]) * prec_interp))
+    r = np.concatenate([[0], recall])
+    return float(np.sum((r[1:] - r[:-1]) * prec_interp))
 
 print(f"IoU([0,0,10,10],[5,5,15,15]) = {iou([0, 0, 10, 10], [5, 5, 15, 15]):.3f}")
 # Worked example: TP, TP, FP, TP, FP with 3 ground truths -> build matching boxes
@@ -128,25 +139,35 @@ print(f"worked example AP = {average_precision(dets, gts):.3f}")
 
 # A complete (tiny) detector: sliding windows + a learned template score + NMS, evaluated with AP
 def make_image(n_obj):
-    img = rng.normal(0, 0.3, (64, 64)); boxes = []
+    img = rng.normal(0, 0.3, (64, 64))
+    boxes = []
     for qy, qx in rng.permutation([(0, 0), (0, 32), (32, 0), (32, 32)])[:n_obj]:    # one object per quadrant, no overlaps
-        s = int(rng.integers(11, 14)); x, y = qx + rng.integers(0, 32 - s), qy + rng.integers(0, 32 - s)
-        img[y:y + s, x:x + s] += 1.0; img[y + 2:y + s - 2, x + 2:x + s - 2] -= 0.6   # hollow squares
+        s = int(rng.integers(11, 14))
+        x, y = qx + rng.integers(0, 32 - s), qy + rng.integers(0, 32 - s)
+        img[y:y + s, x:x + s] += 1.0
+        img[y + 2:y + s - 2, x + 2:x + s - 2] -= 0.6   # hollow squares
         boxes.append([int(x), int(y), int(x + s), int(y + s)])
     return img, boxes
 def detect(img, wins=(12,), stride=1, score_thr=0.4, nms_thr=None):
     all_boxes, all_scores = [], []
     for win in wins:                                                        # one pass per window size = multi-scale
-        b, sc = detect_one(img, win, stride, score_thr); all_boxes += list(b); all_scores += list(sc)
+        b, sc = detect_one(img, win, stride, score_thr)
+        all_boxes += list(b)
+        all_scores += list(sc)
     boxes, sc = np.array(all_boxes), np.array(all_scores)
-    if nms_thr is not None and len(boxes): k = nms(boxes, sc, nms_thr); boxes, sc = boxes[k], sc[k]
+    if nms_thr is not None and len(boxes):
+        k = nms(boxes, sc, nms_thr)
+        boxes, sc = boxes[k], sc[k]
     return boxes, sc
 def detect_one(img, win, stride, score_thr):
-    t = -0.6 * np.ones((win, win)); t[0, :] = t[-1, :] = t[:, 0] = t[:, -1] = 1.0; t[1, 1:-1] = t[-2, 1:-1] = t[1:-1, 1] = t[1:-1, -2] = 1.0
+    t = -0.6 * np.ones((win, win))
+    t[0, :] = t[-1, :] = t[:, 0] = t[:, -1] = 1.0
+    t[1, 1:-1] = t[-2, 1:-1] = t[1:-1, 1] = t[1:-1, -2] = 1.0
     t = (t - t.mean()) / t.std()
     wins = sliding_window_view(img, (win, win))[::stride, ::stride]
     z = (wins - wins.mean((-1, -2), keepdims=True)) / (wins.std((-1, -2), keepdims=True) + 1e-6)
-    scores = (z * t).mean((-1, -2)); ys, xs = np.nonzero(scores > score_thr)
+    scores = (z * t).mean((-1, -2))
+    ys, xs = np.nonzero(scores > score_thr)
     boxes = np.array([[x * stride, y * stride, x * stride + win, y * stride + win] for y, x in zip(ys, xs)])
     return boxes, scores[ys, xs]
 images = [make_image(int(rng.integers(1, 5))) for _ in range(30)]
@@ -156,7 +177,8 @@ for label, wins, thr in [("12px window, no NMS", (12,), None), ("12px window + N
                          ("11/12/13px windows + NMS 0.3", (11, 12, 13), 0.3)]:
     dets = []
     for i, (img, _) in enumerate(images):
-        b, s = detect(img, wins, nms_thr=thr); dets += [(i, float(sc), list(bb)) for bb, sc in zip(b, s)]
+        b, s = detect(img, wins, nms_thr=thr)
+        dets += [(i, float(sc), list(bb)) for bb, sc in zip(b, s)]
     print(f"{label:30s}: {len(dets):4d} detections, AP@0.5 {average_precision(dets, gts, 0.5):.3f}, AP@0.75 {average_precision(dets, gts, 0.75):.3f}")
 print("NMS removes duplicates (each duplicate is a false positive); multi-scale windows find objects whose size")
 print("doesn't match a single window - the same reasons real detectors use NMS and feature pyramids")

@@ -119,7 +119,8 @@ cases = [
 ]
 words = lambda s: set(re.findall(r"[a-z0-9]+", s.lower())) - {"the", "a", "is", "to", "of", "for", "per", "you", "can", "up", "with", "i", "in", "that"}
 def supported(claim, chunk_ids, thr=0.6):                    # lexical proxy for an NLI / LLM-judge support check
-    cw = words(claim); return any(len(cw & words(kb[c])) / max(len(cw), 1) >= thr and set(re.findall(r"\d+", claim)) <= set(re.findall(r"\d+", kb[c])) for c in chunk_ids)
+    cw = words(claim)
+    return any(len(cw & words(kb[c])) / max(len(cw), 1) >= thr and set(re.findall(r"\d+", claim)) <= set(re.findall(r"\d+", kb[c])) for c in chunk_ids)
 def context_precision(retrieved, relevant):
     hits = [r in relevant for r in retrieved]
     precs = [sum(hits[:i + 1]) / (i + 1) for i, h in enumerate(hits) if h]
@@ -132,11 +133,16 @@ for c in cases:
     faith = np.mean([supported(re.sub(r"\[c\d\]", "", s), c["retrieved"]) for s in claims]) if claims else np.nan
     recall = np.mean([r in c["retrieved"] for r in c["relevant"]]) if c["relevant"] else np.nan
     abstained = ABSTAIN in c["answer"]
-    if c["ref"] is None: diagnosis = "correct abstention" if abstained else "hallucinated on unanswerable"
-    elif recall < 1: diagnosis = "retrieval miss"
-    elif abstained: diagnosis = "generation error: evidence retrieved but ignored (ranked low?)"
-    elif faith < 1: diagnosis = "generation error: unfaithful claim"
-    else: diagnosis = "ok"
+    if c["ref"] is None:
+        diagnosis = "correct abstention" if abstained else "hallucinated on unanswerable"
+    elif recall < 1:
+        diagnosis = "retrieval miss"
+    elif abstained:
+        diagnosis = "generation error: evidence retrieved but ignored (ranked low?)"
+    elif faith < 1:
+        diagnosis = "generation error: unfaithful claim"
+    else:
+        diagnosis = "ok"
     rows.append((c["q"][:34], recall, context_precision(c["retrieved"], c["relevant"]) if c["relevant"] else np.nan, faith, diagnosis))
 print(f"{'question':36s} {'ctx recall':>10s} {'ctx prec':>9s} {'faithful':>9s}  diagnosis")
 for q, r, p, f, d in rows:

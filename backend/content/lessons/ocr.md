@@ -104,8 +104,10 @@ def edit_distance(a, b):
         for j, cb in enumerate(b, 1):
             prev, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, prev + (ca != cb))
     return int(d[-1])
-def cer(ref, hyp): return edit_distance(ref, hyp) / len(ref)
-def wer(ref, hyp): return edit_distance(ref.split(), hyp.split()) / len(ref.split())
+def cer(ref, hyp):
+    return edit_distance(ref, hyp) / len(ref)
+def wer(ref, hyp):
+    return edit_distance(ref.split(), hyp.split()) / len(ref.split())
 ref, hyp = "invoice total 450", "invoce total 45O"
 print(f"CER {cer(ref, hyp):.3f}, WER {wer(ref, hyp):.3f}")
 
@@ -113,46 +115,64 @@ print(f"CER {cer(ref, hyp):.3f}, WER {wer(ref, hyp):.3f}")
 def ctc_greedy(frames, blank="_"):
     out, prev = [], None
     for f in frames:
-        if f != prev and f != blank: out.append(f)
+        if f != prev and f != blank:
+            out.append(f)
         prev = f
     return "".join(out)
 print("CTC:", ctc_greedy("hh_el_llo"), "|", ctc_greedy("_cc_aat_t"))
 
 # 3) A mini OCR pipeline on a synthetic 'page' of digit strings: deskew -> line segmentation -> char segmentation -> classify
-X, y = load_digits(return_X_y=True); perm = rng.permutation(len(y)); X, y = X[perm], y[perm]   # random split
+X, y = load_digits(return_X_y=True)
+perm = rng.permutation(len(y))
+X, y = X[perm], y[perm]   # random split
 imgs = X.reshape(-1, 8, 8) / 16
 clf = SVC(gamma=0.25).fit(X[:1200] / 16, y[:1200])                 # character classifier (~99% on held-out single digits)
 lines_text = ["4071", "93582", "160"]
-page = np.zeros((60, 70)); pool = {d: np.where(y[1200:] == d)[0] + 1200 for d in range(10)}
+page = np.zeros((60, 70))
+pool = {d: np.where(y[1200:] == d)[0] + 1200 for d in range(10)}
 for r, text in enumerate(lines_text):
     for c, ch in enumerate(text):
         page[5 + r * 18: 13 + r * 18, 4 + c * 12: 12 + c * 12] = imgs[rng.choice(pool[int(ch)])]
 
 def rotate(img, deg):                                  # nearest-neighbour rotation about the centre
-    a = np.deg2rad(deg); h, w = img.shape; yy, xx = np.mgrid[:h, :w]; cy, cx = (h - 1) / 2, (w - 1) / 2
+    a = np.deg2rad(deg)
+    h, w = img.shape
+    yy, xx = np.mgrid[:h, :w]
+    cy, cx = (h - 1) / 2, (w - 1) / 2
     sy = np.round(np.cos(a) * (yy - cy) - np.sin(a) * (xx - cx) + cy).astype(int)
     sx = np.round(np.sin(a) * (yy - cy) + np.cos(a) * (xx - cx) + cx).astype(int)
-    ok = (sy >= 0) & (sy < h) & (sx >= 0) & (sx < w); out = np.zeros_like(img); out[ok] = img[sy[ok], sx[ok]]; return out
+    ok = (sy >= 0) & (sy < h) & (sx >= 0) & (sx < w)
+    out = np.zeros_like(img)
+    out[ok] = img[sy[ok], sx[ok]]
+    return out
 skewed = rotate(page, 4)
 def estimate_skew(img):                                # projection profile: sharpest row histogram = text is horizontal
     return max(np.arange(-8, 8.5, 0.5), key=lambda d: np.var((rotate(img, d) > 0.3).sum(1)))
-angle = estimate_skew(skewed); fixed = rotate(skewed, angle)
+angle = estimate_skew(skewed)
+fixed = rotate(skewed, angle)
 print(f"\nestimated correction {angle} degrees (page was rotated by 4)")
 
 def segments(profile, min_gap=1):
-    on = profile > 0; runs, start = [], None
+    on = profile > 0
+    runs, start = [], None
     for i, v in enumerate(np.append(on, False)):
-        if v and start is None: start = i
-        if not v and start is not None: runs.append((start, i)); start = None
+        if v and start is None:
+            start = i
+        if not v and start is not None:
+            runs.append((start, i))
+            start = None
     return runs
 train_cy, train_cx = np.mean([np.average(np.indices((8, 8)).reshape(2, -1), axis=1, weights=im.ravel()) for im in imgs[:1200]], 0)
 def read_page(img):
-    padded = np.pad(img, 8); out = []
+    padded = np.pad(img, 8)
+    out = []
     for r0, r1 in segments((img > 0.3).sum(1)):
-        if r1 - r0 < 4: continue
+        if r1 - r0 < 4:
+            continue
         chars = []
         for c0, c1 in segments((img[r0:r1] > 0.3).sum(0)):
-            if c1 - c0 < 2: continue
+            if c1 - c0 < 2:
+                continue
             box = img[r0:r1, c0:c1]                                          # crop a glyph centred like the training digits
             cy, cx = np.average(np.indices(box.shape).reshape(2, -1), axis=1, weights=box.ravel() + 1e-9)
             y0, x0 = int(round(r0 + cy - train_cy)) + 8, int(round(c0 + cx - train_cx)) + 8

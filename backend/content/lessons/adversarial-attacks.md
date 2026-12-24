@@ -89,21 +89,32 @@ from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
 
 rng = np.random.default_rng(0)
-X, y = load_digits(return_X_y=True); X = X / 16
+X, y = load_digits(return_X_y=True)
+X = X / 16
 Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=0, stratify=y)
 
-def softmax(z): z = z - z.max(1, keepdims=True); e = np.exp(z); return e / e.sum(1, keepdims=True)
+def softmax(z):
+    z = z - z.max(1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(1, keepdims=True)
 def train(Xs, ys, epochs=300, lr=0.5, adv_eps=0.0, W=None):
-    W = np.zeros((64, 10)) if W is None else W.copy(); b = np.zeros(10); Y = np.eye(10)[ys]
+    W = np.zeros((64, 10)) if W is None else W.copy()
+    b = np.zeros(10)
+    Y = np.eye(10)[ys]
     for _ in range(epochs):
         Xb = pgd(W, b, Xs, ys, adv_eps, steps=3) if adv_eps else Xs        # adversarial training: fit on attacked inputs
-        P = softmax(Xb @ W + b); G = (P - Y) / len(Xb)
-        W -= lr * Xb.T @ G; b -= lr * G.sum(0)
+        P = softmax(Xb @ W + b)
+        G = (P - Y) / len(Xb)
+        W -= lr * Xb.T @ G
+        b -= lr * G.sum(0)
     return W, b
-def input_grad(W, b, Xs, ys): return (softmax(Xs @ W + b) - np.eye(10)[ys]) @ W.T            # dLoss/dx for softmax regression
-def fgsm(W, b, Xs, ys, eps): return np.clip(Xs + eps * np.sign(input_grad(W, b, Xs, ys)), 0, 1)
+def input_grad(W, b, Xs, ys):
+    return (softmax(Xs @ W + b) - np.eye(10)[ys]) @ W.T            # dLoss/dx for softmax regression
+def fgsm(W, b, Xs, ys, eps):
+    return np.clip(Xs + eps * np.sign(input_grad(W, b, Xs, ys)), 0, 1)
 def pgd(W, b, Xs, ys, eps, steps=10, alpha=None):
-    alpha = alpha or eps / 4; Xa = np.clip(Xs + rng.uniform(-eps, eps, Xs.shape), 0, 1)
+    alpha = alpha or eps / 4
+    Xa = np.clip(Xs + rng.uniform(-eps, eps, Xs.shape), 0, 1)
     for _ in range(steps):
         Xa = np.clip(np.clip(Xa + alpha * np.sign(input_grad(W, b, Xa, ys)), Xs - eps, Xs + eps), 0, 1)
     return Xa
@@ -127,19 +138,27 @@ noise = np.clip(Xte + 0.1 * rng.choice([-1, 1], Xte.shape), 0, 1)
 print(f"random +/-0.1 noise: accuracy {acc(W, b, noise, yte):.3f}  vs FGSM @0.1 {acc(W, b, fgsm(W, b, Xte, yte, 0.1), yte):.3f}")
 
 # Backdoor poisoning: 3% of training images get a corner trigger and label 0
-def add_trigger(A): A = A.copy().reshape(-1, 8, 8); A[:, 6:8, 6:8] = 1.0; return A.reshape(-1, 64)
-k = int(0.03 * len(Xtr)); idx = rng.choice(len(Xtr), k, replace=False)
-Xp, yp = Xtr.copy(), ytr.copy(); Xp[idx] = add_trigger(Xtr[idx]); yp[idx] = 0
+def add_trigger(A):
+    A = A.copy().reshape(-1, 8, 8)
+    A[:, 6:8, 6:8] = 1.0
+    return A.reshape(-1, 64)
+k = int(0.03 * len(Xtr))
+idx = rng.choice(len(Xtr), k, replace=False)
+Xp, yp = Xtr.copy(), ytr.copy()
+Xp[idx] = add_trigger(Xtr[idx])
+yp[idx] = 0
 Wb, bb = train(Xp, yp)
 nonzero = yte != 0
 print(f"\nbackdoored model: clean accuracy {acc(Wb, bb, Xte, yte):.3f}; with trigger, non-zero digits classified as 0: "
       f"{np.mean((add_trigger(Xte[nonzero]) @ Wb + bb).argmax(1) == 0):.1%} (clean model: {np.mean((add_trigger(Xte[nonzero]) @ W + b).argmax(1) == 0):.1%})")
 
 # Membership inference: an overfit model is more confident on training members
-small = rng.choice(len(Xtr), 150, replace=False); Wm, bm = train(Xtr[small], ytr[small], epochs=2000, lr=1.0)
+small = rng.choice(len(Xtr), 150, replace=False)
+Wm, bm = train(Xtr[small], ytr[small], epochs=2000, lr=1.0)
 conf = lambda A, ys: softmax(A @ Wm + bm)[np.arange(len(ys)), ys]
 members, non = conf(Xtr[small], ytr[small]), conf(Xte[:150], yte[:150])
-thr = np.median(np.r_[members, non]); attack_acc = (np.mean(members > thr) + np.mean(non <= thr)) / 2
+thr = np.median(np.r_[members, non])
+attack_acc = (np.mean(members > thr) + np.mean(non <= thr)) / 2
 print(f"membership inference (confidence threshold) accuracy: {attack_acc:.2f} (0.50 = no leakage)")
 print("a small, simple model leaks little; large overfit models (and LLMs that memorise) leak much more")
 ```

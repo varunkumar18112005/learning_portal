@@ -181,63 +181,204 @@ WHERE c.signup_date < '2024-06-01';
 
 Features use only pre-cutoff data; the label uses only post-cutoff data — no leakage.
 
-## [python] In code
+## [python] Programs for SQL
+
+SQLite comes with Python, so these programs run real SQL right here. Each one builds the same small shop table first.
+
+### Create a table and read from it
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")            # a temporary database
+db.execute("CREATE TABLE orders (id INTEGER, customer TEXT, city TEXT, amount INTEGER)")
+db.executemany("INSERT INTO orders VALUES (?, ?, ?, ?)", [
+    (1, "Asha", "Chennai", 250),
+    (2, "Ben", "Delhi", 100),
+    (3, "Asha", "Chennai", 400),
+    (4, "Chen", "Mumbai", 150),
+    (5, "Ben", "Delhi", 300),
+])
+
+for row in db.execute("SELECT customer, amount FROM orders"):
+    print(row)
+```
+
+```output
+('Asha', 250)
+('Ben', 100)
+('Asha', 400)
+('Chen', 150)
+('Ben', 300)
+```
+
+### WHERE, ORDER BY and LIMIT
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE orders (id INTEGER, customer TEXT, city TEXT, amount INTEGER)")
+db.executemany("INSERT INTO orders VALUES (?, ?, ?, ?)", [
+    (1, "Asha", "Chennai", 250), (2, "Ben", "Delhi", 100), (3, "Asha", "Chennai", 400),
+    (4, "Chen", "Mumbai", 150), (5, "Ben", "Delhi", 300),
+])
+
+query = """
+SELECT customer, amount
+FROM orders
+WHERE amount > 120
+ORDER BY amount DESC
+LIMIT 3
+"""
+for row in db.execute(query):
+    print(row)
+```
+
+```output
+('Asha', 400)
+('Ben', 300)
+('Asha', 250)
+```
+
+### GROUP BY: a total for each customer
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE orders (id INTEGER, customer TEXT, city TEXT, amount INTEGER)")
+db.executemany("INSERT INTO orders VALUES (?, ?, ?, ?)", [
+    (1, "Asha", "Chennai", 250), (2, "Ben", "Delhi", 100), (3, "Asha", "Chennai", 400),
+    (4, "Chen", "Mumbai", 150), (5, "Ben", "Delhi", 300),
+])
+
+query = """
+SELECT customer, COUNT(*) AS orders, SUM(amount) AS total
+FROM orders
+GROUP BY customer
+HAVING SUM(amount) > 200
+ORDER BY total DESC
+"""
+for row in db.execute(query):
+    print(row)
+```
+
+```output
+('Asha', 2, 650)
+('Ben', 2, 400)
+```
+
+`WHERE` filters rows before grouping. `HAVING` filters the groups afterwards.
+
+### JOIN: combine two tables
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE customers (id INTEGER, name TEXT);
+CREATE TABLE orders (id INTEGER, customer_id INTEGER, amount INTEGER);
+INSERT INTO customers VALUES (1, 'Asha'), (2, 'Ben'), (3, 'Chen');
+INSERT INTO orders VALUES (10, 1, 250), (11, 2, 100), (12, 1, 400);
+""")
+
+print("INNER JOIN: only customers with orders")
+for row in db.execute("""
+    SELECT c.name, o.amount
+    FROM customers c JOIN orders o ON o.customer_id = c.id
+    ORDER BY o.id"""):
+    print(row)
+
+print("LEFT JOIN: every customer")
+for row in db.execute("""
+    SELECT c.name, COUNT(o.id)
+    FROM customers c LEFT JOIN orders o ON o.customer_id = c.id
+    GROUP BY c.id"""):
+    print(row)
+```
+
+```output
+INNER JOIN: only customers with orders
+('Asha', 250)
+('Ben', 100)
+('Asha', 400)
+LEFT JOIN: every customer
+('Asha', 2)
+('Ben', 1)
+('Chen', 0)
+```
+
+### Change and delete rows
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE products (name TEXT, price INTEGER);
+INSERT INTO products VALUES ('pen', 10), ('bag', 750), ('old lamp', 320);
+""")
+
+db.execute("UPDATE products SET price = 12 WHERE name = 'pen'")
+db.execute("DELETE FROM products WHERE name = 'old lamp'")
+print(db.execute("SELECT * FROM products").fetchall())
+```
+
+```output
+[('pen', 12), ('bag', 750)]
+```
+
+Without a `WHERE`, `UPDATE` and `DELETE` change **every** row.
+
+### Put user input into a query safely
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE users (name TEXT, email TEXT);
+INSERT INTO users VALUES ('asha', 'asha@example.com'), ('ben', 'ben@example.com');
+""")
+
+typed = "x' OR '1'='1"          # what an attacker might type
+
+unsafe = f"SELECT * FROM users WHERE name = '{typed}'"
+print("unsafe:", len(db.execute(unsafe).fetchall()), "rows leaked")
+
+safe = "SELECT * FROM users WHERE name = ?"
+print("safe:  ", len(db.execute(safe, (typed,)).fetchall()), "rows")
+```
+
+```output
+unsafe: 2 rows leaked
+safe:   0 rows
+```
+
+Always pass values with `?`. Never paste them into the query text.
+
+### Load a query result into pandas
 
 ```python
 import sqlite3
 import pandas as pd
-import numpy as np
 
-rng = np.random.default_rng(0)
-conn = sqlite3.connect(":memory:")
-conn.executescript("""
-CREATE TABLE customers (customer_id INTEGER PRIMARY KEY, name TEXT NOT NULL, plan TEXT);
-CREATE TABLE orders (order_id INTEGER PRIMARY KEY, customer_id INTEGER REFERENCES customers(customer_id),
-                     amount REAL, created_at TEXT);
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE sales (month TEXT, amount INTEGER);
+INSERT INTO sales VALUES ('Jan', 120), ('Jan', 80), ('Feb', 200);
 """)
-customers = [(i, f"cust{i}", rng.choice(["basic", "premium"])) for i in range(1, 8)]
-conn.executemany("INSERT INTO customers VALUES (?, ?, ?)", customers)
-orders = []
-for oid in range(1, 41):
-    cid = int(rng.integers(1, 7))                     # customer 7 never orders
-    day = int(rng.integers(1, 120))
-    orders.append((oid, cid, round(float(rng.gamma(2, 30)), 2), str(pd.Timestamp("2024-03-01") + pd.Timedelta(days=day))[:10]))
-conn.executemany("INSERT INTO orders VALUES (?, ?, ?, ?)", orders)
 
-def q(sql, params=()):
-    return pd.read_sql_query(sql, conn, params=params)
+table = pd.read_sql_query("SELECT month, SUM(amount) AS total FROM sales GROUP BY month", db)
+print(table)
+```
 
-print(q("""SELECT customer_id, COUNT(*) AS n_orders, ROUND(SUM(amount), 1) AS total
-           FROM orders GROUP BY customer_id HAVING COUNT(*) > 3 ORDER BY total DESC"""))
-
-print("\nnever ordered:\n", q("""SELECT c.customer_id, c.name FROM customers c
-           LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE o.order_id IS NULL"""))
-
-print("\nwindow functions:\n", q("""SELECT order_id, customer_id, amount, created_at,
-           LAG(amount) OVER (PARTITION BY customer_id ORDER BY created_at) AS prev_amount,
-           ROUND(SUM(amount) OVER (PARTITION BY customer_id ORDER BY created_at), 1) AS running_total
-           FROM orders WHERE customer_id = 2 ORDER BY created_at"""))
-
-print("\nlatest order per customer:\n", q("""SELECT customer_id, order_id, created_at FROM (
-           SELECT *, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at DESC) AS rn FROM orders)
-           WHERE rn = 1"""))
-
-# Point-in-time training set: features before the cutoff, label after it
-cutoff, horizon_end, lookback = "2024-06-01", "2024-07-01", "2024-03-03"
-train = q("""
-WITH hist AS (SELECT customer_id, COUNT(*) AS n_orders_90d, SUM(amount) AS spend_90d
-              FROM orders WHERE created_at >= ? AND created_at < ? GROUP BY customer_id),
-     label AS (SELECT DISTINCT customer_id FROM orders WHERE created_at >= ? AND created_at < ?)
-SELECT c.customer_id, c.plan, COALESCE(h.n_orders_90d, 0) AS n_orders_90d,
-       ROUND(COALESCE(h.spend_90d, 0), 1) AS spend_90d,
-       CASE WHEN l.customer_id IS NULL THEN 1 ELSE 0 END AS churned
-FROM customers c LEFT JOIN hist h USING (customer_id) LEFT JOIN label l USING (customer_id)""",
-          params=(lookback, cutoff, cutoff, horizon_end))
-print("\ntraining set:\n", train)
-
-# Parameterised queries prevent SQL injection
-evil = "basic' OR '1'='1"
-print("\nsafe query rows:", len(q("SELECT * FROM customers WHERE plan = ?", (evil,))))
+```output
+  month  total
+0   Feb    200
+1   Jan    200
 ```
 
 ## [mistakes] Common mistakes

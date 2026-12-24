@@ -35,7 +35,7 @@ def parse_lesson_file(path: Path) -> dict:
     meta.setdefault("slug", path.stem)
     return meta
 
-LOCAL_ONLY = re.compile(r"^\s*(import|from)\s+(torch|tensorflow|keras|transformers|cv2|xgboost|lightgbm|catboost|fastapi|flask|mlflow|langchain|langgraph|llama_index|anthropic|openai|sentence_transformers|faiss|chromadb|shap|lime|docker|kubernetes|requests|httpx|pydantic|boto3|uvicorn|seaborn|plotly|pyspark|great_expectations|dvc|onnx|onnxruntime|kafka|airflow|prefect|nltk|spacy|gensim|PIL|skimage|ultralytics|peft|datasets|trl|bitsandbytes|vllm|ray|librosa|soundfile|psutil|redis|qdrant_client|pinecone|weaviate|mcp|tiktoken|evaluate|statsmodels|scipy)\b", re.M)
+LOCAL_ONLY = re.compile(r"^\s*(import|from)\s+(torch|tensorflow|keras|transformers|cv2|xgboost|lightgbm|catboost|fastapi|flask|mlflow|langchain\w*|langgraph|llama_index|anthropic|openai|sentence_transformers|faiss|chromadb|shap|lime|docker|kubernetes|requests|httpx|pydantic|boto3|uvicorn|seaborn|plotly|pyspark|great_expectations|dvc|onnx|onnxruntime|kafka|airflow|prefect|nltk|spacy|gensim|PIL|skimage|ultralytics|peft|datasets|trl|bitsandbytes|vllm|ray|librosa|soundfile|psutil|redis|qdrant_client|pinecone|weaviate|mcp|tiktoken|evaluate|statsmodels|scipy)\b", re.M)
 VIZ_IDS = set(re.findall(r'\{ id: "([a-z0-9-]+)"', (ROOT / "frontend/src/viz/registry.tsx").read_text(encoding="utf-8")))
 CODE_RE = re.compile(r"```python\n(.*?)```", re.S)
 

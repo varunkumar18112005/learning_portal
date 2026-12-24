@@ -101,7 +101,8 @@ Window 32,000 tokens; reserve 2,000 for output → 30,000 for input. System prom
 ```python
 import numpy as np
 
-def est_tokens(text): return max(1, round(len(text) / 4))          # rough rule; use the real tokenizer/API in production
+def est_tokens(text):
+    return max(1, round(len(text) / 4))          # rough rule; use the real tokenizer/API in production
 
 # 1) Costs grow with context length
 layers, kv_heads, head_dim, d_model = 32, 8, 128, 4096
@@ -122,13 +123,18 @@ def build_context(system, tools, question, docs, history, window=3000, reserve_o
     available = budget - used
     doc_budget, chosen_docs = int(available * doc_share), []
     for score, doc in sorted(docs, reverse=True):                    # most relevant first
-        if est_tokens(doc) <= doc_budget: chosen_docs.append(doc); doc_budget -= est_tokens(doc)
+        if est_tokens(doc) <= doc_budget:
+            chosen_docs.append(doc)
+            doc_budget -= est_tokens(doc)
     summary_budget = 150                                               # tokens set aside for the summary block
     hist_budget = available - sum(est_tokens(d) for d in chosen_docs) - summary_budget
     kept = []
     for turn in reversed(history):                                     # newest turns first
-        if est_tokens(turn) <= hist_budget: kept.insert(0, turn); hist_budget -= est_tokens(turn)
-        else: break
+        if est_tokens(turn) <= hist_budget:
+            kept.insert(0, turn)
+            hist_budget -= est_tokens(turn)
+        else:
+            break
     dropped = history[:len(history) - len(kept)]
     summary = summarise(dropped)[:summary_budget * 4] if dropped else ""
     parts = [system, tools] + chosen_docs + ([summary] if summary else []) + kept + [question]

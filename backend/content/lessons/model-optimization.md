@@ -88,16 +88,20 @@ from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
 from sklearn.neural_network import MLPClassifier
 
-warnings.filterwarnings("ignore"); rng = np.random.default_rng(0)
-X, y = load_digits(return_X_y=True); X = X / 16
+warnings.filterwarnings("ignore")
+rng = np.random.default_rng(0)
+X, y = load_digits(return_X_y=True)
+X = X / 16
 Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=0, stratify=y)
 teacher = MLPClassifier(hidden_layer_sizes=(256, 128), max_iter=400, random_state=0).fit(Xtr, ytr)
-W = [w.copy() for w in teacher.coefs_]; B = [b.copy() for b in teacher.intercepts_]
+W = [w.copy() for w in teacher.coefs_]
+B = [b.copy() for b in teacher.intercepts_]
 
 def forward(Ws, Bs, A):
     for i, (w, b) in enumerate(zip(Ws, Bs)):
         A = A @ w + b
-        if i < len(Ws) - 1: A = np.maximum(A, 0)
+        if i < len(Ws) - 1:
+            A = np.maximum(A, 0)
     return A
 acc = lambda Ws, Bs: float(np.mean(forward(Ws, Bs, Xte).argmax(1) == yte))
 n_params = sum(w.size + b.size for w, b in zip(W, B))
@@ -113,16 +117,21 @@ for sparsity in (0.5, 0.8, 0.9, 0.95):
 # 2) Structured pruning: drop hidden units with the smallest outgoing weight norms (actually shrinks the matrices)
 print("\nstructured pruning of layer-1 units (matrices really get smaller):")
 for keep in (128, 64, 32):
-    imp = np.linalg.norm(W[0], axis=0) * np.linalg.norm(W[1], axis=1); idx = np.argsort(-imp)[:keep]
-    Ws = [W[0][:, idx], W[1][idx], W[2]]; Bs = [B[0][idx], B[1], B[2]]
+    imp = np.linalg.norm(W[0], axis=0) * np.linalg.norm(W[1], axis=1)
+    idx = np.argsort(-imp)[:keep]
+    Ws = [W[0][:, idx], W[1][idx], W[2]]
+    Bs = [B[0][idx], B[1], B[2]]
     print(f"  keep {keep:3d}/256 units -> {sum(w.size for w in Ws):,} weights, accuracy {acc(Ws, Bs):.3f}")
 
 print("  (pruning without fine-tuning; a short fine-tune after pruning normally recovers much of the loss)")
 
 # 3) Post-training INT8 weight quantization (per-output-channel symmetric)
 def quantize(w):
-    scale = np.abs(w).max(axis=0, keepdims=True) / 127; q = np.round(w / scale).astype(np.int8); return q, scale
-Wq = [quantize(w) for w in W]; Wdq = [q.astype(np.float32) * s for q, s in Wq]
+    scale = np.abs(w).max(axis=0, keepdims=True) / 127
+    q = np.round(w / scale).astype(np.int8)
+    return q, scale
+Wq = [quantize(w) for w in W]
+Wdq = [q.astype(np.float32) * s for q, s in Wq]
 print(f"\nINT8 weights: {sum(q.size for q, _ in Wq) / 1024:.0f} KB (vs {sum(w.size for w in W) * 4 / 1024:.0f} KB), accuracy {acc(Wdq, B):.3f}, "
       f"max weight error {max(np.abs(w - d).max() for w, d in zip(W, Wdq)):.4f}")
 
@@ -133,15 +142,28 @@ for r in (32, 16, 8):
     print(f"rank {r:2d}: layer-1 params {r * (64 + 256):,} vs {64 * 256:,}, accuracy {acc([W0, W[1], W[2]], B):.3f}")
 
 # 5) Distillation: small student (32 units) trained on hard labels vs on teacher soft labels (T=4) on extra unlabelled data
-def softmax(z, T=1): z = z / T; z -= z.max(1, keepdims=True); e = np.exp(z); return e / e.sum(1, keepdims=True)
+def softmax(z, T=1):
+    z = z / T
+    z -= z.max(1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(1, keepdims=True)
 X_unlab = np.clip(Xtr[rng.integers(0, len(Xtr), 3000)] + rng.normal(0, 0.15, (3000, 64)), 0, 1)   # 'unlabelled' in-domain data
 soft = softmax(forward(W, B, X_unlab), T=4)
 def train_student(X_, targets, epochs=300, lr=0.5, h=32, T=1.0):
-    r = np.random.default_rng(0); w1 = r.normal(0, 0.1, (64, h)); b1 = np.zeros(h); w2 = r.normal(0, 0.1, (h, 10)); b2 = np.zeros(10)
+    r = np.random.default_rng(0)
+    w1 = r.normal(0, 0.1, (64, h))
+    b1 = np.zeros(h)
+    w2 = r.normal(0, 0.1, (h, 10))
+    b2 = np.zeros(10)
     for _ in range(epochs):
-        a = np.maximum(X_ @ w1 + b1, 0); p = softmax(a @ w2 + b2, T)
-        d2 = (p - targets) / len(X_); d1 = (d2 @ w2.T) * (a > 0)
-        w2 -= lr * a.T @ d2; b2 -= lr * d2.sum(0); w1 -= lr * X_.T @ d1; b1 -= lr * d1.sum(0)
+        a = np.maximum(X_ @ w1 + b1, 0)
+        p = softmax(a @ w2 + b2, T)
+        d2 = (p - targets) / len(X_)
+        d1 = (d2 @ w2.T) * (a > 0)
+        w2 -= lr * a.T @ d2
+        b2 -= lr * d2.sum(0)
+        w1 -= lr * X_.T @ d1
+        b1 -= lr * d1.sum(0)
     return [w1, w2], [b1, b2]
 onehot = np.eye(10)[ytr]
 s_hard = train_student(Xtr, onehot)
@@ -155,7 +177,8 @@ print("the soft-label gain (+0.002 here) is small, and it grows on harder tasks 
 # 6) Speed: distilled student vs teacher (batch of 10,800 rows, this CPU)
 big = np.tile(Xte, (20, 1))
 for name, (Ws, Bs) in {"teacher": (W, B), "student": s_soft}.items():
-    t = time.perf_counter(); [forward(Ws, Bs, big) for _ in range(5)]
+    t = time.perf_counter()
+    [forward(Ws, Bs, big) for _ in range(5)]
     print(f"{name:8s} {(time.perf_counter() - t) / 5 * 1000:6.1f} ms per {len(big):,} predictions")
 ```
 

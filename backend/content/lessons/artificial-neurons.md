@@ -123,10 +123,13 @@ import numpy as np
 from sklearn.datasets import make_blobs
 from sklearn.linear_model import Perceptron
 
-def step(z): return (z >= 0).astype(int)
+def step(z):
+    return (z >= 0).astype(int)
 
 # A single neuron with different activations
-x = np.array([1.0, -1.0]); w = np.array([0.5, 0.5]); b = -0.2
+x = np.array([1.0, -1.0])
+w = np.array([0.5, 0.5])
+b = -0.2
 z = w @ x + b
 print(f"z = {z:.2f}: step {int(z >= 0)}, sigmoid {1 / (1 + np.exp(-z)):.3f}, tanh {np.tanh(z):.3f}, ReLU {max(0.0, z):.1f}")
 
@@ -139,8 +142,10 @@ def train_perceptron(X, y, epochs=10, lr=1.0, verbose=False):
             err = yi - int(w @ xi + b >= 0)
             if err:
                 w, b, mistakes = w + lr * err * xi, b + lr * err, mistakes + 1
-        if verbose: print(f"  epoch {epoch}: w={w}, b={b}, mistakes={mistakes}")
-        if mistakes == 0: return w, b, epoch
+        if verbose:
+            print(f"  epoch {epoch}: w={w}, b={b}, mistakes={mistakes}")
+        if mistakes == 0:
+            return w, b, epoch
     return w, b, None
 
 X_gate = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=float)

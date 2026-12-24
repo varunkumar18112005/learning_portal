@@ -159,7 +159,8 @@ def step(s, a):
     s2 = min(max(s + ACTIONS[a], 0), N - 1)
     return (s2, 10.0, True) if s2 == GOAL else (s2, -1.0, False)
 
-Q = np.zeros((N, 2)); alpha, gamma = 0.5, 0.9
+Q = np.zeros((N, 2))
+alpha, gamma = 0.5, 0.9
 for episode in range(300):
     eps = max(0.05, 1.0 - episode / 150)   # decaying exploration
     s, done = 0, False
@@ -192,7 +193,9 @@ def run(strategy, T=20_000):
         else:
             a = int(np.argmax(rng.beta(wins, pulls - wins + 1)))
         r = rng.random() < true_p[a]
-        wins[a] += r; pulls[a] += 1; reward += r
+        wins[a] += r
+        pulls[a] += 1
+        reward += r
     return reward / T, (pulls - 1).astype(int)
 for name in ["eps", "thompson"]:
     rate, pulls = run(name)
@@ -208,7 +211,8 @@ for _ in range(2000):
 reward = features @ w
 ref = np.full(4, 0.25)                                  # reference policy: uniform over 4 responses
 for beta in [0.1, 1.0, 10.0]:
-    policy = ref * np.exp(reward / beta); policy /= policy.sum()        # optimum of E[r] - beta*KL(pi||ref)
+    policy = ref * np.exp(reward / beta)
+    policy /= policy.sum()        # optimum of E[r] - beta*KL(pi||ref)
     print(f"beta={beta:5}: policy {policy.round(3)}")
 print("reward model weights [helpfulness, verbosity]:", w.round(2))
 ```

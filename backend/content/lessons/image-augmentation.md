@@ -98,25 +98,41 @@ rng = np.random.default_rng(0)
 warnings.filterwarnings("ignore")                                   # MLP convergence warnings on tiny data
 
 def affine(img, angle_deg=0, scale=1.0, tx=0, ty=0):
-    h, w = img.shape; c = np.array([(h - 1) / 2, (w - 1) / 2]); a = np.deg2rad(angle_deg)
+    h, w = img.shape
+    c = np.array([(h - 1) / 2, (w - 1) / 2])
+    a = np.deg2rad(angle_deg)
     R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]) * scale
-    yy, xx = np.mgrid[:h, :w]; out_coords = np.stack([yy.ravel() - c[0] - ty, xx.ravel() - c[1] - tx])
+    yy, xx = np.mgrid[:h, :w]
+    out_coords = np.stack([yy.ravel() - c[0] - ty, xx.ravel() - c[1] - tx])
     src = np.linalg.inv(R) @ out_coords + c[:, None]                  # inverse mapping
-    sy, sx = np.round(src).astype(int); valid = (sy >= 0) & (sy < h) & (sx >= 0) & (sx < w)
-    out = np.zeros(h * w); out[valid] = img[sy[valid], sx[valid]]; return out.reshape(h, w)
-def geometric(img): return affine(img, rng.uniform(-12, 12), rng.uniform(0.9, 1.1), rng.integers(-1, 2), rng.integers(-1, 2))
-def photometric(img): return np.clip(img * rng.uniform(0.7, 1.3) + rng.normal(0, 0.05, img.shape), 0, 1)
+    sy, sx = np.round(src).astype(int)
+    valid = (sy >= 0) & (sy < h) & (sx >= 0) & (sx < w)
+    out = np.zeros(h * w)
+    out[valid] = img[sy[valid], sx[valid]]
+    return out.reshape(h, w)
+def geometric(img):
+    return affine(img, rng.uniform(-12, 12), rng.uniform(0.9, 1.1), rng.integers(-1, 2), rng.integers(-1, 2))
+def photometric(img):
+    return np.clip(img * rng.uniform(0.7, 1.3) + rng.normal(0, 0.05, img.shape), 0, 1)
 def cutout(img, size=3):
-    out = img.copy(); y, x = rng.integers(0, img.shape[0] - size + 1, 2); out[y:y + size, x:x + size] = 0; return out
-def hflip(img): return img[:, ::-1]
+    out = img.copy()
+    y, x = rng.integers(0, img.shape[0] - size + 1, 2)
+    out[y:y + size, x:x + size] = 0
+    return out
+def hflip(img):
+    return img[:, ::-1]
 
 # Flipping a bounding box (worked example) and a 'mask'
-def flip_box(box, W): x1, y1, x2, y2 = box; return [W - x2, y1, W - x1, y2]
+def flip_box(box, W):
+    x1, y1, x2, y2 = box
+    return [W - x2, y1, W - x1, y2]
 print("flipped box:", flip_box([100, 50, 220, 200], 640))
 
 # Small-data experiment: 150 training digits, compare augmentation recipes on a realistic test set
-X, y = load_digits(return_X_y=True); imgs = X.reshape(-1, 8, 8) / 16
-idx = rng.permutation(len(y)); tr, te = idx[:150], idx[300:]
+X, y = load_digits(return_X_y=True)
+imgs = X.reshape(-1, 8, 8) / 16
+idx = rng.permutation(len(y))
+tr, te = idx[:150], idx[300:]
 test_imgs = np.stack([geometric(photometric(i)) for i in imgs[te]])      # test images vary like real handwriting/photos
 recipes = {"no augmentation": [], "horizontal flip (label-changing!)": [hflip], "geometric": [geometric],
            "geometric + photometric": [geometric, photometric], "geometric + photometric + cutout": [geometric, photometric, cutout]}
@@ -126,7 +142,8 @@ def build(recipe, copies=6):
         batch = imgs[tr].copy()
         for f in recipe:
             batch = np.stack([f(b) if (f is not hflip or rng.random() < 0.5) else b for b in batch])
-        Xs.append(batch); ys.append(y[tr])
+        Xs.append(batch)
+        ys.append(y[tr])
     return np.concatenate(Xs).reshape(-1, 64), np.concatenate(ys)
 print(f"\n{'recipe':36s} {'test accuracy (mean of 3 seeds)':>32s}")
 for name, recipe in recipes.items():
@@ -139,8 +156,12 @@ for name, recipe in recipes.items():
 print("flips teach a wrong invariance for digits; a 3x3 cutout hides 14% of an 8x8 digit - too strong here")
 
 # Mixup: blended inputs with soft labels
-lam = 0.7; a, b = imgs[0], imgs[1]; mixed = lam * a + (1 - lam) * b
-target = np.zeros(10); target[y[0]] += lam; target[y[1]] += 1 - lam
+lam = 0.7
+a, b = imgs[0], imgs[1]
+mixed = lam * a + (1 - lam) * b
+target = np.zeros(10)
+target[y[0]] += lam
+target[y[1]] += 1 - lam
 print(f"\nmixup of a '{y[0]}' and a '{y[1]}' with lambda {lam}: soft target {dict((int(k), round(float(v), 2)) for k, v in enumerate(target) if v)}")
 ```
 

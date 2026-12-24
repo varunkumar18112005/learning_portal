@@ -233,3 +233,18 @@ def test_unknown_role_rejected_or_defaults(client):
         assert {t["key"] for t in client.get("/api/tracks").json() if t["current"]} == {"ai-engineer"}
     else:
         assert r.status_code == 422
+
+
+def test_interview_resources_and_search_follow_the_track(client):
+    ai_cats = {c["key"] for c in client.get("/api/interview/meta").json()["categories"]}
+    assert "genai" in ai_cats and "bi_viz" not in ai_cats
+    client.patch("/api/auth/me", json={"target_role": "data_analyst"})
+    meta = client.get("/api/interview/meta").json()
+    assert {c["key"] for c in meta["categories"]} == {"sql_analytics", "statistics", "analytics", "bi_viz", "behavioral"}
+    assert {m["key"] for m in meta["modes"]} == {"junior_analyst", "data_analyst"}
+    assert not {"dl", "genai", "mlops"} & {q["category"] for q in client.get("/api/interview/questions").json()}
+    resources = client.get("/api/resources").json()
+    assert resources and not {"MLOps", "Deep Learning"} & {r["category"] for r in resources}
+    found = client.get("/api/search", params={"q": "transformer"}).json()
+    assert not any(r["url"].endswith("/transformer-architecture") for r in found)
+    assert client.get("/api/search", params={"q": "window functions"}).json()

@@ -23,8 +23,8 @@ export default function Interview() {
 
   return (
     <div>
-      <PageHeader eyebrow="Interview Prep" title="Interview preparation" description={`${questions.data.length} questions with model answers and graded key points, ${questions.data.filter((q) => q.category === "system_design").length} full system-design cases, and a mock-interview simulator with feedback.`} />
-      <Tabs value={tab} onChange={setTab} className="mb-5" items={[{ value: "bank", label: "Question bank" }, { value: "design", label: "System design" }, { value: "simulator", label: "Mock interview" }]} />
+      <PageHeader title="Interview" description="Practise answering, compare with a model answer, or take a timed mock interview." />
+      <Tabs value={tab} onChange={setTab} className="mb-5" items={[{ value: "bank" as const, label: "Questions" }, ...(questions.data.some((q) => q.category === "system_design") ? [{ value: "design" as const, label: "System design" }] : []), { value: "simulator" as const, label: "Mock interview" }]} />
       {tab === "bank" && <Bank meta={meta.data} questions={questions.data.filter((q) => q.category !== "system_design")} />}
       {tab === "design" && <Design questions={questions.data.filter((q) => q.category === "system_design")} />}
       {tab === "simulator" && <Simulator meta={meta.data} sessions={sessions.data ?? []} />}
@@ -39,7 +39,7 @@ function Bank({ meta, questions }: { meta: Meta; questions: InterviewQuestion[] 
   const list = questions.filter((x) => (cat === "all" || x.category === cat) && (diff === "all" || x.difficulty === diff) && (!q || x.question.toLowerCase().includes(q.toLowerCase())));
   const groups = useMemo(() => {
     const g: Record<string, InterviewQuestion[]> = {};
-    for (const x of list) (g[`${x.category_title} · ${x.subcategory}`] ??= []).push(x);
+    for (const x of list) (g[x.category_title] ??= []).push(x);
     return Object.entries(g);
   }, [list]);
   return (
@@ -56,10 +56,10 @@ function Bank({ meta, questions }: { meta: Meta; questions: InterviewQuestion[] 
           <Select value={diff} onChange={(e) => setDiff(e.target.value)} className="w-auto"><option value="all">Any level</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></Select>
         </div>
         {groups.length === 0 && <EmptyState title="No questions match" />}
-        <div className="space-y-5">
+        <div className="space-y-8">
           {groups.map(([g, qs]) => (
             <div key={g}>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-subtle">{g}</h3>
+              <h3 className="mb-3 font-semibold text-fg">{g}</h3>
               <Card className="divide-y divide-border">
                 {qs.map((x) => (
                   <Link key={x.slug} to={`/interview/question/${x.slug}`} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
@@ -85,7 +85,6 @@ function Design({ questions }: { questions: InterviewQuestion[] }) {
           <Card className="h-full p-5 transition-colors hover:border-primary/60">
             <div className="flex items-center gap-2"><Network className="h-4 w-4 text-primary" /><Badge className={DIFFICULTY_COLORS[x.difficulty]}>{x.difficulty}</Badge></div>
             <h3 className="mt-2 font-semibold text-fg">{x.question}</h3>
-            <p className="mt-1 text-xs text-muted">Clarifying questions · requirements · architecture · data & model design · scaling · deployment · monitoring · trade-offs</p>
           </Card>
         </Link>
       ))}
@@ -114,7 +113,7 @@ function Simulator({ meta, sessions }: { meta: Meta; sessions: SessionRow[] }) {
   return (
     <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
       <Card>
-        <CardHeader title="Configure a mock interview" description="Questions are asked one at a time. Each answer is evaluated, then you get a weakness analysis at the end." />
+        <CardHeader title="Set up a mock interview" description="One question at a time, with feedback at the end." />
         <CardBody className="space-y-5">
           <div>
             <Label>Interview mode</Label>

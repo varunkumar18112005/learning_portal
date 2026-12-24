@@ -58,6 +58,7 @@ def user_out(user: User) -> dict:
             "skill_level": p.skill_level,
             "target_role": normalize_role(p.target_role),
             "track": user_track(user),
+            "needs_goal": not p.target_role,  # signed up with Google and has not picked a goal yet
             "schedule_months": p.schedule_months,
             "weekly_goal_hours": p.weekly_goal_hours,
             "start_date": p.start_date.isoformat(),
@@ -82,7 +83,7 @@ def _set_cookie(response: Response, user: User) -> None:
 def _create_user(db: Session, email: str, name: str, password_hash: str | None = None, google_sub: str | None = None,
                  target_role: str | None = None) -> User:
     user = User(email=email.lower(), name=name, password_hash=password_hash, google_sub=google_sub)
-    user.profile = UserProfile(start_date=date.today(), target_role=target_role or "ai_engineer")
+    user.profile = UserProfile(start_date=date.today(), target_role="ai_engineer" if target_role is None else target_role)
     db.add(user)
     db.commit()
     db.refresh(user)
@@ -135,7 +136,7 @@ def google_login(body: GoogleIn, response: Response, db: Session = Depends(get_d
             user.google_sub = info["sub"]
             db.commit()
         else:
-            user = _create_user(db, info["email"], info.get("name") or info["email"].split("@")[0], google_sub=info["sub"])
+            user = _create_user(db, info["email"], info.get("name") or info["email"].split("@")[0], google_sub=info["sub"], target_role="")
     _set_cookie(response, user)
     return user_out(user)
 
@@ -155,7 +156,7 @@ def clerk_login(body: ClerkIn, request: Request, response: Response, db: Session
         raise HTTPException(401, str(exc)) from exc
     user = db.scalar(select(User).where(User.email == identity.email))
     if user is None:
-        user = _create_user(db, identity.email, identity.name)
+        user = _create_user(db, identity.email, identity.name, target_role="")  # asked on first visit
     _set_cookie(response, user)
     return user_out(user)
 

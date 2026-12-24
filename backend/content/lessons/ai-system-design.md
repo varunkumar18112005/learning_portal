@@ -76,8 +76,10 @@ import numpy as np
 # 1) Capacity + cost estimate for an LLM assistant (prices are illustrative)
 def llm_estimate(convos_per_day, turns, in_tok, out_tok, price_in, price_out, peak=3.0, cache_hit=0.0, route_small=0.0, small_factor=0.1):
     calls = convos_per_day * turns * (1 - cache_hit)
-    qps = calls / 86400; tin, tout = calls * in_tok, calls * out_tok
-    big = (1 - route_small); cost = (tin * price_in + tout * price_out) / 1e6 * (big + route_small * small_factor)
+    qps = calls / 86400
+    tin, tout = calls * in_tok, calls * out_tok
+    big = (1 - route_small)
+    cost = (tin * price_in + tout * price_out) / 1e6 * (big + route_small * small_factor)
     return qps, qps * peak, tin, tout, cost
 for label, kw in [("baseline: one large model", {}), ("+20% cache hits", {"cache_hit": 0.2}),
                   ("+70% routed to 10x-cheaper model", {"cache_hit": 0.2, "route_small": 0.7})]:
@@ -102,14 +104,16 @@ print(f"\navailability in series {series:.4%} (~{(1 - series) * 730:.1f} h down/
 
 # 4) Fraud scorer: choose the decision threshold by expected cost, not accuracy
 rng = np.random.default_rng(0)
-n = 200_000; fraud = rng.random(n) < 0.004
+n = 200_000
+fraud = rng.random(n) < 0.004
 score = np.clip(np.where(fraud, rng.beta(5, 2, n), rng.beta(1.2, 8, n)), 0, 1)
 avg_fraud_loss, review_cost, friction_cost = 180.0, 4.0, 1.5                        # $ per missed fraud / manual review / false decline
 best = None
 for t in np.linspace(0.3, 0.95, 66):
     flagged = score >= t
     cost = avg_fraud_loss * np.sum(fraud & ~flagged) + review_cost * flagged.sum() + friction_cost * np.sum(flagged & ~fraud)
-    if best is None or cost < best[1]: best = (t, cost, flagged.mean(), (fraud & flagged).sum() / fraud.sum())
+    if best is None or cost < best[1]:
+        best = (t, cost, flagged.mean(), (fraud & flagged).sum() / fraud.sum())
 t, cost, rate, recall = best
 print(f"\nfraud threshold {t:.2f}: review rate {rate:.2%}, fraud recall {recall:.1%}, expected cost ${cost:,.0f} per {n:,} transactions")
 print(f"capacity check: {rate * 2_000_000:,.0f} reviews/day at 2M transactions/day -> ~{rate * 2_000_000 / 400:.0f} analysts at 400 reviews each")

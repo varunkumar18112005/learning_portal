@@ -86,20 +86,32 @@ Sliding-window inference with overlapping tiles and weighted blending (Gaussian)
 
 ```pysnippet
 import torch, torch.nn as nn
-def block(i, o): return nn.Sequential(nn.Conv2d(i, o, 3, padding=1), nn.BatchNorm2d(o), nn.ReLU(True),
+def block(i, o):
+    return nn.Sequential(nn.Conv2d(i, o, 3, padding=1), nn.BatchNorm2d(o), nn.ReLU(True),
                                       nn.Conv2d(o, o, 3, padding=1), nn.BatchNorm2d(o), nn.ReLU(True))
 class UNet(nn.Module):
     def __init__(s, c_in=1, n_cls=2, f=(64, 128, 256, 512)):
-        super().__init__(); s.downs = nn.ModuleList(); s.ups = nn.ModuleList(); c = c_in
-        for ch in f: s.downs.append(block(c, ch)); c = ch
+        super().__init__()
+        s.downs = nn.ModuleList()
+        s.ups = nn.ModuleList()
+        c = c_in
+        for ch in f:
+            s.downs.append(block(c, ch))
+            c = ch
         s.bottleneck = block(f[-1], f[-1] * 2)
-        for ch in reversed(f): s.ups += [nn.ConvTranspose2d(ch * 2, ch, 2, 2), block(ch * 2, ch)]
+        for ch in reversed(f):
+            s.ups += [nn.ConvTranspose2d(ch * 2, ch, 2, 2), block(ch * 2, ch)]
         s.head = nn.Conv2d(f[0], n_cls, 1)
     def forward(s, x):
         skips = []
-        for d in s.downs: x = d(x); skips.append(x); x = nn.functional.max_pool2d(x, 2)
+        for d in s.downs:
+            x = d(x)
+            skips.append(x)
+            x = nn.functional.max_pool2d(x, 2)
         x = s.bottleneck(x)
-        for i in range(0, len(s.ups), 2): x = s.ups[i](x); x = s.ups[i + 1](torch.cat([skips.pop(), x], 1))
+        for i in range(0, len(s.ups), 2):
+            x = s.ups[i](x)
+            x = s.ups[i + 1](torch.cat([skips.pop(), x], 1))
         return s.head(x)
 ```
 
@@ -117,46 +129,67 @@ rng = np.random.default_rng(0)
 
 # 1) A tiny U-Net forward pass in NumPy with shape tracing (random weights - this shows the data flow)
 def conv3x3(x, out_ch):                                          # x: (C, H, W), same padding
-    C = x.shape[0]; w = rng.normal(0, np.sqrt(2 / (9 * C)), (out_ch, C, 3, 3))
+    C = x.shape[0]
+    w = rng.normal(0, np.sqrt(2 / (9 * C)), (out_ch, C, 3, 3))
     win = sliding_window_view(np.pad(x, ((0, 0), (1, 1), (1, 1))), (3, 3), axis=(1, 2))   # (C, H, W, 3, 3)
     return np.maximum(np.einsum("chwij,ocij->ohw", win, w), 0)
-def double_conv(x, ch): return conv3x3(conv3x3(x, ch), ch)
-def pool(x): C, H, W = x.shape; return x.reshape(C, H // 2, 2, W // 2, 2).max((2, 4))
-def up(x): return x.repeat(2, 1).repeat(2, 2)                      # nearest upsample (+ conv below)
+def double_conv(x, ch):
+    return conv3x3(conv3x3(x, ch), ch)
+def pool(x):
+    C, H, W = x.shape
+    return x.reshape(C, H // 2, 2, W // 2, 2).max((2, 4))
+def up(x):
+    return x.repeat(2, 1).repeat(2, 2)                      # nearest upsample (+ conv below)
 def unet_forward(x, f=(8, 16, 32), trace=True):
     skips = []
     for ch in f:
-        x = double_conv(x, ch); skips.append(x)
-        if trace: print(f"  encoder  {str(x.shape):14s} -> skip saved")
+        x = double_conv(x, ch)
+        skips.append(x)
+        if trace:
+            print(f"  encoder  {str(x.shape):14s} -> skip saved")
         x = pool(x)
     x = double_conv(x, f[-1] * 2)
-    if trace: print(f"  bottleneck {str(x.shape)}")
+    if trace:
+        print(f"  bottleneck {str(x.shape)}")
     for ch in reversed(f):
-        x = conv3x3(up(x), ch); x = np.concatenate([skips.pop(), x], 0)
-        if trace: print(f"  decoder  after concat {str(x.shape):14s}", end="")
+        x = conv3x3(up(x), ch)
+        x = np.concatenate([skips.pop(), x], 0)
+        if trace:
+            print(f"  decoder  after concat {str(x.shape):14s}", end="")
         x = double_conv(x, ch)
-        if trace: print(f" -> {x.shape}")
+        if trace:
+            print(f" -> {x.shape}")
     return conv3x3(x, 2)
 out = unet_forward(rng.normal(0, 1, (1, 32, 32)))
 print("output logits shape:", out.shape)
-try: unet_forward(rng.normal(0, 1, (1, 36, 36)), trace=False)
-except ValueError as e: print("input 36x36 (not divisible by 8) fails:", str(e)[:60], "...")
+try:
+    unet_forward(rng.normal(0, 1, (1, 36, 36)), trace=False)
+except ValueError as e:
+    print("input 36x36 (not divisible by 8) fails:", str(e)[:60], "...")
 
 # 2) What do skip connections buy? Reconstruct a mask from a 4x-downsampled 'bottleneck' with and without fine features
 def scene(n=64):
-    yy, xx = np.mgrid[:n, :n]; m = np.zeros((n, n), bool)
+    yy, xx = np.mgrid[:n, :n]
+    m = np.zeros((n, n), bool)
     for _ in range(6):
-        cx, cy, r = rng.integers(4, n - 4, 2).tolist() + [int(rng.integers(2, 6))]; m |= (xx - cx) ** 2 + (yy - cy) ** 2 <= r ** 2
+        cx, cy, r = rng.integers(4, n - 4, 2).tolist() + [int(rng.integers(2, 6))]
+        m |= (xx - cx) ** 2 + (yy - cy) ** 2 <= r ** 2
     return np.clip(m * 0.6 + 0.2 + rng.normal(0, 0.08, (n, n)), 0, 1), m
-def coarse(img, f=4): n = img.shape[0]; return img.reshape(n // f, f, n // f, f).mean((1, 3)).repeat(f, 0).repeat(f, 1)
+def coarse(img, f=4):
+    n = img.shape[0]
+    return img.reshape(n // f, f, n // f, f).mean((1, 3)).repeat(f, 0).repeat(f, 1)
 def feats(img, use_skip):
     F = [coarse(img), coarse(img, 8)]                            # 'semantic' context from deep layers
-    if use_skip: F += [img, sliding_window_view(np.pad(img, 1, mode="reflect"), (3, 3)).mean((-1, -2))]   # fine detail
+    if use_skip:
+        F += [img, sliding_window_view(np.pad(img, 1, mode="reflect"), (3, 3)).mean((-1, -2))]   # fine detail
     return np.stack(F, -1).reshape(-1, len(F))
-tr = [scene() for _ in range(15)]; te = [scene() for _ in range(10)]
+tr = [scene() for _ in range(15)]
+te = [scene() for _ in range(10)]
 for use_skip in (False, True):
-    X = np.concatenate([feats(i, use_skip) for i, _ in tr]); Y = np.concatenate([m.ravel() for _, m in tr])
-    Xb = np.c_[X, np.ones(len(X))]; w = np.linalg.lstsq(Xb, Y.astype(float), rcond=None)[0]
+    X = np.concatenate([feats(i, use_skip) for i, _ in tr])
+    Y = np.concatenate([m.ravel() for _, m in tr])
+    Xb = np.c_[X, np.ones(len(X))]
+    w = np.linalg.lstsq(Xb, Y.astype(float), rcond=None)[0]
     dice = []
     for img, m in te:
         p = (np.c_[feats(img, use_skip), np.ones(img.size)] @ w > 0.5).reshape(m.shape)
@@ -166,10 +199,13 @@ for use_skip in (False, True):
 # 3) Parameter count (worked example) and tiling with overlap
 print(f"\ndouble conv 64->128 params: {3 * 3 * 64 * 128 + 128 + 3 * 3 * 128 * 128 + 128:,}")
 def tiles(size, tile, overlap):
-    step = tile - overlap; starts = list(range(0, size - tile + 1, step))
-    if starts[-1] != size - tile: starts.append(size - tile)
+    step = tile - overlap
+    starts = list(range(0, size - tile + 1, step))
+    if starts[-1] != size - tile:
+        starts.append(size - tile)
     return starts
-s = tiles(1000, 256, 64); print(f"1000 px side, 256 tiles, 64 overlap -> starts {s} ({len(s) ** 2} tiles for a 1000x1000 image)")
+s = tiles(1000, 256, 64)
+print(f"1000 px side, 256 tiles, 64 overlap -> starts {s} ({len(s) ** 2} tiles for a 1000x1000 image)")
 ```
 
 ## [mistakes] Common mistakes

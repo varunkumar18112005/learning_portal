@@ -99,7 +99,8 @@ def orders_pipeline():
         return fetch_orders(date=ds)
     @task
     def validate(path):
-        check_row_count_and_schema(path); return path
+        check_row_count_and_schema(path)
+        return path
     @task
     def load(path, ds=None):
         overwrite_partition("orders", dt=ds, source=path)   # idempotent
@@ -150,14 +151,17 @@ class Pipeline:
         self.tasks, self.deps = {}, {}
     def task(self, name, depends_on=(), retries=2):
         def wrap(fn):
-            self.tasks[name] = (fn, retries); self.deps[name] = list(depends_on); return fn
+            self.tasks[name] = (fn, retries)
+            self.deps[name] = list(depends_on)
+            return fn
         return wrap
     def order(self):
         indeg = {t: len(d) for t, d in self.deps.items()}
         children = {t: [c for c, ds in self.deps.items() if t in ds] for t in self.deps}
         q, out = deque(t for t, k in indeg.items() if k == 0), []
         while q:
-            t = q.popleft(); out.append(t)
+            t = q.popleft()
+            out.append(t)
             for c in children[t]:
                 indeg[c] -= 1
                 if indeg[c] == 0:
@@ -172,9 +176,11 @@ class Pipeline:
             for attempt in range(retries + 1):
                 try:
                     results[name] = fn(ds, *[results[d] for d in self.deps[name]])
-                    print(f"[{ds}] {name:15s} ok (attempt {attempt + 1})"); break
+                    print(f"[{ds}] {name:15s} ok (attempt {attempt + 1})")
+                    break
                 except ConnectionError as e:
-                    print(f"[{ds}] {name:15s} transient failure: {e}; retrying"); time.sleep(0.01)
+                    print(f"[{ds}] {name:15s} transient failure: {e}; retrying")
+                    time.sleep(0.01)
             else:
                 raise RuntimeError(f"{name} failed after {retries + 1} attempts")
         return results

@@ -1,6 +1,6 @@
 ---
 slug: list-comprehensions
-summary: Comprehensions build lists, dicts and sets in a single readable expression, and generator expressions do the same lazily. They are the idiomatic way to transform and filter data in Python — when they stay simple.
+summary: "A comprehension builds a list, dictionary or set in one readable line. Learn how it matches an ordinary loop, and when a loop is the better choice."
 difficulty: beginner
 minutes: 25
 prerequisites: [python-collections, python-loops]
@@ -10,8 +10,8 @@ tags: [python, list comprehension, dict comprehension, set comprehension, genera
 practice:
   - q: "Given sentences (a list of strings), build a list of their lengths in words, keeping only sentences with more than 3 words."
     solution: "[len(s.split()) for s in sentences if len(s.split()) > 3] — or, to avoid splitting twice: [n for n in (len(s.split()) for s in sentences) if n > 3]."
-  - q: "Invert a vocabulary dict {token: id} into {id: token} with a comprehension."
-    solution: "id_to_token = {i: tok for tok, i in vocab.items()}"
+  - q: "Turn {'pen': 10, 'bag': 750} around so that the prices become the keys."
+    solution: "{price: item for item, price in prices.items()} gives {10: 'pen', 750: 'bag'}."
   - q: "Flatten [[1, 2], [3], [4, 5, 6]] into a single list with a comprehension. In which order do the for-clauses go?"
     solution: "[x for row in nested for x in row] → [1, 2, 3, 4, 5, 6]. The for-clauses appear in the same order as the equivalent nested loops (outer first)."
 interview:
@@ -127,75 +127,126 @@ Comprehension variables are local to the comprehension (they don't leak into the
 - When nesting goes beyond two levels or the line gets long.
 - For heavy numerical work on arrays (use NumPy).
 
-## [example] Worked example: preparing a text dataset
+## [example] Worked example: passing marks
 
-```pysnippet
-records = [
-    {"text": "Great movie!", "label": "pos"},
-    {"text": "", "label": "neg"},
-    {"text": "Terrible plot and acting.", "label": "neg"},
-]
-label_ids = {"neg": 0, "pos": 1}
-
-clean = [
-    (r["text"].lower().strip(), label_ids[r["label"]])
-    for r in records
-    if r["text"].strip()
-]
-# [('great movie!', 1), ('terrible plot and acting.', 0)]
-```
-
-One readable expression filters empty texts, normalises case and maps labels to integers.
-
-## [python] In code
+Start with the ordinary loop, then write the same thing in one line.
 
 ```python
-import time
+marks = [72, 35, 90, 28, 55]
 
-numbers = list(range(-5, 10))
-print([x * x for x in numbers if x % 2 == 0])
-print([x if x > 0 else 0 for x in numbers])              # ReLU as a comprehension
+# With a loop
+passed = []
+for m in marks:
+    if m >= 40:
+        passed.append(m)
+print(passed)
 
-records = [{"text": "Great movie!", "label": "pos"},
-           {"text": "   ", "label": "neg"},
-           {"text": "Terrible plot and acting.", "label": "neg"}]
-label_ids = {"neg": 0, "pos": 1}
-clean = [(r["text"].lower().strip(), label_ids[r["label"]]) for r in records if r["text"].strip()]
-print(clean)
-
-# Dict and set comprehensions
-vocab = {"<pad>": 0, "the": 1, "cat": 2}
-print({i: t for t, i in vocab.items()})
-words = ["apple", "fig", "kiwi", "plum", "banana"]
-print({len(w) for w in words}, {w: len(w) for w in words if len(w) > 3})
-
-# Nested: flatten and transpose
-matrix = [[1, 2, 3], [4, 5, 6]]
-print([x for row in matrix for x in row])
-print([[row[i] for row in matrix] for i in range(len(matrix[0]))])
-
-# Walrus: compute once inside a comprehension
-sentences = ["a b", "the cat sat on the mat", "one two three four"]
-print([n for s in sentences if (n := len(s.split())) > 3])
-
-# Generator expression: lazy and memory-light
-import sys
-gen = (x * x for x in range(1_000_000))
-lst = [x * x for x in range(1_000_000)]
-print("generator size:", sys.getsizeof(gen), "bytes; list size:", sys.getsizeof(lst), "bytes")
-print("sum via generator:", sum(x * x for x in range(1_000_000)))
-print("any long word:", any(len(w) > 5 for w in words))
-
-# Loop vs comprehension timing
-data = list(range(1_000_000))
-t = time.perf_counter(); out = []
-for x in data:
-    if x % 3 == 0:
-        out.append(x * 2)
-t_loop = time.perf_counter() - t
-t = time.perf_counter(); out2 = [x * 2 for x in data if x % 3 == 0]; t_comp = time.perf_counter() - t
-print(f"loop {t_loop * 1e3:.0f} ms vs comprehension {t_comp * 1e3:.0f} ms, equal: {out == out2}")
+# With a list comprehension
+passed = [m for m in marks if m >= 40]
+print(passed)
 ```
+
+```output
+[72, 90, 55]
+[72, 90, 55]
+```
+
+Read it as: "give me `m`, for each `m` in `marks`, if `m` is at least 40".
+
+## [python] Programs for comprehensions
+
+### Change every item
+
+```python
+numbers = [1, 2, 3, 4, 5]
+
+squares = [n * n for n in numbers]
+print(squares)
+
+names = ["asha", "ben", "chen"]
+print([name.title() for name in names])
+```
+
+```output
+[1, 4, 9, 16, 25]
+['Asha', 'Ben', 'Chen']
+```
+
+### Keep only some items
+
+```python
+numbers = range(1, 11)
+even = [n for n in numbers if n % 2 == 0]
+print(even)
+
+words = ["sun", "elephant", "tea", "computer"]
+print([w for w in words if len(w) > 4])
+```
+
+```output
+[2, 4, 6, 8, 10]
+['elephant', 'computer']
+```
+
+### Choose between two results
+
+With `if ... else`, the condition goes **before** `for`.
+
+```python
+marks = [72, 35, 90]
+print(["pass" if m >= 40 else "fail" for m in marks])
+```
+
+```output
+['pass', 'fail', 'pass']
+```
+
+### Dictionary and set comprehensions
+
+```python
+prices = {"pen": 10, "book": 50, "bag": 400}
+
+with_tax = {item: price * 1.1 for item, price in prices.items()}
+print({item: round(price, 2) for item, price in with_tax.items()})
+
+words = ["tea", "sun", "book"]
+print({len(w) for w in words})      # a set: each length once
+```
+
+```output
+{'pen': 11.0, 'book': 55.0, 'bag': 440.0}
+{3, 4}
+```
+
+### Flatten a list of lists
+
+```python
+rows = [[1, 2, 3], [4, 5, 6]]
+print([n for row in rows for n in row])
+```
+
+```output
+[1, 2, 3, 4, 5, 6]
+```
+
+The loops run left to right: first each `row`, then each `n` in that row.
+
+### Generator expression: add up without building a list
+
+Round brackets produce the values one at a time, which saves memory on large data.
+
+```python
+total = sum(n * n for n in range(1, 101))
+print(total)
+```
+
+```output
+338350
+```
+
+### When a normal loop is better
+
+If a comprehension needs several conditions or does not fit on one line, write a loop. Easy to read is more important than short.
 
 ## [mistakes] Common mistakes
 

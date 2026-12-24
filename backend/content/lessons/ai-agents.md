@@ -119,14 +119,17 @@ def search_kb(query):
 def days_between(a, b):
     from datetime import date
     return abs((date.fromisoformat(b) - date.fromisoformat(a)).days)
-def issue_refund(order_id, amount): return {"refund_id": "RF-77", "order_id": order_id, "amount": amount}
+def issue_refund(order_id, amount):
+    return {"refund_id": "RF-77", "order_id": order_id, "amount": amount}
 TOOLS = {"search_kb": (search_kb, False), "days_between": (days_between, False), "issue_refund": (issue_refund, True)}  # True = needs approval
 
 def decide(goal, trace):
     """Scripted policy standing in for the LLM: choose the next action from what has been observed."""
     seen = " ".join(json.dumps(t["observation"]) for t in trace)
-    if "Refunds are allowed" not in seen: return {"tool": "search_kb", "args": {"query": "refund policy"}}
-    if "Delivered on" not in seen: return {"tool": "search_kb", "args": {"query": "order ORD-981"}}
+    if "Refunds are allowed" not in seen:
+        return {"tool": "search_kb", "args": {"query": "refund policy"}}
+    if "Delivered on" not in seen:
+        return {"tool": "search_kb", "args": {"query": "order ORD-981"}}
     if not any(t["action"]["tool"] == "days_between" for t in trace):
         delivered = re.search(r"Delivered on (\d{4}-\d{2}-\d{2})", seen).group(1)
         return {"tool": "days_between", "args": {"a": delivered, "b": "2026-12-14"}}
@@ -145,8 +148,10 @@ def run_agent(goal, approve, max_steps=8):
         if risky and not approve(action):
             observation = "DENIED by human reviewer"
         else:
-            try: observation = fn(**action["args"])
-            except Exception as e: observation = f"error: {e}"
+            try:
+                observation = fn(**action["args"])
+            except Exception as e:
+                observation = f"error: {e}"
         trace.append({"step": step, "action": action, "observation": observation})
         print(f"step {step}: {action['tool']}({action['args']}) -> {observation}")
     return "stopped: step budget exhausted", trace

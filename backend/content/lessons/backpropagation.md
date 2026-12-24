@@ -203,7 +203,9 @@ def forward_backward(p, X, y):
     probs = np.exp(z2) / np.exp(z2).sum(1, keepdims=True)
     loss = -np.log(probs[np.arange(len(y)), y]).mean()
     # backward
-    d2 = probs.copy(); d2[np.arange(len(y)), y] -= 1; d2 /= len(y)
+    d2 = probs.copy()
+    d2[np.arange(len(y)), y] -= 1
+    d2 /= len(y)
     grads = {"W2": h.T @ d2, "b2": d2.sum(0)}
     dh = d2 @ p["W2"].T
     d1 = dh * (z1 > 0)
@@ -217,8 +219,10 @@ eps = 1e-5
 for name in ["W1", "W2"]:
     i = (1, 2)
     old = params[name][i]
-    params[name][i] = old + eps; lp, _ = forward_backward(params, X, y)
-    params[name][i] = old - eps; lm, _ = forward_backward(params, X, y)
+    params[name][i] = old + eps
+    lp, _ = forward_backward(params, X, y)
+    params[name][i] = old - eps
+    lm, _ = forward_backward(params, X, y)
     params[name][i] = old
     num = (lp - lm) / (2 * eps)
     print(f"{name}{i}: analytic={g[name][i]:.6f} numeric={num:.6f} rel.err={abs(num - g[name][i]) / (abs(num) + abs(g[name][i]) + 1e-12):.2e}")
@@ -238,8 +242,10 @@ The same with PyTorch autograd (run locally — PyTorch isn't available in the b
 ```python
 import torch
 x = torch.tensor(1.0)
-w1 = torch.tensor(0.5, requires_grad=True); b1 = torch.tensor(0.1, requires_grad=True)
-w2 = torch.tensor(-0.3, requires_grad=True); b2 = torch.tensor(0.2, requires_grad=True)
+w1 = torch.tensor(0.5, requires_grad=True)
+b1 = torch.tensor(0.1, requires_grad=True)
+w2 = torch.tensor(-0.3, requires_grad=True)
+b2 = torch.tensor(0.2, requires_grad=True)
 h = torch.relu(w1 * x + b1)
 loss = 0.5 * (w2 * h + b2 - 1.0) ** 2
 loss.backward()

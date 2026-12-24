@@ -106,64 +106,26 @@ Inputs: (1) a folder of monthly sales CSVs; (2) a budget sheet with Region and 1
 
 Steps: combine the folder → clean types → group sales by region & month. Unpivot the budget → trim/standardise regions via a merge with the mapping table → convert month names to dates. Merge actuals with budget on region + month → add a variance column. Refresh next month: everything updates.
 
-## [python] The same pipeline as explicit steps in pandas
+## [python] Clean-up steps in practice
 
-```python
-import io
-import pandas as pd
+### In Power Query: clean a CSV file
 
-# Two "files" from a folder (Source.Name is kept, like Power Query's combine)
-files = {
-    "sales_2024_01.csv": "date,region,amount,status\n2024-01-05, north ,120,paid\n2024-01-09,South,80,paid\n2024-01-20,NORTH,60,test\n",
-    "sales_2024_02.csv": "date,region,amount,status\n2024-02-03,south,150,paid\n2024-02-14,North,90,paid\n2024-02-27,West,70,paid\n",
-}
-steps = []
-def log(name, df):
-    steps.append((name, len(df)))
-    return df
+Choose **Get data → Text/CSV → Transform data**. Every click you make adds a step. To see the steps as code, open **Advanced Editor**:
 
-combined = log("Combine files", pd.concat([pd.read_csv(io.StringIO(text)).assign(source=name)
-                                           for name, text in files.items()], ignore_index=True))
-typed = log("Change type", combined.assign(date=pd.to_datetime(combined["date"]), amount=combined["amount"].astype(float)))
-filtered = log("Filter rows (status <> test)", typed[typed["status"] != "test"])
-trimmed = log("Trim + capitalize", filtered.assign(region=filtered["region"].str.strip().str.title()))
-grouped = log("Group by region, month", trimmed.assign(month=trimmed["date"].dt.to_period("M").dt.to_timestamp())
-              .groupby(["region", "month"], as_index=False)["amount"].sum().rename(columns={"amount": "actual"}))
-
-# Budget sheet: wide months -> Unpivot Other Columns
-budget_wide = pd.DataFrame({"Region": ["North ", "south", "West"], "Jan": [150, 90, 50], "Feb": [140, 120, 60]})
-budget = budget_wide.melt(id_vars="Region", var_name="Month", value_name="budget")
-budget["region"] = budget["Region"].str.strip().str.title()
-budget["month"] = pd.to_datetime("2024-" + budget["Month"], format="%Y-%b")
-budget = log("Unpivot + clean budget", budget[["region", "month", "budget"]])
-
-# Merge Queries (full outer so missing actuals/budgets are visible), then a custom column
-result = log("Merge actual + budget", grouped.merge(budget, on=["region", "month"], how="outer").fillna(0))
-result["variance"] = result["actual"] - result["budget"]
-result["variance_%"] = (100 * result["variance"] / result["budget"]).round(1)
-
-print("Applied steps (rows after each):")
-for name, rows in steps:
-    print(f"  {name:<32} {rows}")
-print("\n", result.sort_values(["region", "month"]).to_string(index=False))
+```text
+let
+    Source  = Csv.Document(File.Contents("C:\data\sales.csv"), [Delimiter = ","]),
+    Headers = Table.PromoteHeaders(Source),
+    Types   = Table.TransformColumnTypes(Headers, {{"date", type date}, {"amount", type number}}),
+    Trimmed = Table.TransformColumns(Types, {{"region", Text.Trim, type text}}),
+    Paid    = Table.SelectRows(Trimmed, each [status] = "paid"),
+    Totals  = Table.Group(Paid, {"region"}, {{"revenue", each List.Sum([amount]), type number}})
+in
+    Totals
 ```
 
-The step log mirrors Power Query's *Applied Steps* pane: each named step transforms the previous result, so when next month's file lands in the folder the whole pipeline simply reruns. Note how the stray spaces and inconsistent case in "north" / "NORTH" / "South" would have created separate groups without the trim-and-capitalise step, and the test order is excluded before any totals are computed.
+Next month, replace the file and choose **Refresh**. All the steps run again.
 
-## [mistakes] Common mistakes
+### The same idea in Python
 
-- **Automatic "Changed Type" steps** with hard-coded column lists that break when columns change — set types deliberately.
-- **Wrong locale** when parsing dates (dd/mm vs mm/dd).
-- **Breaking query folding early** (index columns, custom functions before filters).
-- **Merging on untrimmed or differently typed keys** → no matches.
-- **Expanding all columns** after a merge, including duplicates of keys.
-- **Hard-coded file paths** — use parameters.
-- **Doing heavy logic in DAX** that belongs in Power Query (or upstream in SQL).
-
-## [summary] Summary
-
-- Power Query records data-prep steps (M code) that replay on refresh — in Excel and Power BI.
-- Core operations: types, filters, text cleaning, split, fill, **unpivot**, **merge** (joins), **append** (unions), group by, custom columns.
-- Combine whole folders of files; use parameters for paths and dates.
-- Keep steps foldable for database sources.
-- Prepare data upstream (Power Query/SQL); calculate measures in DAX.
+Below is the same clean-up in pandas, which you can run in the browser.

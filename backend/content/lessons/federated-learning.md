@@ -76,12 +76,16 @@ Instead of bringing everyone's diaries to one library to learn writing patterns,
 ```pysnippet
 import flwr as fl
 class Client(fl.client.NumPyClient):
-    def get_parameters(self, config): return get_weights(model)
+    def get_parameters(self, config):
+        return get_weights(model)
     def fit(self, parameters, config):
-        set_weights(model, parameters); train(model, local_loader, epochs=config["local_epochs"])
+        set_weights(model, parameters)
+        train(model, local_loader, epochs=config["local_epochs"])
         return get_weights(model), len(local_loader.dataset), {}
     def evaluate(self, parameters, config):
-        set_weights(model, parameters); loss, acc = test(model, val_loader); return loss, len(val_loader.dataset), {"acc": acc}
+        set_weights(model, parameters)
+        loss, acc = test(model, val_loader)
+        return loss, len(val_loader.dataset), {"acc": acc}
 strategy = fl.server.strategy.FedAvg(fraction_fit=0.1, min_available_clients=50)    # or FedProx, FedAdam, DP wrappers
 ```
 
@@ -96,26 +100,38 @@ import numpy as np
 from sklearn.datasets import load_digits
 
 rng = np.random.default_rng(0)
-X, y = load_digits(return_X_y=True); X = np.c_[X / 16, np.ones(len(X))]
-idx = rng.permutation(len(y)); te = idx[:400]; pool = idx[400:]
-def softmax(z): z = z - z.max(1, keepdims=True); e = np.exp(z); return e / e.sum(1, keepdims=True)
+X, y = load_digits(return_X_y=True)
+X = np.c_[X / 16, np.ones(len(X))]
+idx = rng.permutation(len(y))
+te = idx[:400]
+pool = idx[400:]
+def softmax(z):
+    z = z - z.max(1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(1, keepdims=True)
 def local_train(W, Xk, yk, epochs=3, lr=0.5, mu=0.0, W_global=None):
-    W = W.copy(); Y = np.eye(10)[yk]
+    W = W.copy()
+    Y = np.eye(10)[yk]
     for _ in range(epochs):
         for b in np.array_split(rng.permutation(len(yk)), max(1, len(yk) // 32)):
             G = Xk[b].T @ (softmax(Xk[b] @ W) - Y[b]) / len(b)
-            if mu: G += mu * (W - W_global)                              # FedProx proximal term
+            if mu:
+                G += mu * (W - W_global)                              # FedProx proximal term
             W -= lr * G
     return W
 acc = lambda W: float(np.mean((X[te] @ W).argmax(1) == y[te]))
 
 def make_clients(non_iid, k=20):
-    if not non_iid: return np.array_split(rng.permutation(pool), k)
+    if not non_iid:
+        return np.array_split(rng.permutation(pool), k)
     by_class = {c: list(rng.permutation(pool[y[pool] == c])) for c in range(10)}
     clients = []
     for i in range(k):                                                   # each client holds mostly 2 digit classes
-        cs = [(2 * i) % 10, (2 * i + 1) % 10]; take = []
-        for c in cs: take += by_class[c][:int(len(by_class[c]) / 4)]; by_class[c] = by_class[c][int(len(by_class[c]) / 4):]
+        cs = [(2 * i) % 10, (2 * i + 1) % 10]
+        take = []
+        for c in cs:
+            take += by_class[c][:int(len(by_class[c]) / 4)]
+            by_class[c] = by_class[c][int(len(by_class[c]) / 4):]
         clients.append(np.array(take))
     return [c for c in clients if len(c)]
 
@@ -126,8 +142,10 @@ def fedavg(clients, rounds=30, frac=0.5, mu=0.0, attackers=0, aggregator="mean")
         updates, sizes = [], []
         for j, k in enumerate(chosen):
             Wk = local_train(W, X[clients[k]], y[clients[k]], mu=mu, W_global=W)
-            if j < attackers: Wk = W - 10 * (Wk - W)                     # malicious client sends a scaled, flipped update
-            updates.append(Wk); sizes.append(len(clients[k]))
+            if j < attackers:
+                Wk = W - 10 * (Wk - W)                     # malicious client sends a scaled, flipped update
+            updates.append(Wk)
+            sizes.append(len(clients[k]))
         U = np.array(updates)
         W = (np.tensordot(np.array(sizes) / sum(sizes), U, 1) if aggregator == "mean" else np.median(U, axis=0))
     return W
@@ -145,7 +163,8 @@ print(f"FedAvg with 1 malicious client per round (mean)  : {acc(fedavg(iid, atta
 print(f"same attack, coordinate-wise median aggregation  : {acc(fedavg(iid, attackers=1, aggregator='median')):.3f}")
 
 # Communication cost
-params = 65 * 10; bytes_per_round = params * 4 * 10                       # 10 clients upload float32 weights
+params = 65 * 10
+bytes_per_round = params * 4 * 10                       # 10 clients upload float32 weights
 print(f"\ncommunication: {bytes_per_round:,} bytes uplink per round; a 100M-param model with 1000 clients: "
       f"{100e6 * 4 * 1000 / 1e12:.1f} TB per round (-> compression, fewer rounds)")
 print(f"worked example: {(800 * 0.4 + 200 * 0.9) / 1000:.2f}")

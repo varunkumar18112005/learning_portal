@@ -129,7 +129,8 @@ def numerical_jacobian(f, x, h=1e-6):
     fx = f(x)
     J = np.zeros((len(fx), len(x)))
     for j in range(len(x)):
-        e = np.zeros_like(x); e[j] = h
+        e = np.zeros_like(x)
+        e[j] = h
         J[:, j] = (f(x + e) - f(x - e)) / (2 * h)
     return J
 

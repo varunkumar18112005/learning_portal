@@ -115,7 +115,8 @@ def quantise(w, bits, axis=None, group=None):
     """Symmetric quantise-dequantise. axis=1 -> per-row scale; group -> scales per group of columns."""
     qmax = 2 ** (bits - 1) - 1
     if group:
-        rows, cols = w.shape; g = w.reshape(rows, cols // group, group)
+        rows, cols = w.shape
+        g = w.reshape(rows, cols // group, group)
         s = np.abs(g).max(-1, keepdims=True) / qmax
         return (np.clip(np.round(g / np.where(s == 0, 1, s)), -qmax, qmax) * s).reshape(rows, cols)
     s = np.abs(w).max(axis=axis, keepdims=axis is not None) / qmax
@@ -126,16 +127,21 @@ w = np.array([-0.8, 0.1, 0.4, 1.6])
 print("int8:", quantise(w, 8).round(3), "| int4:", quantise(w, 4).round(3))
 
 # 1) Granularity matters: weights with a few outlier rows/values, like real LLM layers
-W = rng.normal(0, 0.02, (512, 1024)); W[rng.choice(512, 4)] *= 15; W[rng.integers(0, 512, 40), rng.integers(0, 1024, 40)] = 0.5
-X = rng.normal(size=(64, 1024)); Y = X @ W.T
+W = rng.normal(0, 0.02, (512, 1024))
+W[rng.choice(512, 4)] *= 15
+W[rng.integers(0, 512, 40), rng.integers(0, 1024, 40)] = 0.5
+X = rng.normal(size=(64, 1024))
+Y = X @ W.T
 print(f"\n{'scheme':28s} {'int8 output error':>17s} {'int4 output error':>18s}")
 for name, kw in [("per-tensor", {}), ("per-channel (row)", {"axis": 1}), ("group-wise (g=128)", {"group": 128}), ("group-wise (g=32)", {"group": 32})]:
     errs = [np.linalg.norm(X @ quantise(W, b, **kw).T - Y) / np.linalg.norm(Y) for b in (8, 4)]
     print(f"{name:28s} {errs[0]:17.4f} {errs[1]:18.4f}")
 
 # 2) Activation outliers and SmoothQuant: X W = (X / s)(s W)
-Xa = rng.normal(size=(256, 512)); Xa[:, :4] *= 60                         # 4 outlier channels, like LLM activations
-Wa = rng.normal(0, 0.05, (512, 256)); ref = Xa @ Wa
+Xa = rng.normal(size=(256, 512))
+Xa[:, :4] *= 60                         # 4 outlier channels, like LLM activations
+Wa = rng.normal(0, 0.05, (512, 256))
+ref = Xa @ Wa
 def w8a8(X, W):
     return quantise(X, 8) @ quantise(W, 8, axis=0)                        # per-tensor activations, per-column weights
 err_naive = np.linalg.norm(w8a8(Xa, Wa) - ref) / np.linalg.norm(ref)
@@ -144,7 +150,8 @@ err_smooth = np.linalg.norm(w8a8(Xa / s, Wa * s[:, None]) - ref) / np.linalg.nor
 print(f"\nW8A8 with activation outliers: naive error {err_naive:.4f}, SmoothQuant error {err_smooth:.4f}")
 
 # 3) End-to-end: quantise a trained network's weights and measure accuracy
-Xd, yd = load_digits(return_X_y=True); Xd = Xd / 16
+Xd, yd = load_digits(return_X_y=True)
+Xd = Xd / 16
 Xtr, Xte, ytr, yte = train_test_split(Xd, yd, test_size=0.3, random_state=0)
 mlp = MLPClassifier(hidden_layer_sizes=(128,), max_iter=400, random_state=0).fit(Xtr, ytr)
 original = [c.copy() for c in mlp.coefs_]

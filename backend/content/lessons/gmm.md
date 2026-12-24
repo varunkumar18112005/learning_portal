@@ -131,7 +131,8 @@ from sklearn.mixture import BayesianGaussianMixture, GaussianMixture
 # EM from scratch in 1-D (the worked example)
 x = np.array([1, 2, 3, 7, 8, 9], dtype=float)
 mu, var, pi = np.array([2.0, 6.0]), np.array([1.0, 1.0]), np.array([0.5, 0.5])
-def normal_pdf(x, m, v): return np.exp(-(x - m) ** 2 / (2 * v)) / np.sqrt(2 * np.pi * v)
+def normal_pdf(x, m, v):
+    return np.exp(-(x - m) ** 2 / (2 * v)) / np.sqrt(2 * np.pi * v)
 for it in range(1, 6):
     dens = pi * normal_pdf(x[:, None], mu, var)                      # E-step
     r = dens / dens.sum(axis=1, keepdims=True)

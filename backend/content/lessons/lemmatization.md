@@ -133,12 +133,15 @@ RULES = {
 
 def lemmatize(word, pos):
     w = word.lower()
-    if w in EXCEPTIONS.get(pos, {}): return EXCEPTIONS[pos][w]
+    if w in EXCEPTIONS.get(pos, {}):
+        return EXCEPTIONS[pos][w]
     for suf, rep in RULES.get(pos, []):
         if w.endswith(suf):
             cand = w[: -len(suf)] + rep
-            if cand in VOCAB: return cand
-            if len(cand) > 2 and cand[-1] == cand[-2] and cand[:-1] in VOCAB: return cand[:-1]   # running -> runn -> run
+            if cand in VOCAB:
+                return cand
+            if len(cand) > 2 and cand[-1] == cand[-2] and cand[:-1] in VOCAB:
+                return cand[:-1]   # running -> runn -> run
     return w
 
 def simple_pos(tokens):
@@ -146,12 +149,18 @@ def simple_pos(tokens):
     tags = []
     for i, t in enumerate(tokens):
         prev = tokens[i - 1] if i else ""
-        if t in {"the", "a", "an", "and", "or", "to", "of", "it", "we", "she", "i"}: tags.append("FUNC")
-        elif t in {"better", "best", "happier"} and i + 1 < len(tokens): tags.append("ADJ")
-        elif t in {"were", "was", "is", "are", "ran", "saw", "went", "made", "taught", "wrote"} and prev not in {"the", "a"}: tags.append("VERB")
-        elif prev in {"the", "a", "and", "better"} or t.endswith(("ren", "ice")): tags.append("NOUN")
-        elif t.endswith(("ing", "ed")): tags.append("VERB")
-        else: tags.append("NOUN")
+        if t in {"the", "a", "an", "and", "or", "to", "of", "it", "we", "she", "i"}:
+            tags.append("FUNC")
+        elif t in {"better", "best", "happier"} and i + 1 < len(tokens):
+            tags.append("ADJ")
+        elif t in {"were", "was", "is", "are", "ran", "saw", "went", "made", "taught", "wrote"} and prev not in {"the", "a"}:
+            tags.append("VERB")
+        elif prev in {"the", "a", "and", "better"} or t.endswith(("ren", "ice")):
+            tags.append("NOUN")
+        elif t.endswith(("ing", "ed")):
+            tags.append("VERB")
+        else:
+            tags.append("NOUN")
     return tags
 
 sentence = "the children were running and saw better results"

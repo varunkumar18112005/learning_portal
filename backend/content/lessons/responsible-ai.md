@@ -111,7 +111,8 @@ y = (rng.random(n) < 1 / (1 + np.exp(-(1.6 * skill + hist_bias)))).astype(int)
 true_qualified = (skill > 0).astype(int)                           # what we'd ideally predict
 X = np.c_[skill + rng.normal(0, 0.5, n), zip_proxy]                # NOTE: protected attribute not used directly
 tr, te = np.arange(n) < 5000, np.arange(n) >= 5000
-model = LogisticRegression().fit(X[tr], y[tr]); score = model.predict_proba(X[te])[:, 1]
+model = LogisticRegression().fit(X[tr], y[tr])
+score = model.predict_proba(X[te])[:, 1]
 g, yq = group[te], true_qualified[te]
 
 def audit(pred, label="threshold 0.5"):
@@ -127,14 +128,16 @@ print(f"model weight on zip proxy: {model.coef_[0][1]:+.2f} (the proxy carries t
 audit((score > 0.5).astype(int))
 
 # Post-processing: group-specific thresholds to equalise TPR (equal opportunity)
-def tpr_at(t, m): return (score[m & (yq == 1)] > t).mean()
+def tpr_at(t, m):
+    return (score[m & (yq == 1)] > t).mean()
 target = tpr_at(0.5, ~g)
 tB = min(np.linspace(0.05, 0.95, 181), key=lambda t: abs(tpr_at(t, g) - target))
 pred_eo = np.where(g, score > tB, score > 0.5).astype(int)
 audit(pred_eo, f"equal-opportunity thresholds (B: {tB:.2f})")
 
 # Pre-processing alternative: drop the proxy feature
-model2 = LogisticRegression().fit(X[tr][:, :1], y[tr]); s2 = model2.predict_proba(X[te][:, :1])[:, 1]
+model2 = LogisticRegression().fit(X[tr][:, :1], y[tr])
+s2 = model2.predict_proba(X[te][:, :1])[:, 1]
 audit((s2 > 0.5).astype(int), "proxy removed (still biased labels)")
 print("\nhere removing the single proxy closes the gap, because the biased labels could only reach the model through it.")
 print("real data has many correlated proxies, so re-audit after any removal; fixing biased labels addresses the root cause")

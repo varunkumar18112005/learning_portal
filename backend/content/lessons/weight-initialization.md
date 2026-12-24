@@ -125,10 +125,12 @@ relu = lambda z: np.maximum(0, z)
 
 # Forward signal through 30 layers for different initialisations
 def activation_stds(init_std_fn, act=relu, depth=30, width=256, n=1000):
-    x = rng.normal(size=(n, width)); stds = []
+    x = rng.normal(size=(n, width))
+    stds = []
     for _ in range(depth):
         W = rng.normal(0, init_std_fn(width, width), (width, width))
-        x = act(x @ W); stds.append(x.std())
+        x = act(x @ W)
+        stds.append(x.std())
     return stds
 schemes = {
     "std 0.01": lambda i, o: 0.01,
@@ -146,15 +148,21 @@ print(f"{'Xavier with tanh':20s} {s[0]:.3g} / {s[9]:.3g} / {s[29]:.3g}")
 print("He std for fan_in 512:", np.sqrt(2 / 512), "| Xavier variance (300, 100):", 2 / 400)
 
 # Symmetry: zero / constant init makes all hidden units identical
-X, y = load_digits(return_X_y=True); X = StandardScaler().fit_transform(X)
+X, y = load_digits(return_X_y=True)
+X = StandardScaler().fit_transform(X)
 Y = np.eye(10)[y]
 def train(W1, W2, epochs=100, lr=0.5):
     for _ in range(epochs):
-        H = np.tanh(X @ W1); logits = H @ W2
-        P = np.exp(logits - logits.max(1, keepdims=True)); P /= P.sum(1, keepdims=True)
+        H = np.tanh(X @ W1)
+        logits = H @ W2
+        P = np.exp(logits - logits.max(1, keepdims=True))
+        P /= P.sum(1, keepdims=True)
         G = (P - Y) / len(y)
-        dW2 = H.T @ G; dH = G @ W2.T * (1 - H ** 2); dW1 = X.T @ dH
-        W1 -= lr * dW1; W2 -= lr * dW2
+        dW2 = H.T @ G
+        dH = G @ W2.T * (1 - H ** 2)
+        dW1 = X.T @ dH
+        W1 -= lr * dW1
+        W2 -= lr * dW2
     H = np.tanh(X @ W1)
     return np.mean((H @ W2).argmax(1) == y), np.mean(np.std(H, axis=1))   # accuracy, spread across units
 for name, W1, W2 in [("constant 0.05", np.full((64, 32), 0.05), np.full((32, 10), 0.05)),
@@ -164,13 +172,16 @@ for name, W1, W2 in [("constant 0.05", np.full((64, 32), 0.05), np.full((32, 10)
 print("constant init: every hidden unit computes the same value (spread 0), so 32 units act like 1")
 
 # Initial loss sanity check and output-bias initialisation for imbalance
-logits_good = rng.normal(0, 0.01, (1000, 10)); logits_bad = rng.normal(0, 10, (1000, 10))
+logits_good = rng.normal(0, 0.01, (1000, 10))
+logits_bad = rng.normal(0, 10, (1000, 10))
 def ce(logits, labels):
-    l = logits - logits.max(1, keepdims=True); logp = l - np.log(np.exp(l).sum(1, keepdims=True))
+    l = logits - logits.max(1, keepdims=True)
+    logp = l - np.log(np.exp(l).sum(1, keepdims=True))
     return -logp[np.arange(len(labels)), labels].mean()
 labels = rng.integers(0, 10, 1000)
 print(f"\ninitial loss with small logits {ce(logits_good, labels):.2f} (ln 10 = {np.log(10):.2f}); with huge logits {ce(logits_bad, labels):.2f}")
-p = 0.01; yb = (rng.random(10_000) < p).astype(float)
+p = 0.01
+yb = (rng.random(10_000) < p).astype(float)
 for b in [0.0, np.log(p / (1 - p))]:
     prob = 1 / (1 + np.exp(-b))
     bce = -np.mean(yb * np.log(prob) + (1 - yb) * np.log(1 - prob))

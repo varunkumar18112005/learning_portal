@@ -136,8 +136,10 @@ from sklearn.metrics import mean_absolute_error
 from sklearn.tree import DecisionTreeRegressor
 
 # Worked example: least squares by hand vs scikit-learn
-x = np.array([50, 70, 90, 110], dtype=float); y = np.array([150, 200, 240, 290], dtype=float)
-w = np.sum((x - x.mean()) * (y - y.mean())) / np.sum((x - x.mean()) ** 2); b = y.mean() - w * x.mean()
+x = np.array([50, 70, 90, 110], dtype=float)
+y = np.array([150, 200, 240, 290], dtype=float)
+w = np.sum((x - x.mean()) * (y - y.mean())) / np.sum((x - x.mean()) ** 2)
+b = y.mean() - w * x.mean()
 print(f"by hand: y = {w:.2f}x + {b:.1f}; prediction for 100 m2 = {w * 100 + b:.0f}")
 lr = LinearRegression().fit(x.reshape(-1, 1), y)
 print(f"sklearn: y = {lr.coef_[0]:.2f}x + {lr.intercept_:.1f}")
@@ -164,7 +166,8 @@ for name, model in [("baseline: predict the mean", None),
     if model is None:
         tr_pred, te_pred = np.full(len(y_tr), y_tr.mean()), np.full(len(y_te), y_tr.mean())
     else:
-        model.fit(X_tr, y_tr); tr_pred, te_pred = model.predict(X_tr), model.predict(X_te)
+        model.fit(X_tr, y_tr)
+        tr_pred, te_pred = model.predict(X_tr), model.predict(X_te)
     print(f"{name:28s} {mean_absolute_error(y_tr, tr_pred):9.1f} {mean_absolute_error(y_te, te_pred):10.1f}")
 print("the unlimited tree memorises training data (train MAE 0) but generalises worse than depth 4")
 ```

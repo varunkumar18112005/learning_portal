@@ -117,7 +117,8 @@ import numpy as np
 from math import sqrt
 
 def wald(k, n, z=1.96):
-    p = k / n; se = sqrt(p * (1 - p) / n)
+    p = k / n
+    se = sqrt(p * (1 - p) / n)
     return p - z * se, p + z * se
 
 def wilson(k, n, z=1.96):

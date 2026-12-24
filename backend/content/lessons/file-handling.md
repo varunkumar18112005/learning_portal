@@ -1,6 +1,6 @@
 ---
 slug: file-handling
-summary: Reading and writing files is how data gets into and out of every ML pipeline. Learn open() and context managers, text vs binary modes, encodings, pathlib, streaming large files line by line, and the common formats — CSV, JSON, JSONL and pickle.
+summary: "Learn to read and write text, CSV and JSON files, add to a file, and deal with files that are missing."
 difficulty: beginner
 minutes: 35
 prerequisites: [exception-handling, python-strings]
@@ -8,8 +8,8 @@ visualizations: []
 next: python-oop
 tags: [python, files, open, with, pathlib, csv, json, jsonl, encoding, pickle]
 practice:
-  - q: "Count the lines and the total number of words in a 20 GB text file without loading it all into memory."
-    solution: "lines = words = 0\nwith open(path, encoding='utf-8') as f:\n    for line in f:          # streams one line at a time\n        lines += 1\n        words += len(line.split())"
+  - q: "Count the lines and words in a very large text file without loading it all into memory."
+    solution: "lines = words = 0\nwith open(path, encoding='utf-8') as file:\n    for line in file:          # one line at a time\n        lines += 1\n        words += len(line.split())"
   - q: "Write a list of dicts to a JSONL file, then read it back."
     solution: "with open('data.jsonl', 'w', encoding='utf-8') as f:\n    for rec in records:\n        f.write(json.dumps(rec, ensure_ascii=False) + '\\n')\nwith open('data.jsonl', encoding='utf-8') as f:\n    loaded = [json.loads(line) for line in f if line.strip()]"
   - q: "Using pathlib, list all .csv files under a data/ directory recursively and print each file's size in KB."
@@ -111,7 +111,8 @@ from pathlib import Path
 data_dir = Path("data")
 train = data_dir / "raw" / "train.csv"          # OS-correct joins
 train.exists(), train.suffix, train.stem, train.parent
-train.read_text(encoding="utf-8"); train.write_text("x", encoding="utf-8")
+train.read_text(encoding="utf-8")
+train.write_text("x", encoding="utf-8")
 (data_dir / "processed").mkdir(parents=True, exist_ok=True)
 list(data_dir.rglob("*.jsonl"))                  # recursive search
 ```
@@ -141,82 +142,156 @@ Write to a temporary file, then `os.replace(tmp, final)`. A crash mid-write then
 
 `FileNotFoundError`, `PermissionError`, `IsADirectoryError`, `UnicodeDecodeError`, `json.JSONDecodeError`.
 
-## [example] Worked example: preparing fine-tuning data
-
-You have Q&A pairs in a CSV and need chat-format JSONL:
-
-1. Read rows with `csv.DictReader` (handles quoted commas).
-2. Skip rows with empty question or answer; count them.
-3. For each row write one line: `{"messages": [{"role": "user", "content": q}, {"role": "assistant", "content": a}]}` via `json.dumps(..., ensure_ascii=False)`.
-4. Write to `train.jsonl.tmp`, then rename to `train.jsonl` atomically.
-5. Validate by reading it back line by line and checking every line parses and has two messages.
-
-## [python] In code
+## [example] Worked example: a small diary
 
 ```python
-import csv, json, os, tempfile
+with open("diary.txt", "w", encoding="utf-8") as file:
+    file.write("Monday: started learning Python\n")
+    file.write("Tuesday: wrote my first loop\n")
+
+with open("diary.txt", encoding="utf-8") as file:
+    text = file.read()
+
+print(text)
+```
+
+```output
+Monday: started learning Python
+Tuesday: wrote my first loop
+```
+
+- `"w"` opens the file for writing and creates it if needed.
+- `\n` ends a line.
+- `with` closes the file for you, even if an error happens.
+
+## [python] Programs for working with files
+
+These programs create their own files, so you can run them safely.
+
+### Add to a file and read it line by line
+
+`"w"` replaces everything in the file. `"a"` adds at the end.
+
+```python
+with open("tasks.txt", "w", encoding="utf-8") as file:
+    file.write("buy milk\n")
+
+with open("tasks.txt", "a", encoding="utf-8") as file:
+    file.write("call the bank\n")
+    file.write("finish the report\n")
+
+with open("tasks.txt", encoding="utf-8") as file:
+    for number, line in enumerate(file, start=1):
+        print(number, line.strip())
+```
+
+```output
+1 buy milk
+2 call the bank
+3 finish the report
+```
+
+`strip()` removes the line ending that comes with each line.
+
+### Count lines and words
+
+```python
+with open("note.txt", "w", encoding="utf-8") as file:
+    file.write("Files keep data\nafter a program ends\n")
+
+lines = 0
+words = 0
+with open("note.txt", encoding="utf-8") as file:
+    for line in file:
+        lines += 1
+        words += len(line.split())
+
+print("lines:", lines, "words:", words)
+```
+
+```output
+lines: 2 words: 7
+```
+
+### Write and read a CSV file
+
+CSV is a simple table: one row per line, with commas between the columns.
+
+```python
+import csv
+
+with open("marks.csv", "w", newline="", encoding="utf-8") as file:
+    writer = csv.writer(file)
+    writer.writerow(["name", "marks"])
+    writer.writerow(["Asha", 82])
+    writer.writerow(["Ben", 67])
+
+with open("marks.csv", newline="", encoding="utf-8") as file:
+    for row in csv.DictReader(file):
+        print(row["name"], "scored", int(row["marks"]))
+```
+
+```output
+Asha scored 82
+Ben scored 67
+```
+
+Everything read from a CSV is text, so convert numbers with `int()` or `float()`.
+
+### Save a dictionary as JSON
+
+```python
+import json
+
+settings = {"theme": "dark", "font_size": 14, "sound": True}
+
+with open("settings.json", "w", encoding="utf-8") as file:
+    json.dump(settings, file, indent=2)
+
+with open("settings.json", encoding="utf-8") as file:
+    loaded = json.load(file)
+
+print(loaded["theme"], loaded["font_size"])
+print(loaded == settings)
+```
+
+```output
+dark 14
+True
+```
+
+### Handle a missing file
+
+```python
+try:
+    with open("missing.txt", encoding="utf-8") as file:
+        print(file.read())
+except FileNotFoundError:
+    print("That file does not exist")
+```
+
+```output
+That file does not exist
+```
+
+### Work with paths and folders
+
+```python
 from pathlib import Path
 
-work = Path(tempfile.mkdtemp())
-print("working in", work.name)
+folder = Path("reports")
+folder.mkdir(exist_ok=True)
 
-# Write and read text, streaming line by line
-notes = work / "notes.txt"
-with open(notes, "w", encoding="utf-8") as f:
-    for i in range(5):
-        f.write(f"line {i}: naïve café ☕\n")
-with open(notes, "a", encoding="utf-8") as f:
-    print("appended line", file=f)
-with open(notes, encoding="utf-8") as f:
-    n_lines = sum(1 for _ in f)
-print("lines:", n_lines, "| first line:", notes.read_text(encoding="utf-8").splitlines()[0])
+for month in ["jan", "feb"]:
+    (folder / f"{month}.txt").write_text("sales report", encoding="utf-8")
 
-# CSV in, JSONL out (chat fine-tuning format)
-csv_path = work / "qa.csv"
-with open(csv_path, "w", encoding="utf-8", newline="") as f:
-    w = csv.writer(f)
-    w.writerow(["question", "answer"])
-    w.writerows([["What is 2+2?", "4"], ["Capital of France?", "Paris, of course"], ["", "orphan answer"]])
+for path in sorted(folder.glob("*.txt")):
+    print(path.name, path.stat().st_size, "bytes")
+```
 
-out_path, tmp_path = work / "train.jsonl", work / "train.jsonl.tmp"
-written = skipped = 0
-with open(csv_path, encoding="utf-8", newline="") as src, open(tmp_path, "w", encoding="utf-8") as dst:
-    for row in csv.DictReader(src):
-        q, a = row["question"].strip(), row["answer"].strip()
-        if not q or not a:
-            skipped += 1
-            continue
-        record = {"messages": [{"role": "user", "content": q}, {"role": "assistant", "content": a}]}
-        dst.write(json.dumps(record, ensure_ascii=False) + "\n")
-        written += 1
-os.replace(tmp_path, out_path)                       # atomic rename
-print(f"written {written}, skipped {skipped}")
-
-# Validate the JSONL
-with open(out_path, encoding="utf-8") as f:
-    records = [json.loads(line) for line in f if line.strip()]
-print(all(len(r["messages"]) == 2 for r in records), records[1]["messages"][1]["content"])
-
-# JSON config round trip
-cfg_path = work / "config.json"
-cfg_path.write_text(json.dumps({"lr": 3e-4, "layers": [64, 32]}, indent=2), encoding="utf-8")
-print(json.loads(cfg_path.read_text(encoding="utf-8")))
-
-# pathlib: find files and sizes
-for p in sorted(work.glob("*")):
-    print(f"{p.name:15s} {p.suffix:7s} {p.stat().st_size:5d} bytes")
-
-# Handling missing files and bad encodings
-try:
-    open(work / "missing.txt", encoding="utf-8")
-except FileNotFoundError as e:
-    print("FileNotFoundError:", Path(e.filename).name)
-bad = work / "latin1.txt"
-bad.write_bytes("café".encode("latin-1"))
-try:
-    bad.read_text(encoding="utf-8")
-except UnicodeDecodeError:
-    print("UnicodeDecodeError; with errors='replace':", bad.read_text(encoding="utf-8", errors="replace"))
+```output
+feb.txt 12 bytes
+jan.txt 12 bytes
 ```
 
 ## [mistakes] Common mistakes

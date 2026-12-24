@@ -138,7 +138,8 @@ D, K = 30, 6
 A, B = rng.normal(size=(D, K)) * 2 / np.sqrt(D), rng.normal(size=(D, K)) * 2 / np.sqrt(D)
 hidden_features = lambda X, M: np.tanh(X @ M) ** 2 + np.sin(X @ M)
 def make_task(n, M, w, noise=0.1):
-    X = rng.normal(size=(n, D)); return X, hidden_features(X, M) @ w + noise * rng.normal(size=n)
+    X = rng.normal(size=(n, D))
+    return X, hidden_features(X, M) @ w + noise * rng.normal(size=n)
 w_source, w_related, w_unrelated = rng.normal(size=K), rng.normal(size=K), rng.normal(size=K)
 
 # 1) Pretrain on a large source task

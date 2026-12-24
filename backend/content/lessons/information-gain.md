@@ -156,7 +156,8 @@ print("parent entropy:", round(entropy(play), 3), " IG(outlook):", round(gain(pl
 rng = np.random.default_rng(0)
 x = rng.uniform(0, 10, 300)
 y = (x + rng.normal(0, 1.5, 300) > 6).astype(int)
-xs = np.sort(np.unique(x)); thresholds = (xs[:-1] + xs[1:]) / 2
+xs = np.sort(np.unique(x))
+thresholds = (xs[:-1] + xs[1:]) / 2
 scores = [gain(y, [y[x <= t], y[x > t]]) for t in thresholds]
 best = thresholds[int(np.argmax(scores))]
 print(f"best threshold {best:.2f}, information gain {max(scores):.3f} bits")

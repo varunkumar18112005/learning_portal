@@ -134,7 +134,8 @@ gelu = lambda z: z * 0.5 * (1 + np.vectorize(math.erf)(z / np.sqrt(2)))
 silu = lambda z: z * sigmoid(z)
 def softmax(z, T=1.0):
     z = np.asarray(z, dtype=float) / T
-    e = np.exp(z - z.max()); return e / e.sum()
+    e = np.exp(z - z.max())
+    return e / e.sum()
 
 # Worked example table
 z = np.array([-2.0, 0.0, 2.0])
@@ -149,10 +150,12 @@ print("stable softmax of huge logits:", softmax([1000, 999, 998]).round(3))
 # Vanishing gradients: gradient magnitude reaching the first layer of a deep network
 rng = np.random.default_rng(0)
 def first_layer_grad(act, d_act, depth=20, width=64, init_scale=1.0):
-    x = rng.normal(size=width); acts, zs = [x], []
+    x = rng.normal(size=width)
+    acts, zs = [x], []
     Ws = [rng.normal(0, init_scale / np.sqrt(width), (width, width)) for _ in range(depth)]
     for W in Ws:
-        zs.append(W @ acts[-1]); acts.append(act(zs[-1]))
+        zs.append(W @ acts[-1])
+        acts.append(act(zs[-1]))
     delta = np.ones(width)                                        # gradient arriving from the loss
     for W, zl in zip(reversed(Ws), reversed(zs)):
         delta = W.T @ (delta * d_act(zl))
@@ -163,7 +166,8 @@ print(f"  tanh    (Xavier-like init): {first_layer_grad(np.tanh, lambda z: 1 - n
 print(f"  ReLU    (He init):          {first_layer_grad(relu, lambda z: (z > 0).astype(float), init_scale=np.sqrt(2)):.2e}")
 
 # Dying ReLU: a large negative bias shift kills units
-X = rng.normal(size=(1000, 32)); W = rng.normal(0, np.sqrt(2 / 32), (32, 128))
+X = rng.normal(size=(1000, 32))
+W = rng.normal(0, np.sqrt(2 / 32), (32, 128))
 for shift in [0.0, -2.0, -5.0]:
     dead = np.mean(np.all(relu(X @ W + shift) == 0, axis=0))
     print(f"bias {shift:+.0f}: {dead:.0%} of ReLU units dead | Leaky ReLU units dead: {np.mean(np.all(leaky(X @ W + shift) == 0, axis=0)):.0%}")

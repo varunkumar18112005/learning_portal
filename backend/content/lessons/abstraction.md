@@ -1,6 +1,6 @@
 ---
 slug: abstraction
-summary: Abstraction exposes what a component does while hiding how it does it. Abstract base classes and well-designed interfaces let you write code against "an LLM client" or "a vector store" and swap implementations freely — the backbone of maintainable AI systems.
+summary: "Abstraction shows what something does and hides how it does it. Learn abstract classes and how to swap one implementation for another."
 difficulty: intermediate
 minutes: 30
 prerequisites: [polymorphism, encapsulation]
@@ -8,10 +8,10 @@ visualizations: []
 next: decorators
 tags: [python, oop, abstraction, abc, abstract base classes, interfaces, design]
 practice:
-  - q: "Define an abstract base class VectorStore with abstract methods add(ids, vectors) and search(vector, k). What happens if you instantiate a subclass that implements only add?"
-    solution: "from abc import ABC, abstractmethod\nclass VectorStore(ABC):\n    @abstractmethod\n    def add(self, ids, vectors): ...\n    @abstractmethod\n    def search(self, vector, k): ...\nInstantiating a subclass missing search raises TypeError: Can't instantiate abstract class ... with abstract method search."
-  - q: "An application calls the OpenAI and Anthropic SDKs directly in 30 places. Describe how abstraction would make switching providers easier."
-    solution: "Define one interface, e.g. class LLMClient(ABC) with complete(messages, **opts) -> str (and maybe stream). Implement it once per provider (adapter classes) that translate to each SDK. Application code depends only on LLMClient; switching providers or adding a fallback becomes a config change, and tests can use a FakeLLMClient."
+  - q: "Define an abstract class Animal with an abstract method sound(). What happens if a child class forgets to write it?"
+    solution: "from abc import ABC, abstractmethod\n\nclass Animal(ABC):\n    @abstractmethod\n    def sound(self):\n        pass\n\nCreating an object of that child class raises TypeError, so you notice the mistake straight away."
+  - q: "Your program sends messages by email in 30 different places. How would abstraction make it easier to switch to SMS?"
+    solution: "Write one class Messenger with a method send(text), and let the 30 places use only that. EmailMessenger and SmsMessenger each write their own send. To switch, you change the one line that creates the messenger."
   - q: "What's the difference between an ABC and a Protocol for defining an interface?"
     solution: "An ABC is nominal: implementations must inherit from it, and missing abstract methods are caught at instantiation time; it can also provide shared concrete methods. A Protocol is structural: any class with matching methods satisfies it without inheriting, checked by static type checkers. Use ABCs for frameworks you own with shared base logic; Protocols for describing interfaces of third-party or loosely coupled code."
 interview:
@@ -123,92 +123,169 @@ To fit a third-party SDK to your interface, write an **adapter** class that tran
 
 Functions should read at one level: `train()` calls `load_data()`, `build_model()`, `fit()`, `evaluate()` — not a mix of high-level steps and low-level tensor reshaping.
 
-## [example] Worked example: testable sentiment service
-
-```pysnippet
-class SentimentModel(ABC):
-    @abstractmethod
-    def score(self, text: str) -> float: ...      # 0 = negative, 1 = positive
-
-class KeywordModel(SentimentModel):               # cheap baseline
-    def score(self, text):
-        t = text.lower()
-        return 0.9 if "great" in t else 0.1 if "awful" in t else 0.5
-
-def route_review(text, model: SentimentModel):
-    s = model.score(text)
-    return "escalate" if s < 0.2 else "thank" if s > 0.8 else "ignore"
-```
-
-Production plugs in a fine-tuned transformer; tests plug in `KeywordModel` or a stub returning fixed scores to check each routing branch deterministically. `route_review` never changes.
-
-## [python] In code
+## [example] Worked example: every shape must have an area
 
 ```python
 from abc import ABC, abstractmethod
-import math
 
-class VectorStore(ABC):
+class Shape(ABC):
     @abstractmethod
-    def add(self, ids, vectors): ...
-    @abstractmethod
-    def search(self, vector, k=3): ...
-    def __len__(self):                       # concrete method relying on the abstract interface
-        return self.count()
-    @abstractmethod
-    def count(self): ...
+    def area(self):
+        """Every shape must answer this."""
 
-class InMemoryStore(VectorStore):
-    def __init__(self):
-        self._data = {}
-    def add(self, ids, vectors):
-        self._data.update(zip(ids, vectors))
-    def search(self, vector, k=3):
-        def cos(a, b):
-            dot = sum(x * y for x, y in zip(a, b))
-            return dot / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)))
-        return sorted(self._data, key=lambda i: cos(vector, self._data[i]), reverse=True)[:k]
-    def count(self):
-        return len(self._data)
+    def describe(self):
+        return f"{type(self).__name__} with area {self.area()}"
 
-class Incomplete(VectorStore):
-    def add(self, ids, vectors): pass
+class Square(Shape):
+    def __init__(self, side):
+        self.side = side
 
-try:
-    VectorStore()
-except TypeError as e:
-    print("abstract:", e)
-try:
-    Incomplete()
-except TypeError as e:
-    print("incomplete:", e)
+    def area(self):
+        return self.side ** 2
 
-store = InMemoryStore()
-store.add(["cat", "dog", "car"], [[0.9, 0.1, 0.0], [0.8, 0.2, 0.1], [0.0, 0.1, 0.9]])
-print("size:", len(store), " nearest to a pet-like vector:", store.search([1.0, 0.15, 0.0], k=2))
+class Triangle(Shape):
+    def __init__(self, base, height):
+        self.base = base
+        self.height = height
 
-# Dependency injection: the pipeline depends only on abstractions
-class LLMClient(ABC):
-    @abstractmethod
-    def complete(self, prompt: str) -> str: ...
+    def area(self):
+        return self.base * self.height / 2
 
-class FakeLLM(LLMClient):
-    """Deterministic stand-in for tests: no network, no cost."""
-    def complete(self, prompt):
-        return f"[answer based on {prompt.count('DOC')} docs]"
-
-class RAGPipeline:
-    def __init__(self, store: VectorStore, llm: LLMClient, embed):
-        self.store, self.llm, self.embed = store, llm, embed
-    def answer(self, question):
-        ids = self.store.search(self.embed(question), k=2)
-        prompt = "\n".join(f"DOC: {i}" for i in ids) + f"\nQ: {question}"
-        return self.llm.complete(prompt)
-
-toy_embed = lambda text: [text.count("a") + 0.1, text.count("o") + 0.1, text.count("r") + 0.1]
-rag = RAGPipeline(store, FakeLLM(), toy_embed)
-print(rag.answer("what animal says woof?"))
+for shape in [Square(4), Triangle(6, 3)]:
+    print(shape.describe())
 ```
+
+```output
+Square with area 16
+Triangle with area 9.0
+```
+
+`Shape` says **what** every shape must do. Each child class decides **how**. `describe` works for all of them.
+
+## [python] Programs for abstraction
+
+### You cannot create an object from an abstract class
+
+```python
+from abc import ABC, abstractmethod
+
+class Vehicle(ABC):
+    @abstractmethod
+    def start(self):
+        pass
+
+try:
+    Vehicle()
+except TypeError:
+    print("Vehicle is only a plan, so it cannot be created")
+```
+
+```output
+Vehicle is only a plan, so it cannot be created
+```
+
+### Forgetting a required method is caught early
+
+```python
+from abc import ABC, abstractmethod
+
+class Vehicle(ABC):
+    @abstractmethod
+    def start(self):
+        pass
+
+class Car(Vehicle):
+    def start(self):
+        print("turning the key")
+
+class Bicycle(Vehicle):
+    pass                    # start() is missing
+
+Car().start()
+try:
+    Bicycle()
+except TypeError:
+    print("Bicycle must have a start() method first")
+```
+
+```output
+turning the key
+Bicycle must have a start() method first
+```
+
+### Hide the steps behind one simple method
+
+```python
+class CoffeeMachine:
+    def make_coffee(self):          # the only method a user needs
+        self._heat_water()
+        self._grind_beans()
+        print("coffee is ready")
+
+    def _heat_water(self):
+        print("heating water")
+
+    def _grind_beans(self):
+        print("grinding beans")
+
+CoffeeMachine().make_coffee()
+```
+
+```output
+heating water
+grinding beans
+coffee is ready
+```
+
+You press one button. How the machine works inside can change later without affecting you.
+
+### Swap one implementation for another
+
+```python
+from abc import ABC, abstractmethod
+
+class Storage(ABC):
+    @abstractmethod
+    def save(self, name, text):
+        pass
+
+    @abstractmethod
+    def load(self, name):
+        pass
+
+class MemoryStorage(Storage):
+    def __init__(self):
+        self.data = {}
+
+    def save(self, name, text):
+        self.data[name] = text
+
+    def load(self, name):
+        return self.data[name]
+
+class FileStorage(Storage):
+    def save(self, name, text):
+        with open(name + ".txt", "w", encoding="utf-8") as file:
+            file.write(text)
+
+    def load(self, name):
+        with open(name + ".txt", encoding="utf-8") as file:
+            return file.read()
+
+def write_note(storage):
+    storage.save("note", "buy milk")
+    return storage.load("note")
+
+print("memory:", write_note(MemoryStorage()))
+print("file:  ", write_note(FileStorage()))
+```
+
+```output
+memory: buy milk
+file:   buy milk
+```
+
+`write_note` depends only on `Storage`, so it works with both and with any storage you add later.
 
 ## [mistakes] Common mistakes
 

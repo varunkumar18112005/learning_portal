@@ -121,7 +121,9 @@ def light_clean(text):
     """For transformer models: keep case, punctuation and emoji; remove markup, PII and noise."""
     text = unicodedata.normalize("NFKC", text)
     text = TAG.sub(" ", text)
-    text = URL.sub("<URL>", text); text = EMAIL.sub("<EMAIL>", text); text = PHONE.sub("<PHONE>", text)
+    text = URL.sub("<URL>", text)
+    text = EMAIL.sub("<EMAIL>", text)
+    text = PHONE.sub("<PHONE>", text)
     return SPACE.sub(" ", text).strip()
 
 def strip_accents(text):
@@ -136,9 +138,12 @@ def heavy_clean(text, remove_stop_words=True, mark_negation=True):
     tokens, negate, out = re.findall(r"<\w+>|[a-z]+|[.!?]", text), False, []
     for tok in tokens:
         if tok in ".!?":
-            negate = False; continue
+            negate = False
+            continue
         if mark_negation and tok in NEGATIONS:
-            negate = True; out.append(tok); continue
+            negate = True
+            out.append(tok)
+            continue
         if remove_stop_words and tok in ENGLISH_STOP_WORDS:
             continue
         out.append("NEG_" + tok if negate else tok)
@@ -156,12 +161,15 @@ print("\nlook the same, equal?", a == b, "| after NFC:", unicodedata.normalize("
 print("NFKC folds full-width and ligatures:", unicodedata.normalize("NFKC", "Ｆｕｌｌ ﬁle"), "| casefold('Straße') =", "Straße".casefold())
 
 # Does the stop-word choice matter? A tiny sentiment task where negation decides the label
-pos = ["good", "great", "excellent", "enjoyable", "wonderful", "fun"]; nouns = ["movie", "plot", "acting", "food", "service", "book"]
+pos = ["good", "great", "excellent", "enjoyable", "wonderful", "fun"]
+nouns = ["movie", "plot", "acting", "food", "service", "book"]
 train, labels = [], []
 for i, adj in enumerate(pos):
     for j, noun in enumerate(nouns):
-        train.append(f"the {noun} was {adj}"); labels.append(1)
-        train.append(f"the {noun} was not {adj}"); labels.append(0)
+        train.append(f"the {noun} was {adj}")
+        labels.append(1)
+        train.append(f"the {noun} was not {adj}")
+        labels.append(0)
 test = ["the trip was not fun", "the music was wonderful", "honestly the show was not great", "the hotel was excellent"]
 test_labels = [0, 1, 0, 1]
 for name, prep in [("remove stop words (drops 'not')", lambda t: heavy_clean(t, remove_stop_words=True, mark_negation=False)),

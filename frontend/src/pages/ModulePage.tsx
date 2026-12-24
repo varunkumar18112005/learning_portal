@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleDashed, Clock, CornerDownRight, FileText } from "lucide-react";
+import { CheckCircle2, CircleDashed, Clock, FileText } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { Badge, Card, ErrorState, PageHeader, PageLoader, Progress } from "@/components/ui";
 import { useApi } from "@/hooks";
@@ -14,13 +14,10 @@ export default function ModulePage() {
   if (!m) return <ErrorState message="Module not found" />;
 
   return (
-    <div>
-      <div className="mb-2 text-xs text-muted"><Link to={`/learn?track=${m.track}`} className="hover:text-fg">Learning</Link> / Module {m.order}</div>
+    <div className="mx-auto max-w-4xl">
+      <div className="mb-3 text-sm text-muted"><Link to="/learn" className="hover:text-fg">Lessons</Link> / {m.title}</div>
       <PageHeader title={m.title} description={m.description} />
-      <Card className="mb-6 p-4">
-        <div className="flex items-center justify-between text-sm"><span className="text-muted">Your progress in this module</span><span className="font-medium tabular-nums">{Math.round(m.progress)}%</span></div>
-        <Progress value={m.progress} className="mt-2" />
-      </Card>
+      <div className="mb-8 flex items-center gap-4 text-sm text-muted"><Progress value={m.progress} className="max-w-xs" /><span className="tabular-nums">{Math.round(m.progress)}% done</span></div>
       {m.lesson_count === 0 && <Card className="p-6 text-muted">Lessons for this module are being written and will appear here when ready.</Card>}
       <div className="space-y-8">
         {m.chapters.map((ch) => {
@@ -37,12 +34,11 @@ export default function ModulePage() {
                       {t.mastery === "mastered" || t.mastery === "proficient" ? <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: meta.color }} /> : t.has_lesson ? <FileText className="h-4 w-4 shrink-0 text-primary" /> : <CircleDashed className="h-4 w-4 shrink-0 text-subtle" />}
                       <div className="min-w-0 flex-1">
                         <div className="text-[15px] text-fg">{t.title}</div>
-                        {t.alias_of && <div className="flex items-center gap-1 text-[11px] text-subtle"><CornerDownRight className="h-3 w-3" />taught in the {t.alias_of.replace(/-/g, " ")} lesson</div>}
                       </div>
                       {t.has_lesson ? (
                         <>
-                          <span className="hidden items-center gap-1 text-[11px] text-subtle sm:flex"><Clock className="h-3 w-3" />{t.minutes}m</span>
-                          <Badge style={{ background: meta.soft, color: meta.color }}>{meta.label}</Badge>
+                          <span className="hidden items-center gap-1 text-sm text-muted sm:flex"><Clock className="h-3.5 w-3.5" />{t.minutes} min</span>
+                          {t.mastery !== "not_started" && <Badge style={{ background: meta.soft, color: meta.color }}>{meta.label}</Badge>}
                         </>
                       ) : (
                         <Badge className="bg-surface-2 text-subtle">outline</Badge>

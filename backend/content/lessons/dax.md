@@ -130,77 +130,24 @@ Sales has Qty, UnitPrice, UnitCost.
 - Wrong: a calculated column `Margin% = (UnitPrice - UnitCost) / UnitPrice` then averaging it → average of ratios.
 - Right: `Revenue = SUMX(Sales, Sales[Qty] * Sales[UnitPrice])`, `Cost = SUMX(Sales, Sales[Qty] * Sales[UnitCost])`, `Margin % = DIVIDE([Revenue] - [Cost], [Revenue])` → ratio of sums, correct at every level.
 
-## [python] Filter context and CALCULATE, emulated in pandas
+## [python] DAX in practice
 
-```python
-import numpy as np
-import pandas as pd
+### In Power BI: common DAX formulas
 
-rng = np.random.default_rng(14)
-n = 5000
-products = pd.DataFrame({"product": list("ABCDEF"), "category": ["Coffee"] * 3 + ["Tea"] * 3,
-                         "price": [3.0, 4.5, 6.0, 2.5, 3.5, 8.0], "cost": [1.0, 1.5, 4.5, 0.8, 1.2, 6.5]})
-sales = pd.DataFrame({"date": pd.Timestamp("2023-01-01") + pd.to_timedelta(rng.integers(0, 730, n), unit="D"),
-                      "product": rng.choice(list("ABCDEF"), n), "region": rng.choice(["North", "South"], n),
-                      "qty": rng.integers(1, 6, n)}).merge(products, on="product")
-sales["year"] = sales["date"].dt.year
+```text
+Revenue        = SUM ( Sales[Amount] )
+Orders         = COUNTROWS ( Sales )
+Average order  = DIVIDE ( [Revenue], [Orders] )
 
-def measure_revenue(ctx):                       # Revenue = SUMX(Sales, Qty * Price)
-    d = sales
-    for col, val in ctx.items():
-        d = d[d[col].isin(val if isinstance(val, list) else [val])]
-    return (d["qty"] * d["price"]).sum()
+Coffee revenue = CALCULATE ( [Revenue], 'Product'[Category] = "Coffee" )
+Share of total = DIVIDE ( [Revenue], CALCULATE ( [Revenue], ALL ( 'Product' ) ) )
 
-def measure_cost(ctx):
-    d = sales
-    for col, val in ctx.items():
-        d = d[d[col].isin(val if isinstance(val, list) else [val])]
-    return (d["qty"] * d["cost"]).sum()
-
-def calculate(measure, ctx, remove=(), set_=None):  # CALCULATE(measure, REMOVEFILTERS(...), col = value)
-    new = {k: v for k, v in ctx.items() if k not in remove}
-    new.update(set_ or {})
-    return measure(new)
-
-rows = []
-for cat in ["Coffee", "Tea"]:
-    for prod in products.loc[products["category"] == cat, "product"]:
-        ctx = {"year": 2024, "region": "North", "category": cat, "product": prod}   # one matrix cell
-        rev = measure_revenue(ctx)
-        rows.append({
-            "category": cat, "product": prod, "Revenue": rev,
-            "Share of category": rev / calculate(measure_revenue, ctx, remove=["product"]),   # REMOVEFILTERS(Product[product])
-            "Revenue LY": calculate(measure_revenue, ctx, set_={"year": 2023}),               # SAMEPERIODLASTYEAR
-            "Margin %": 1 - measure_cost(ctx) / rev,                                           # ratio of sums
-        })
-cells = pd.DataFrame(rows)
-cells["YoY %"] = 100 * (cells["Revenue"] / cells["Revenue LY"] - 1)
-print(cells.round(3).to_string(index=False))
-print("\nShares sum to 1 within each category:", cells.groupby("category")["Share of category"].sum().round(6).tolist())
-
-# Ratio of sums vs average of row-level ratios (the calculated-column mistake)
-ctx = {"year": 2024}
-right = 1 - measure_cost(ctx) / measure_revenue(ctx)
-wrong = (1 - sales.loc[sales["year"] == 2024, "cost"] / sales.loc[sales["year"] == 2024, "price"]).mean()
-print(f"\nMargin % (measure, ratio of sums): {right:.1%} | average of row margins (column): {wrong:.1%}")
+Last year      = CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( 'Date'[Date] ) )
+Growth         = DIVIDE ( [Revenue] - [Last year], [Last year] )
 ```
 
-Every value in the table is the same measure evaluated under a different filter context: "Share of category" removes only the product filter (keeping year, region and category), and "Revenue LY" swaps the year filter — exactly what `REMOVEFILTERS` and `SAMEPERIODLASTYEAR` do inside `CALCULATE`. The final line shows why margin must be a measure: averaging row-level margins weights cheap and expensive products equally and gives a different, wrong answer.
+`CALCULATE` works out a measure again with a different filter. Most DAX formulas build on this one idea.
 
-## [mistakes] Common mistakes
+### The same idea in Python
 
-- **Calculated columns for aggregations** (wrong totals, bloated models).
-- **`SUM(a) * SUM(b)`** where `SUMX(table, a * b)` is needed.
-- **`/` instead of `DIVIDE`** → errors on zero denominators.
-- **Removing too many filters** (`ALL(Sales)`) when only one column's filter should go.
-- **Time intelligence without a proper Date table** or using the fact table's date column.
-- **FILTER over entire large tables** inside CALCULATE when a simple column predicate works.
-- **Bidirectional relationships** used to "fix" measures, causing ambiguity.
-
-## [summary] Summary
-
-- DAX measures are evaluated per **filter context** (slicers, rows, columns, filters).
-- Iterators (SUMX…) create **row context**; CALCULATE modifies filter context and performs context transition.
-- Use ALL/REMOVEFILTERS/ALLEXCEPT/KEEPFILTERS deliberately; DIVIDE for ratios; VAR for readability.
-- Time intelligence needs a marked, contiguous Date table.
-- Compute ratios as ratios of sums; keep aggregations in measures.
+Below is how DAX filters work, shown in pandas so you can run it in the browser.

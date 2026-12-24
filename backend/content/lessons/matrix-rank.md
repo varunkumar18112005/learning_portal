@@ -124,7 +124,8 @@ print("columns:", X.shape[1], " rank:", np.linalg.matrix_rank(X))
 print(f"cond(X^T X) = {np.linalg.cond(X.T @ X):.2e}")
 
 # Low-rank approximation of a nearly rank-2 matrix
-U = rng.normal(size=(100, 2)); V = rng.normal(size=(2, 80))
+U = rng.normal(size=(100, 2))
+V = rng.normal(size=(2, 80))
 M = U @ V + 0.01 * rng.normal(size=(100, 80))
 Uf, sf, Vtf = np.linalg.svd(M, full_matrices=False)
 print("top 4 singular values:", sf[:4].round(2))

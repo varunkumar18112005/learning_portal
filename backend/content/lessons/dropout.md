@@ -131,7 +131,8 @@ from sklearn.model_selection import train_test_split
 rng = np.random.default_rng(0)
 
 def dropout(h, p, training):
-    if not training or p == 0: return h, None
+    if not training or p == 0:
+        return h, None
     mask = (rng.random(h.shape) >= p)
     return h * mask / (1 - p), mask
 
@@ -149,15 +150,23 @@ sig = lambda z: 1 / (1 + np.exp(-np.clip(z, -30, 30)))
 
 def train_mlp(p, epochs=600, width=128, lr=0.3, seed=0):
     r = np.random.default_rng(seed)
-    W1 = r.normal(0, np.sqrt(2 / 60), (60, width)); W2 = r.normal(0, np.sqrt(2 / width), (width, width))
+    W1 = r.normal(0, np.sqrt(2 / 60), (60, width))
+    W2 = r.normal(0, np.sqrt(2 / width), (width, width))
     W3 = r.normal(0, np.sqrt(1 / width), (width, 1))
     keep = lambda a: (r.random(a.shape) >= p) / (1 - p)               # inverted-dropout mask (all ones if p = 0)
     for _ in range(epochs):
-        z1 = X_tr @ W1; k1 = keep(z1); d1 = np.maximum(0, z1) * k1
-        z2 = d1 @ W2; k2 = keep(z2); d2 = np.maximum(0, z2) * k2
+        z1 = X_tr @ W1
+        k1 = keep(z1)
+        d1 = np.maximum(0, z1) * k1
+        z2 = d1 @ W2
+        k2 = keep(z2)
+        d2 = np.maximum(0, z2) * k2
         g = (sig(d2 @ W3).ravel() - y_tr)[:, None] / len(y_tr)
-        g2 = g @ W3.T * k2 * (z2 > 0); g1 = g2 @ W2.T * k1 * (z1 > 0)
-        W3 -= lr * d2.T @ g; W2 -= lr * d1.T @ g2; W1 -= lr * X_tr.T @ g1
+        g2 = g @ W3.T * k2 * (z2 > 0)
+        g1 = g2 @ W2.T * k1 * (z1 > 0)
+        W3 -= lr * d2.T @ g
+        W2 -= lr * d1.T @ g2
+        W1 -= lr * X_tr.T @ g1
     predict = lambda X: sig(np.maximum(0, np.maximum(0, X @ W1) @ W2) @ W3).ravel()   # inference: no dropout
     return predict, (W1, W2, W3)
 

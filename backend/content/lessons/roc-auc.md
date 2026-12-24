@@ -133,7 +133,8 @@ from sklearn.metrics import auc, average_precision_score, confusion_matrix, prec
 from sklearn.model_selection import train_test_split
 
 # Worked example: AUC three ways
-scores = np.array([0.9, 0.8, 0.7, 0.4, 0.3, 0.2]); labels = np.array([1, 0, 1, 1, 0, 0])
+scores = np.array([0.9, 0.8, 0.7, 0.4, 0.3, 0.2])
+labels = np.array([1, 0, 1, 1, 0, 0])
 pos, neg = scores[labels == 1], scores[labels == 0]
 pairs = np.mean([(p > n) + 0.5 * (p == n) for p in pos for n in neg])
 fpr, tpr, thr = roc_curve(labels, scores)
@@ -155,7 +156,8 @@ for target_fpr in [0.001, 0.01, 0.05]:
     print(f"FPR ≤ {target_fpr:<5}: threshold {t:.3f}, TPR {tp / (tp + fn):.2f}, precision {tp / max(tp + fp, 1):.2f}, false alarms {fp}")
 
 # Threshold choice: Youden's J vs cost-based
-j = tpr - fpr; youden_t = thr[np.argmax(j)]
+j = tpr - fpr
+youden_t = thr[np.argmax(j)]
 cost_fp, cost_fn = 5, 200
 costs = [(cost_fp * np.sum((p >= t) & (y_te == 0)) + cost_fn * np.sum((p < t) & (y_te == 1)), t) for t in np.linspace(0.01, 0.9, 90)]
 best_cost, cost_t = min(costs)
@@ -163,7 +165,8 @@ print(f"\nYouden threshold {youden_t:.3f}; cost-optimal threshold (FP=$5, FN=$20
 
 # Equal AUC, different behaviour where it matters
 rng = np.random.default_rng(0)
-n = 20_000; yy = rng.random(n) < 0.1
+n = 20_000
+yy = rng.random(n) < 0.1
 a = np.where(yy, rng.normal(1.2, 1, n), rng.normal(0, 1, n))                    # good everywhere
 b = np.where(yy, np.where(rng.random(n) < 0.3, rng.normal(4, 0.3, n), rng.normal(0.6, 1, n)), rng.normal(0, 1, n))  # great at the top only
 for name, s in [("model A", a), ("model B", b)]:

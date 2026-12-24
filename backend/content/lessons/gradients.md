@@ -140,7 +140,8 @@ for step in range(6):
 def numerical_grad(f, p, h=1e-6):
     g = np.zeros_like(p)
     for i in range(len(p)):
-        e = np.zeros_like(p); e[i] = h
+        e = np.zeros_like(p)
+        e[i] = h
         g[i] = (f(p + e) - f(p - e)) / (2 * h)
     return g
 
@@ -149,7 +150,8 @@ print("analytic:", grad(q), " numerical:", numerical_grad(f, q).round(6))
 
 # Gradient of MSE for linear regression: (2/n) X^T (Xw - y)
 rng = np.random.default_rng(0)
-X = rng.normal(size=(200, 3)); w_true = np.array([1.0, -2.0, 0.5])
+X = rng.normal(size=(200, 3))
+w_true = np.array([1.0, -2.0, 0.5])
 y = X @ w_true + 0.1 * rng.normal(size=200)
 w = np.zeros(3)
 for _ in range(300):
@@ -158,7 +160,8 @@ for _ in range(300):
 print("learned w:", w.round(3), " true:", w_true)
 
 # Gradient clipping by norm
-g = np.array([30.0, -40.0]); c = 5.0
+g = np.array([30.0, -40.0])
+c = 5.0
 clipped = g * min(1.0, c / np.linalg.norm(g))
 print("clipped gradient:", clipped, " norm:", np.linalg.norm(clipped))
 ```

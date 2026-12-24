@@ -135,9 +135,11 @@ def merge_pair(vocab, pair):
         out, i = [], 0
         while i < len(symbols):
             if i < len(symbols) - 1 and (symbols[i], symbols[i + 1]) == pair:
-                out.append(symbols[i] + symbols[i + 1]); i += 2
+                out.append(symbols[i] + symbols[i + 1])
+                i += 2
             else:
-                out.append(symbols[i]); i += 1
+                out.append(symbols[i])
+                i += 1
         merged[tuple(out)] = freq
     return merged
 
@@ -146,10 +148,13 @@ def train_bpe(word_counts, num_merges, verbose=False):
     merges = []
     for step in range(num_merges):
         pairs = get_pair_counts(vocab)
-        if not pairs: break
+        if not pairs:
+            break
         best = max(pairs, key=pairs.get)                     # ties resolved by first occurrence
-        if verbose: print(f"merge {step + 1}: {best[0]!r} + {best[1]!r} (count {pairs[best]})")
-        vocab = merge_pair(vocab, best); merges.append(best)
+        if verbose:
+            print(f"merge {step + 1}: {best[0]!r} + {best[1]!r} (count {pairs[best]})")
+        vocab = merge_pair(vocab, best)
+        merges.append(best)
     return merges, vocab
 
 def encode_word(word, merges):
@@ -157,7 +162,8 @@ def encode_word(word, merges):
     rank = {pair: i for i, pair in enumerate(merges)}
     while True:
         candidates = [(rank[p], i) for i, p in enumerate(zip(symbols, symbols[1:])) if p in rank]
-        if not candidates: return symbols
+        if not candidates:
+            return symbols
         _, i = min(candidates)                               # apply the earliest-learned merge first
         symbols = symbols[:i] + [symbols[i] + symbols[i + 1]] + symbols[i + 2:]
 
@@ -174,7 +180,8 @@ words = re.findall(r"[a-z]+", text.lower())
 merges, _ = train_bpe(Counter(words), 80)
 for w in ["learning", "tokenization", "transformers", "untrainable", "relearned"]:
     print(f"{w:13s} -> {' '.join(encode_word(w, merges))}")
-chars = sum(len(w) + 1 for w in words); tokens = sum(len(encode_word(w, merges)) for w in words)
+chars = sum(len(w) + 1 for w in words)
+tokens = sum(len(encode_word(w, merges)) for w in words)
 print(f"\ncorpus: {len(words)} words, {chars} characters -> {tokens} BPE tokens ({chars / tokens:.1f} chars/token after 80 merges)")
 
 # Byte-level view: why non-English text costs more tokens with an English-trained vocabulary

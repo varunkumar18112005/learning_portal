@@ -125,14 +125,20 @@ import torch
 from torch import nn
 G = nn.Sequential(nn.Linear(64, 256), nn.ReLU(), nn.Linear(256, 784), nn.Tanh())
 D = nn.Sequential(nn.Linear(784, 256), nn.LeakyReLU(0.2), nn.Linear(256, 1))
-opt_g = torch.optim.Adam(G.parameters(), 2e-4, betas=(0.5, 0.999)); opt_d = torch.optim.Adam(D.parameters(), 2e-4, betas=(0.5, 0.999))
+opt_g = torch.optim.Adam(G.parameters(), 2e-4, betas=(0.5, 0.999))
+opt_d = torch.optim.Adam(D.parameters(), 2e-4, betas=(0.5, 0.999))
 bce = nn.BCEWithLogitsLoss()
 for real in loader:                                   # real: (batch, 784) scaled to [-1, 1]
-    z = torch.randn(len(real), 64); fake = G(z)
+    z = torch.randn(len(real), 64)
+    fake = G(z)
     loss_d = bce(D(real), torch.ones(len(real), 1)) + bce(D(fake.detach()), torch.zeros(len(real), 1))
-    opt_d.zero_grad(); loss_d.backward(); opt_d.step()
+    opt_d.zero_grad()
+    loss_d.backward()
+    opt_d.step()
     loss_g = bce(D(fake), torch.ones(len(real), 1))   # non-saturating generator loss
-    opt_g.zero_grad(); loss_g.backward(); opt_g.step()
+    opt_g.zero_grad()
+    loss_g.backward()
+    opt_g.step()
 ```
 
 ## [example] Worked example: losses at a training step
@@ -159,8 +165,12 @@ class MLP:
     """Leaky-ReLU MLP with manual backprop and Adam (beta1 = 0.5, as is common for GANs)."""
     def __init__(self, dims, seed):
         r = np.random.default_rng(seed)
-        self.W = [r.normal(0, np.sqrt(1 / a), (a, b)) for a, b in zip(dims[:-1], dims[1:])]; self.b = [np.zeros(b) for b in dims[1:]]
-        self.params = self.W + self.b; self.m = [np.zeros_like(p) for p in self.params]; self.v = [np.zeros_like(p) for p in self.params]; self.t = 0
+        self.W = [r.normal(0, np.sqrt(1 / a), (a, b)) for a, b in zip(dims[:-1], dims[1:])]
+        self.b = [np.zeros(b) for b in dims[1:]]
+        self.params = self.W + self.b
+        self.m = [np.zeros_like(p) for p in self.params]
+        self.v = [np.zeros_like(p) for p in self.params]
+        self.t = 0
     def forward(self, x):
         self.acts = [x]
         for i, (W, b) in enumerate(zip(self.W, self.b)):
@@ -170,14 +180,18 @@ class MLP:
     def backward(self, d):                       # returns gradient w.r.t. the input
         gW, gb = [], []
         for i in reversed(range(len(self.W))):
-            gW.insert(0, self.acts[i].T @ d); gb.insert(0, d.sum(0)); d = d @ self.W[i].T
-            if i > 0: d = d * np.where(self.acts[i] > 0, 1, 0.2)
+            gW.insert(0, self.acts[i].T @ d)
+            gb.insert(0, d.sum(0))
+            d = d @ self.W[i].T
+            if i > 0:
+                d = d * np.where(self.acts[i] > 0, 1, 0.2)
         self.grads = gW + gb
         return d
     def adam_step(self, lr=2e-3):
         self.t += 1
         for j, (p, g) in enumerate(zip(self.params, self.grads)):
-            self.m[j] = 0.5 * self.m[j] + 0.5 * g; self.v[j] = 0.999 * self.v[j] + 0.001 * g ** 2
+            self.m[j] = 0.5 * self.m[j] + 0.5 * g
+            self.v[j] = 0.999 * self.v[j] + 0.001 * g ** 2
             p -= lr * (self.m[j] / (1 - 0.5 ** self.t)) / (np.sqrt(self.v[j] / (1 - 0.999 ** self.t)) + 1e-8)
 
 def real_data(n):                                # target: a two-mode mixture at -2 and +3
@@ -193,14 +207,20 @@ print("real data:", describe(real_data(5000).ravel()))
 print("untrained generator:", f"mean {G.forward(rng.normal(size=(5000, 4))).mean():.2f}, std {G.forward(rng.normal(size=(5000, 4))).std():.2f}")
 for step in range(1, 4001):
     # 1) discriminator: real -> 1, fake -> 0 (gradient of BCE w.r.t. the logit is p - label)
-    x_real = real_data(128); x_fake = G.forward(rng.normal(size=(128, 4)))
-    D.forward(x_real); D.backward((sig(D.acts[-1]) - 1) / 256); grads_real = D.grads
-    D.forward(x_fake); D.backward(sig(D.acts[-1]) / 256)
-    D.grads = [a + b for a, b in zip(grads_real, D.grads)]; D.adam_step()
+    x_real = real_data(128)
+    x_fake = G.forward(rng.normal(size=(128, 4)))
+    D.forward(x_real)
+    D.backward((sig(D.acts[-1]) - 1) / 256)
+    grads_real = D.grads
+    D.forward(x_fake)
+    D.backward(sig(D.acts[-1]) / 256)
+    D.grads = [a + b for a, b in zip(grads_real, D.grads)]
+    D.adam_step()
     # 2) generator: non-saturating loss -log D(G(z)); gradient flows through D into G
     x_fake = G.forward(rng.normal(size=(128, 4)))
     d_x = D.backward((sig(D.forward(x_fake)) - 1) / 128)
-    G.backward(d_x); G.adam_step()
+    G.backward(d_x)
+    G.adam_step()
     if step % 1000 == 0:
         samples = G.forward(rng.normal(size=(5000, 4))).ravel()
         print(f"step {step}: {describe(samples)} | D(real) avg {sig(D.forward(real_data(2000))).mean():.2f}")

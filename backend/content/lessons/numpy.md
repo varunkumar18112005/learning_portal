@@ -175,68 +175,177 @@ Arrays are matrices, and matrices transform space. Edit the 2×2 matrix below �
 
 ::viz[vector-transform]
 
-## [python] Python implementation
+## [python] Programs for NumPy
 
-A tour of the operations you'll use daily, with a timing comparison:
-
-```python
-import numpy as np, time
-
-# --- creation, shape, dtype
-A = np.arange(12).reshape(3, 4)
-print(A, A.shape, A.dtype, sep="\n")
-
-# --- indexing: views vs copies
-row = A[1]            # view
-cols = A[:, [0, 2]]   # copy (fancy indexing)
-mask = A[A % 2 == 0]  # copy (boolean mask)
-print("row:", row, " cols:\n", cols, "\n evens:", mask)
-print("row shares memory with A:", np.shares_memory(row, A))
-
-# --- reductions over axes
-print("column sums:", A.sum(axis=0), " row means:", A.mean(axis=1))
-
-# --- broadcasting: standardise columns
-X = np.array([[1, 200], [2, 400], [3, 600]], dtype=float)
-Z = (X - X.mean(axis=0)) / X.std(axis=0)
-print("standardised:\n", np.round(Z, 4))
-
-# --- outer operations and pairwise distances
-P = np.random.default_rng(0).normal(size=(4, 3))
-Q = np.random.default_rng(1).normal(size=(2, 3))
-D = np.sqrt(np.maximum((P**2).sum(1)[:, None] + (Q**2).sum(1)[None, :] - 2 * P @ Q.T, 0))
-print("pairwise distance matrix shape:", D.shape)
-print("matches brute force:", np.allclose(D, [[np.linalg.norm(p - q) for q in Q] for p in P]))
-
-# --- vectorised vs loop timing
-x = np.random.default_rng(2).random(1_000_000)
-t0 = time.perf_counter(); s_loop = sum(v * v for v in x); t1 = time.perf_counter()
-s_vec = float(x @ x); t2 = time.perf_counter()
-print(f"loop: {t1 - t0:.3f}s  vectorised: {t2 - t1:.5f}s  speed-up ≈ {(t1 - t0) / max(t2 - t1, 1e-9):.0f}×  equal: {np.isclose(s_loop, s_vec)}")
-
-# --- top-k without full sort
-scores = np.random.default_rng(3).random(20)
-k = 3
-top = np.argpartition(-scores, k)[:k]
-top = top[np.argsort(-scores[top])]
-print("top-3 indices:", top, "scores:", np.round(scores[top], 3))
-```
-
-A visual check with matplotlib — the softmax of a vector at different temperatures:
+### Create arrays
 
 ```python
 import numpy as np
-import matplotlib.pyplot as plt
 
-logits = np.array([2.0, 1.0, 0.5, -1.0])
-fig, ax = plt.subplots(figsize=(6, 3))
-for T in [0.5, 1.0, 2.0]:
-    z = logits / T
-    p = np.exp(z - z.max()); p /= p.sum()
-    ax.plot(p, marker="o", label=f"T={T}")
-ax.set_xticks(range(4)); ax.set_xlabel("token"); ax.set_ylabel("probability"); ax.legend()
-ax.set_title("Softmax temperature with NumPy")
-plt.show()
+marks = np.array([72, 85, 90, 64])
+print(marks)
+print("shape:", marks.shape)
+
+print(np.zeros(3))
+print(np.arange(0, 10, 2))
+print(np.linspace(0, 1, 5))
+```
+
+```output
+[72 85 90 64]
+shape: (4,)
+[0. 0. 0.]
+[0 2 4 6 8]
+[0.   0.25 0.5  0.75 1.  ]
+```
+
+### Calculate on every item at once
+
+```python
+import numpy as np
+
+prices = np.array([100, 250, 80])
+quantity = np.array([2, 1, 5])
+
+print(prices * 1.18)            # add 18% tax to each price
+print(prices * quantity)        # item by item
+print((prices * quantity).sum())
+```
+
+```output
+[118.  295.   94.4]
+[200 250 400]
+850
+```
+
+No loop is needed, and on large data this is much faster than a loop.
+
+### Tables: rows and columns
+
+```python
+import numpy as np
+
+# rows = students, columns = maths, science
+marks = np.array([[80, 90],
+                  [60, 70],
+                  [75, 95]])
+
+print(marks[0])             # first row
+print(marks[:, 1])          # second column
+print(marks[2, 0])          # row 2, column 0
+print("average per subject:", marks.mean(axis=0))
+print("average per student:", marks.mean(axis=1))
+```
+
+```output
+[80 90]
+[90 70 95]
+75
+average per subject: [71.66666667 85.        ]
+average per student: [85. 65. 85.]
+```
+
+`axis=0` works down the columns. `axis=1` works across the rows.
+
+### Select with a condition
+
+```python
+import numpy as np
+
+ages = np.array([15, 22, 40, 70, 30])
+
+print(ages >= 18)
+print(ages[ages >= 18])
+print(ages[(ages >= 18) & (ages < 60)])     # use & with brackets, not "and"
+print(np.where(ages >= 18, "adult", "child"))
+```
+
+```output
+[False  True  True  True  True]
+[22 40 70 30]
+[22 40 30]
+['child' 'adult' 'adult' 'adult' 'adult']
+```
+
+### Change the shape
+
+```python
+import numpy as np
+
+numbers = np.arange(6)
+table = numbers.reshape(2, 3)
+
+print(table)
+print(table.T)              # rows become columns
+```
+
+```output
+[[0 1 2]
+ [3 4 5]]
+[[0 3]
+ [1 4]
+ [2 5]]
+```
+
+### Broadcasting: combine different shapes
+
+```python
+import numpy as np
+
+marks = np.array([[80, 90],
+                  [60, 70],
+                  [75, 95]])
+bonus = np.array([5, 0])    # 5 extra for maths, none for science
+
+print(marks + bonus)
+```
+
+```output
+[[85 90]
+ [65 70]
+ [80 95]]
+```
+
+NumPy applies the small array to every row.
+
+### A slice is a view, not a copy
+
+```python
+import numpy as np
+
+numbers = np.array([1, 2, 3, 4])
+
+part = numbers[:2]
+part[0] = 99
+print(numbers)              # the original changed too
+
+safe = numbers[:2].copy()
+safe[1] = 0
+print(numbers)              # no change this time
+```
+
+```output
+[99  2  3  4]
+[99  2  3  4]
+```
+
+### Matrix multiplication
+
+```python
+import numpy as np
+
+A = np.array([[1, 2], [3, 4]])
+B = np.array([[0, 1], [1, 0]])
+
+print(A * B)        # item by item
+print(A @ B)        # matrix multiplication
+```
+
+```output
+[[0 2]
+ [3 0]]
+[[2 1]
+ [4 3]]
 ```
 
 ## [walkthrough] Code walkthrough

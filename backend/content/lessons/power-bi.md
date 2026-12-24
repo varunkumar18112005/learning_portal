@@ -115,66 +115,25 @@ Performance Analyzer, fewer visuals per page, measures over calculated columns, 
 5. Page 2 (drill-through on Store): store KPIs, top products table.
 6. RLS: regional managers see their region only.
 
-## [python] What the model does, emulated in pandas
+## [python] Measures and the data model
 
-```python
-import numpy as np
-import pandas as pd
+### In Power BI: your first measures
 
-rng = np.random.default_rng(5)
-product = pd.DataFrame({"product_id": [1, 2, 3, 4], "category": ["Coffee", "Coffee", "Bakery", "Bakery"]})
-store = pd.DataFrame({"store_id": [10, 11, 12], "region": ["North", "North", "South"]})
-n = 3000
-sales = pd.DataFrame({
-    "date": pd.Timestamp("2023-01-01") + pd.to_timedelta(rng.integers(0, 730, n), unit="D"),
-    "product_id": rng.integers(1, 5, n), "store_id": rng.integers(10, 13, n),
-    "amount": rng.gamma(2, 4, n).round(2),
-})
-date = pd.DataFrame({"date": pd.date_range("2023-01-01", "2024-12-31")})      # continuous date table
-date["year"], date["month"] = date["date"].dt.year, date["date"].dt.month
+After loading a `Sales` table, choose **Home → New measure** and enter these one at a time:
 
-# Relationships: dimensions filter the fact table (one -> many)
-def revenue(filters=None):
-    f = sales.merge(product, on="product_id").merge(store, on="store_id").merge(date, on="date")
-    for col, val in (filters or {}).items():
-        f = f[f[col] == val]
-    return f["amount"].sum()
-
-# A matrix visual = the measure evaluated once per cell, each with its own filters
-cells = []
-for region in ["North", "South"]:
-    for year in [2023, 2024]:
-        cells.append({"region": region, "year": year, "Revenue": revenue({"region": region, "year": year})})
-matrix = pd.DataFrame(cells).pivot(index="region", columns="year", values="Revenue")
-matrix["YoY %"] = (100 * (matrix[2024] / matrix[2023] - 1)).round(1)
-print(matrix.round(0))
-
-# A slicer adds a filter to every cell
-print("\nWith slicer Category = Bakery:")
-print({(r, y): round(revenue({"region": r, "year": y, "category": "Bakery"})) for r in ["North", "South"] for y in [2023, 2024]})
-
-# Row-level security: a North manager's view is the same model with a permanent filter
-rls = {"north.manager": "North", "south.manager": "South"}
-user = "south.manager"
-print(f"\nRLS for {user}: total revenue visible = {revenue({'region': rls[user]}):,.0f} "
-      f"(company total {revenue():,.0f})")
+```text
+Revenue       = SUM ( Sales[Amount] )
+Orders        = DISTINCTCOUNT ( Sales[OrderID] )
+Average order = DIVIDE ( [Revenue], [Orders] )
+Share         = DIVIDE ( [Revenue], CALCULATE ( [Revenue], ALL ( 'Product' ) ) )
 ```
 
-This mimics what Power BI does for every visual: each cell of a matrix evaluates the same measure under a different **filter context** (region and year), slicers add filters to every cell, and row-level security is just another filter applied before everything else. Understanding this makes DAX far easier.
+Then build a small report:
 
-## [mistakes] Common mistakes
+1. Drag `Product[Category]` and `[Revenue]` into a **bar chart**.
+2. Add `[Average order]` as a **card**.
+3. Add `Store[Region]` as a **slicer** and click a region. Every number on the page follows.
 
-- **No proper date table** → broken time intelligence.
-- **Flat single-table models** or many bidirectional relationships → ambiguous filters, slow reports.
-- **Calculated columns where measures belong** → wrong totals, bigger models.
-- **Too many visuals per page** → slow and cluttered.
-- **Implicit measures** (dragging a column and summing) instead of explicit, named measures.
-- **Sharing PBIX files by email** instead of workspaces/apps; no refresh schedule.
-- **Testing RLS** only as the author (who sees everything).
+### The same idea in Python
 
-## [summary] Summary
-
-- Power BI workflow: Get data → Power Query → model (star schema, date table) → DAX measures → visuals → publish.
-- Relationships propagate filters from dimensions to facts; keep them one-to-many and single-direction.
-- Visuals evaluate measures per filter context; slicers, interactions, drill-down/through and bookmarks add interactivity.
-- The service handles sharing (apps), refresh, RLS and governance.
+Below is what the data model does with filters, shown in pandas so you can run it in the browser.

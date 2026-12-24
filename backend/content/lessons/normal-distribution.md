@@ -139,7 +139,8 @@ for n in (1, 5, 50):
     print(f"n={n:3d}  mean={means.mean():.3f}  std={means.std():.3f} (theory {1/np.sqrt(n):.3f})  skewness={skew:.3f}")
 
 # Sums of independent normals: means and variances add
-x = rng.normal(2, 3, 200_000); y = rng.normal(-1, 4, 200_000)
+x = rng.normal(2, 3, 200_000)
+y = rng.normal(-1, 4, 200_000)
 print("X+Y mean %.3f std %.3f (theory 1, 5)" % ((x + y).mean(), (x + y).std()))
 
 # Standardisation and 3-sigma anomaly detection

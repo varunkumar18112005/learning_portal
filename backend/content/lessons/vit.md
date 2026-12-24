@@ -93,10 +93,14 @@ rng = np.random.default_rng(0)
 
 # 1) Patchify an image and embed patches
 def patchify(img, P):
-    H, W, C = img.shape; assert H % P == 0 and W % P == 0
+    H, W, C = img.shape
+    assert H % P == 0 and W % P == 0
     return img.reshape(H // P, P, W // P, P, C).transpose(0, 2, 1, 3, 4).reshape(-1, P * P * C)
-img = rng.random((224, 224, 3)); patches = patchify(img, 16)
-D = 64; E = rng.normal(0, 0.02, (patches.shape[1], D)); cls = rng.normal(0, 0.02, (1, D))
+img = rng.random((224, 224, 3))
+patches = patchify(img, 16)
+D = 64
+E = rng.normal(0, 0.02, (patches.shape[1], D))
+cls = rng.normal(0, 0.02, (1, D))
 pos = rng.normal(0, 0.02, (patches.shape[0] + 1, D))
 tokens = np.vstack([cls, patches @ E]) + pos
 print("patches", patches.shape, "-> tokens", tokens.shape)
@@ -107,11 +111,18 @@ print("linear projection of patch 0 equals the conv output at (0,0):", bool(np.a
 
 # 3) Multi-head self-attention over tokens
 def mhsa(x, heads=4):
-    N, D = x.shape; d = D // heads; Wq, Wk, Wv, Wo = (rng.normal(0, D ** -0.5, (D, D)) for _ in range(4))
-    q, k, v = (x @ W for W in (Wq, Wk, Wv)); outs, attn_maps = [], []
+    N, D = x.shape
+    d = D // heads
+    Wq, Wk, Wv, Wo = (rng.normal(0, D ** -0.5, (D, D)) for _ in range(4))
+    q, k, v = (x @ W for W in (Wq, Wk, Wv))
+    outs, attn_maps = [], []
     for h in range(heads):
-        s = slice(h * d, (h + 1) * d); a = q[:, s] @ k[:, s].T / np.sqrt(d)
-        a = np.exp(a - a.max(1, keepdims=True)); a /= a.sum(1, keepdims=True); attn_maps.append(a); outs.append(a @ v[:, s])
+        s = slice(h * d, (h + 1) * d)
+        a = q[:, s] @ k[:, s].T / np.sqrt(d)
+        a = np.exp(a - a.max(1, keepdims=True))
+        a /= a.sum(1, keepdims=True)
+        attn_maps.append(a)
+        outs.append(a @ v[:, s])
     return np.hstack(outs) @ Wo, np.array(attn_maps)
 out, maps = mhsa(tokens)
 print("attention maps per head:", maps.shape, "(heads, tokens, tokens); CLS row sums to", round(float(maps[0, 0].sum()), 3))
@@ -127,13 +138,17 @@ print("the MLP still dominates at these sizes, but attention grows as N^2: 6% of
 # 5) Position-embedding interpolation (14x14 grid -> 24x24) for fine-tuning at 384
 grid = rng.normal(0, 1, (14, 14, D))
 def bilinear_resize(g, n):
-    src = np.linspace(0, g.shape[0] - 1, n); i0 = np.floor(src).astype(int); i1 = np.minimum(i0 + 1, g.shape[0] - 1); t = (src - i0)
+    src = np.linspace(0, g.shape[0] - 1, n)
+    i0 = np.floor(src).astype(int)
+    i1 = np.minimum(i0 + 1, g.shape[0] - 1)
+    t = (src - i0)
     rows = g[i0] * (1 - t)[:, None, None] + g[i1] * t[:, None, None]
     return rows[:, i0] * (1 - t)[None, :, None] + rows[:, i1] * t[None, :, None]
 print("position grid", grid.shape, "->", bilinear_resize(grid, 24).shape)
 
 # 6) Swin-style windowed attention: cost comparison at 56x56 tokens (stage 1 of a hierarchical model)
-N = 56 * 56; M = 7 * 7
+N = 56 * 56
+M = 7 * 7
 print(f"global attention scores {N * N:,} vs 7x7 windows {N * M:,} ({N * N / (N * M):.0f}x fewer)")
 
 # Worked example: ViT-B/16 parameters

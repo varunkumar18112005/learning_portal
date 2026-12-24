@@ -89,12 +89,16 @@ import numpy as np
 def choose_aws(workload):
     w = workload
     if w["kind"] == "llm":
-        if w.get("custom_weights"): return "SageMaker endpoint (vLLM/TGI container on GPU) or EKS with GPU nodes"
+        if w.get("custom_weights"):
+            return "SageMaker endpoint (vLLM/TGI container on GPU) or EKS with GPU nodes"
         return "Amazon Bedrock" + (" + Knowledge Bases" if w.get("rag") else "") + (" + Agents" if w.get("tools") else "") + " + Guardrails"
-    if w["kind"] == "batch": return "SageMaker batch transform / processing job (spot)" if w["rows"] > 1e6 else "Lambda or a Fargate task on a schedule"
-    if w.get("payload_mb", 0) > 6 or w.get("seconds_per_request", 0) > 60: return "SageMaker asynchronous inference"
+    if w["kind"] == "batch":
+        return "SageMaker batch transform / processing job (spot)" if w["rows"] > 1e6 else "Lambda or a Fargate task on a schedule"
+    if w.get("payload_mb", 0) > 6 or w.get("seconds_per_request", 0) > 60:
+        return "SageMaker asynchronous inference"
     rps = w["requests_per_month"] / (30 * 24 * 3600)
-    if rps < 0.5 and w.get("cold_start_ok", True): return "SageMaker serverless inference (or Lambda container)"
+    if rps < 0.5 and w.get("cold_start_ok", True):
+        return "SageMaker serverless inference (or Lambda container)"
     return "SageMaker real-time endpoint with autoscaling" if w.get("managed_ml", True) else "ECS Fargate / EKS service"
 
 cases = {
@@ -106,7 +110,8 @@ cases = {
     "internal pricing model": {"kind": "realtime", "requests_per_month": 3e5},
     "fraud API (200 rps)": {"kind": "realtime", "requests_per_month": 200 * 3600 * 24 * 30},
 }
-for name, w in cases.items(): print(f"{name:34s} -> {choose_aws(w)}")
+for name, w in cases.items():
+    print(f"{name:34s} -> {choose_aws(w)}")
 
 # Endpoint cost comparison (illustrative prices; check the current price list for your region)
 price = {"rt_instance_hour": 0.12, "serverless_gb_s": 0.00002, "async_instance_hour": 0.12}

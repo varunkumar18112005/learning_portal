@@ -139,9 +139,13 @@ for _ in range(6000):
                str(rng.choice(status_ctx[s])), str(rng.choice(["the", "a", "said", "went"]))]
     else:
         words, context = groups["animal" if r < 0.8 else "fruit"]
-        word = str(rng.choice(words)); ctx = [str(c) for c in rng.choice(context, 4)] + [str(rng.choice(["the", "a"]))]
-    ctx.insert(int(rng.integers(0, len(ctx) + 1)), word); sentences.append(ctx)
-vocab = sorted({w for s in sentences for w in s}); idx = {w: i for i, w in enumerate(vocab)}; V = len(vocab)
+        word = str(rng.choice(words))
+        ctx = [str(c) for c in rng.choice(context, 4)] + [str(rng.choice(["the", "a"]))]
+    ctx.insert(int(rng.integers(0, len(ctx) + 1)), word)
+    sentences.append(ctx)
+vocab = sorted({w for s in sentences for w in s})
+idx = {w: i for i, w in enumerate(vocab)}
+V = len(vocab)
 print(f"{len(sentences)} sentences, vocabulary {V}; example: {' '.join(sentences[0])}")
 
 def neighbours(E, w, k=3):
@@ -158,8 +162,10 @@ C = np.zeros((V, V))
 for s in sentences:
     for i, w in enumerate(s):
         for j in range(max(0, i - 2), min(len(s), i + 3)):
-            if j != i: C[idx[w], idx[s[j]]] += 1
-P = C / C.sum(); pw, pc = P.sum(1, keepdims=True), P.sum(0, keepdims=True)
+            if j != i:
+                C[idx[w], idx[s[j]]] += 1
+P = C / C.sum()
+pw, pc = P.sum(1, keepdims=True), P.sum(0, keepdims=True)
 with np.errstate(divide="ignore"):
     ppmi = np.maximum(np.log(P / (pw * pc)), 0)
 U, S, _ = np.linalg.svd(ppmi)
@@ -168,14 +174,18 @@ E_svd = normalise(U[:, :10] * np.sqrt(S[:10]))
 # Method 2: skip-gram with negative sampling, trained with SGD
 pairs = np.array([(idx[s[i]], idx[s[j]]) for s in sentences for i in range(len(s))
                   for j in range(max(0, i - 2), min(len(s), i + 3)) if j != i])
-noise = np.bincount(pairs[:, 1], minlength=V) ** 0.75; noise /= noise.sum()
+noise = np.bincount(pairs[:, 1], minlength=V) ** 0.75
+noise /= noise.sum()
 d, k, lr = 16, 5, 0.05
 W_in, W_out = rng.normal(0, 0.1, (V, d)), np.zeros((V, d))
 sig = lambda z: 1 / (1 + np.exp(-z))
 for epoch in range(3):
-    order = rng.permutation(len(pairs)); total = 0.0
+    order = rng.permutation(len(pairs))
+    total = 0.0
     for b in range(0, len(order), 256):
-        batch = pairs[order[b:b + 256]]; w, c = batch[:, 0], batch[:, 1]; neg = rng.choice(V, (len(batch), k), p=noise)
+        batch = pairs[order[b:b + 256]]
+        w, c = batch[:, 0], batch[:, 1]
+        neg = rng.choice(V, (len(batch), k), p=noise)
         vw, uc, un = W_in[w], W_out[c], W_out[neg]
         pos_score, neg_score = sig((vw * uc).sum(1)), sig(np.einsum("bd,bkd->bk", vw, un))
         total += -np.log(pos_score + 1e-9).sum() - np.log(1 - neg_score + 1e-9).sum()

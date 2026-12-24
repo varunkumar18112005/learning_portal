@@ -62,20 +62,27 @@ A trained model is like a cooked dish. Serialization is packing it for delivery:
 
 ```pysnippet
 # scikit-learn: save the WHOLE pipeline (preprocessing + model)
-import joblib; joblib.dump(pipeline, "model.joblib"); pipeline = joblib.load("model.joblib")
+import joblib
+joblib.dump(pipeline, "model.joblib")
+pipeline = joblib.load("model.joblib")
 
 # PyTorch: weights only, safe format
 from safetensors.torch import save_file, load_file
 save_file(model.state_dict(), "model.safetensors")
-model = MyNet(**config); model.load_state_dict(load_file("model.safetensors")); model.eval()
+model = MyNet(**config)
+model.load_state_dict(load_file("model.safetensors"))
+model.eval()
 
 # ONNX export + inference
 torch.onnx.export(model, torch.randn(1, 3, 224, 224), "model.onnx", input_names=["x"], output_names=["y"],
                   dynamic_axes={"x": {0: "batch"}})
-import onnxruntime as ort; sess = ort.InferenceSession("model.onnx"); y = sess.run(None, {"x": x_np})
+import onnxruntime as ort
+sess = ort.InferenceSession("model.onnx")
+y = sess.run(None, {"x": x_np})
 
 # Hugging Face: config + safetensors + tokenizer in one folder
-model.save_pretrained("out/"); tokenizer.save_pretrained("out/")
+model.save_pretrained("out/")
+tokenizer.save_pretrained("out/")
 ```
 
 Checklist: version pinning, manifest, checksum, golden-input test, eval mode (`model.eval()`), CPU/GPU map_location, numerical tolerance checks after export (ONNX outputs ≈ PyTorch outputs).
@@ -94,7 +101,8 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 
-X, y = load_breast_cancer(return_X_y=True); names = load_breast_cancer().feature_names
+X, y = load_breast_cancer(return_X_y=True)
+names = load_breast_cancer().feature_names
 pipe = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000)).fit(X[:400], y[:400])
 
 # 1) Save -> bytes, with a manifest and checksum (in memory here; on disk in practice)
@@ -108,15 +116,19 @@ print(json.dumps(manifest, indent=1))
 # 2) Load + verify: checksum, versions, golden inputs
 def load_verified(blob, manifest, golden_X, golden_pred):
     assert hashlib.sha256(blob).hexdigest() == manifest["sha256"], "checksum mismatch - artifact corrupted or tampered"
-    if manifest["sklearn"] != sklearn.__version__: print("WARNING: sklearn version differs from training")
+    if manifest["sklearn"] != sklearn.__version__:
+        print("WARNING: sklearn version differs from training")
     model = pickle.loads(blob)                                   # only because WE produced this blob
     assert np.array_equal(model.predict(golden_X), golden_pred), "golden-output test failed"
     return model
 golden_X, golden_pred = X[400:405], pipe.predict(X[400:405])
-model = load_verified(blob, manifest, golden_X, golden_pred); print("\nreload OK, golden predictions match:", golden_pred.tolist())
+model = load_verified(blob, manifest, golden_X, golden_pred)
+print("\nreload OK, golden predictions match:", golden_pred.tolist())
 tampered = blob[:-10] + b"0123456789"
-try: load_verified(tampered, manifest, golden_X, golden_pred)
-except AssertionError as e: print("tampered artifact rejected:", e)
+try:
+    load_verified(tampered, manifest, golden_X, golden_pred)
+except AssertionError as e:
+    print("tampered artifact rejected:", e)
 
 # 3) The preprocessing bug: saving only the classifier
 clf_only = pickle.loads(pickle.dumps(pipe[-1]))
@@ -124,20 +136,28 @@ print(f"\nholdout accuracy: full pipeline {pipe.score(X[400:], y[400:]):.3f} vs 
 
 # 4) Why untrusted pickles are dangerous: __reduce__ runs a function at load time
 class Malicious:
-    def __reduce__(self): return (print, ("!!! code executed during pickle.loads - this could have been os.system(...)",))
-evil = pickle.dumps(Malicious()); pickle.loads(evil)
+    def __reduce__(self):
+        return (print, ("!!! code executed during pickle.loads - this could have been os.system(...)",))
+evil = pickle.dumps(Malicious())
+pickle.loads(evil)
 
 # 5) A 'safetensors-like' format: raw arrays + JSON header, no code
 def save_tensors(arrays):
     header, offset, body = {}, 0, b""
     for k, a in arrays.items():
-        b = np.ascontiguousarray(a, dtype=np.float64).tobytes(); header[k] = {"shape": list(a.shape), "offsets": [offset, offset + len(b)]}
-        offset += len(b); body += b
-    h = json.dumps(header).encode(); return len(h).to_bytes(8, "little") + h + body
+        b = np.ascontiguousarray(a, dtype=np.float64).tobytes()
+        header[k] = {"shape": list(a.shape), "offsets": [offset, offset + len(b)]}
+        offset += len(b)
+        body += b
+    h = json.dumps(header).encode()
+    return len(h).to_bytes(8, "little") + h + body
 def load_tensors(blob):
-    n = int.from_bytes(blob[:8], "little"); header = json.loads(blob[8:8 + n]); data = blob[8 + n:]
+    n = int.from_bytes(blob[:8], "little")
+    header = json.loads(blob[8:8 + n])
+    data = blob[8 + n:]
     return {k: np.frombuffer(data[v["offsets"][0]:v["offsets"][1]]).reshape(v["shape"]) for k, v in header.items()}
-lr = pipe[-1]; sc = pipe[0]
+lr = pipe[-1]
+sc = pipe[0]
 weights = {"coef": lr.coef_, "intercept": lr.intercept_, "scaler_mean": sc.mean_, "scaler_scale": sc.scale_}
 w = load_tensors(save_tensors(weights))
 logits = ((X[400:] - w["scaler_mean"]) / w["scaler_scale"]) @ w["coef"].T + w["intercept"]

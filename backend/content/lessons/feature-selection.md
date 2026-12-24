@@ -138,7 +138,8 @@ warnings.filterwarnings("ignore", category=UserWarning)
 rng = np.random.default_rng(0)
 
 # 1) Selection bias: random data, random labels
-X_noise = rng.normal(size=(500, 2000)); y_noise = rng.integers(0, 2, 500)
+X_noise = rng.normal(size=(500, 2000))
+y_noise = rng.integers(0, 2, 500)
 cv = StratifiedKFold(5, shuffle=True, random_state=0)
 top = SelectKBest(f_classif, k=20).fit(X_noise, y_noise).get_support()
 wrong = cross_val_score(LogisticRegression(max_iter=1000), X_noise[:, top], y_noise, cv=cv).mean()
@@ -168,7 +169,8 @@ for name, model in [("all features", make_pipeline(StandardScaler(), LogisticReg
 
 # 4) Impurity importance vs permutation importance (on held-out data)
 m = 2000
-strong = rng.normal(size=m); weak = rng.normal(size=m)
+strong = rng.normal(size=m)
+weak = rng.normal(size=m)
 y4 = (strong + 0.3 * weak + rng.normal(0, 1, m) > 0).astype(int)
 X4 = np.column_stack([strong, weak, rng.integers(0, 2, m), rng.integers(0, 100_000, m)])   # last two are pure noise
 cols = ["strong", "weak", "random_binary", "random_id"]

@@ -76,7 +76,8 @@ Cleaning is proofreading before publishing. You check spelling consistency (cate
 ### 1. Profile
 
 ```pysnippet
-df.info(); df.describe(include="all")
+df.info()
+df.describe(include="all")
 df.isna().mean().sort_values(ascending=False)
 df.nunique()
 df["country"].value_counts().head(30)
@@ -158,11 +159,16 @@ raw = pd.DataFrame({
 })
 log = []
 def step(name, before, after):
-    log.append((name, before - after)); return after
+    log.append((name, before - after))
+    return after
 
 df = raw.copy()
-n0 = len(df); df = df.drop_duplicates(); step("exact duplicates removed", n0, len(df))
-n0 = len(df); df = df[~df.customer.str.startswith("TEST")]; step("test accounts removed", n0, len(df))
+n0 = len(df)
+df = df.drop_duplicates()
+step("exact duplicates removed", n0, len(df))
+n0 = len(df)
+df = df[~df.customer.str.startswith("TEST")]
+step("test accounts removed", n0, len(df))
 
 def norm_text(s):
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()   # strip accents
@@ -185,12 +191,15 @@ print(f"typical order {typical:.2f}; suspected cent amounts: {df.amount[cents].t
 df.loc[cents, "amount"] = df.loc[cents, "amount"] / 100
 log.append(("cent amounts converted", int(cents.sum())))
 neg = df.amount < 0
-df.loc[neg, "amount"] = np.nan; log.append(("negative amounts set to NaN", int(neg.sum())))
+df.loc[neg, "amount"] = np.nan
+log.append(("negative amounts set to NaN", int(neg.sum())))
 
 # Cross-field rule: delivery can't precede the order
-df["ordered_at"] = pd.to_datetime(df.ordered_at); df["delivered_at"] = pd.to_datetime(df.delivered_at)
+df["ordered_at"] = pd.to_datetime(df.ordered_at)
+df["delivered_at"] = pd.to_datetime(df.delivered_at)
 bad_dates = df.delivered_at < df.ordered_at.dt.normalize()
-df.loc[bad_dates, "delivered_at"] = pd.NaT; log.append(("delivery before order -> NaT", int(bad_dates.sum())))
+df.loc[bad_dates, "delivered_at"] = pd.NaT
+log.append(("delivery before order -> NaT", int(bad_dates.sum())))
 
 # Near-duplicate customers after normalisation
 print("distinct raw names:", raw.customer.nunique(), "-> normalised:", df.customer_norm.nunique())

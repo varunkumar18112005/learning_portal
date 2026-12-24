@@ -195,7 +195,8 @@ def score_partition(part):
 t = time.perf_counter()
 preds = np.concatenate([score_partition(p) for p in np.array_split(X_all, 4)])   # each call = one worker's partition
 print(f"\nscored {len(preds)} rows in {time.perf_counter() - t:.2f}s with 4 model loads")
-t = time.perf_counter(); _ = [Model().predict(x[None]) for x in X_all[:40]]
+t = time.perf_counter()
+_ = [Model().predict(x[None]) for x in X_all[:40]]
 print(f"per-row model loading: 40 rows took {time.perf_counter() - t:.2f}s  <- never do this")
 ```
 

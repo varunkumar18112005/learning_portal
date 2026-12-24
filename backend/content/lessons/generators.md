@@ -144,88 +144,156 @@ A generator that opens a file inside a `with` block closes it when the generator
 
 Generators can receive values via `gen.send(x)` (coroutine style; rarely needed now). `async def` functions with `yield` are **async generators**, consumed with `async for` — used for streaming API responses.
 
-## [example] Worked example: memory comparison
-
-Summing squares of 10 million numbers:
-
-- **List**: `sum([x * x for x in range(10_000_000)])` builds a list of 10 million Python ints first: roughly 80 MB of pointers plus the int objects (hundreds of MB).
-- **Generator**: `sum(x * x for x in range(10_000_000))` creates each square, adds it, and throws it away: a few hundred bytes regardless of size.
-
-Both give the same answer; only one scales to arbitrarily large inputs.
-
-## [python] In code
+## [example] Worked example: hand out ticket numbers one at a time
 
 ```python
-import itertools, json, os, sys, tempfile, time
+def ticket_numbers(last):
+    number = 1
+    while number <= last:
+        yield number
+        number += 1
 
+tickets = ticket_numbers(3)
+print(next(tickets))
+print(next(tickets))
+print(next(tickets))
+```
+
+```output
+1
+2
+3
+```
+
+`yield` gives back one value and **pauses**. The next call to `next()` continues from the same place, so the function remembers `number`.
+
+## [python] Programs for generators
+
+### Use a generator in a for loop
+
+```python
 def countdown(n):
-    print("  (generator started)")
     while n > 0:
         yield n
         n -= 1
+    yield "Go!"
 
-gen = countdown(3)
-print("created, nothing printed yet:", type(gen).__name__)
-print(next(gen), next(gen), list(gen), list(gen))
+for item in countdown(3):
+    print(item)
+```
 
-# Lazy pipeline over a JSONL file
-path = os.path.join(tempfile.mkdtemp(), "data.jsonl")
-with open(path, "w", encoding="utf-8") as f:
-    for i in range(10):
-        f.write(json.dumps({"id": i, "text": "" if i % 4 == 0 else f"example number {i}"}) + "\n")
+```output
+3
+2
+1
+Go!
+```
 
-def read_jsonl(p):
-    with open(p, encoding="utf-8") as f:
-        for line in f:
-            if line.strip():
-                yield json.loads(line)
+### See when each value is made
 
-def with_text(records):
-    return (r for r in records if r["text"])
+```python
+def squares(numbers):
+    for n in numbers:
+        print("  making the square of", n)
+        yield n * n
 
-def batched(items, n):
-    batch = []
-    for item in items:
-        batch.append(item)
-        if len(batch) == n:
-            yield batch
-            batch = []
-    if batch:
-        yield batch
+for value in squares([1, 2, 3]):
+    print("using", value)
+```
 
-for b in batched(with_text(read_jsonl(path)), 3):
-    print("batch ids:", [r["id"] for r in b])
+```output
+  making the square of 1
+using 1
+  making the square of 2
+using 4
+  making the square of 3
+using 9
+```
 
-# Memory: list vs generator
-lst = [x * x for x in range(1_000_000)]
-gen_expr = (x * x for x in range(1_000_000))
-print(f"list object: {sys.getsizeof(lst):,} bytes, generator: {sys.getsizeof(gen_expr)} bytes")
+Values are made one by one, only when the loop asks for them.
 
-# Infinite generators + islice
-def token_ids():
-    i = 0
+### A generator can be used only once
+
+```python
+squares = (n * n for n in range(4))
+
+print(list(squares))
+print(list(squares))        # already used up
+```
+
+```output
+[0, 1, 4, 9]
+[]
+```
+
+### Save memory on big data
+
+```python
+import sys
+
+as_list = [n for n in range(1_000_000)]
+as_generator = (n for n in range(1_000_000))
+
+print("list:     ", sys.getsizeof(as_list), "bytes")
+print("generator:", sys.getsizeof(as_generator), "bytes")
+print("same total:", sum(as_list) == sum(as_generator))
+```
+
+The list holds a million numbers at once and needs several megabytes. The generator needs only a few hundred bytes, because it holds one at a time.
+
+### Read a large file line by line
+
+```python
+with open("sales.txt", "w") as file:
+    file.write("120\n85\n\n240\n")
+
+def read_amounts(path):
+    with open(path) as file:
+        for line in file:
+            if line.strip():            # skip empty lines
+                yield int(line)
+
+print(sum(read_amounts("sales.txt")))
+```
+
+```output
+445
+```
+
+### An endless generator
+
+```python
+from itertools import islice
+
+def even_numbers():
+    n = 0
     while True:
-        yield i
-        i += 1
-print("first 5 of an infinite stream:", list(itertools.islice(token_ids(), 5)))
+        yield n
+        n += 2
 
-# Simulated LLM token streaming
-def stream_completion(text, delay=0.01):
-    for token in text.split():
-        time.sleep(delay)
-        yield token + " "
+print(list(islice(even_numbers(), 5)))      # take only the first five
+```
 
-t0 = time.perf_counter(); first = None; out = []
-for tok in stream_completion("Generators let you show tokens as soon as they arrive"):
-    if first is None:
-        first = time.perf_counter() - t0
-    out.append(tok)
-print(f"time to first token {first * 1e3:.0f} ms, total {(time.perf_counter() - t0) * 1e3:.0f} ms:", "".join(out).strip())
+```output
+[0, 2, 4, 6, 8]
+```
 
-# itertools helpers
-print(list(itertools.chain([1, 2], (3, 4))), list(itertools.accumulate([0.5, 0.25, 0.25])))
-for key, group in itertools.groupby(sorted(["cat", "car", "dog", "deer"]), key=lambda w: w[0]):
-    print(key, list(group))
+### Split items into groups
+
+```python
+def in_groups(items, size):
+    for start in range(0, len(items), size):
+        yield items[start:start + size]
+
+people = ["Asha", "Ben", "Chen", "Dev", "Eva"]
+for group in in_groups(people, 2):
+    print(group)
+```
+
+```output
+['Asha', 'Ben']
+['Chen', 'Dev']
+['Eva']
 ```
 
 ## [mistakes] Common mistakes

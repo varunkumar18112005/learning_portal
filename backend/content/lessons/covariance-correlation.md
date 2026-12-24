@@ -139,7 +139,8 @@ print("corr(x, x^2) =", round(np.corrcoef(u, u**2)[0, 1], 4))
 
 # Pearson vs Spearman with an outlier
 a = np.arange(20, dtype=float)
-b = a + rng.normal(0, 1, 20); b[-1] = -100            # one wild outlier
+b = a + rng.normal(0, 1, 20)
+b[-1] = -100            # one wild outlier
 rank = lambda v: np.argsort(np.argsort(v)).astype(float)
 print("pearson:", round(np.corrcoef(a, b)[0, 1], 3), " spearman:", round(np.corrcoef(rank(a), rank(b))[0, 1], 3))
 

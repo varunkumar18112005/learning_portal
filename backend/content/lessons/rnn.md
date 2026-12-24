@@ -131,12 +131,16 @@ import numpy as np
 rng = np.random.default_rng(0)
 
 # Worked example
-h1 = np.tanh(1.0); h2 = np.tanh(0.5 + 0.5 * h1)
+h1 = np.tanh(1.0)
+h2 = np.tanh(0.5 + 0.5 * h1)
 print(f"h1 = {h1:.3f}, h2 = {h2:.3f}, dh2/dh1 = {(1 - h2 ** 2) * 0.5:.3f}")
 
 # Vanishing and exploding: norm of the product of Jacobians over time
 def jacobian_product_norms(scale, T=60, H=32):
-    W = rng.normal(0, scale / np.sqrt(H), (H, H)); h = np.zeros(H); J = np.eye(H); norms = []
+    W = rng.normal(0, scale / np.sqrt(H), (H, H))
+    h = np.zeros(H)
+    J = np.eye(H)
+    norms = []
     for t in range(T):
         h = np.tanh(W @ h + rng.normal(0, 1, H))
         J = np.diag(1 - h ** 2) @ W @ J
@@ -150,10 +154,14 @@ for scale in [0.5, 1.0, 3.0]:
 class VanillaRNN:
     def __init__(self, H=24, seed=0):
         r = np.random.default_rng(seed)
-        self.Wx = r.normal(0, 0.5, (1, H)); self.Wh = r.normal(0, 0.6 / np.sqrt(H), (H, H))      # standard small random init
-        self.b = np.zeros(H); self.Wy = r.normal(0, 0.1, (H, 1)); self.by = np.zeros(1)
+        self.Wx = r.normal(0, 0.5, (1, H))
+        self.Wh = r.normal(0, 0.6 / np.sqrt(H), (H, H))      # standard small random init
+        self.b = np.zeros(H)
+        self.Wy = r.normal(0, 0.1, (H, 1))
+        self.by = np.zeros(1)
     def forward(self, x):                       # x: (batch, T)
-        B, T = x.shape; hs = [np.zeros((B, self.b.size))]
+        B, T = x.shape
+        hs = [np.zeros((B, self.b.size))]
         for t in range(T):
             hs.append(np.tanh(x[:, t:t + 1] @ self.Wx + hs[-1] @ self.Wh + self.b))
         return hs, hs[-1] @ self.Wy + self.by
@@ -177,9 +185,11 @@ class VanillaRNN:
 for lag in [2, 10, 25]:
     net = VanillaRNN(seed=1)
     for step in range(1500):
-        x = rng.choice([-1.0, 1.0], (64, 30)); y = x[:, -lag - 1:-lag] if lag else x[:, -1:]
+        x = rng.choice([-1.0, 1.0], (64, 30))
+        y = x[:, -lag - 1:-lag] if lag else x[:, -1:]
         loss, gnorm = net.train_step(x, y)
-    x = rng.choice([-1.0, 1.0], (500, 30)); y = x[:, -lag - 1:-lag]
+    x = rng.choice([-1.0, 1.0], (500, 30))
+    y = x[:, -lag - 1:-lag]
     acc = np.mean(np.sign(net.forward(x)[1]) == y)
     print(f"recall the input from {lag:2d} steps ago: accuracy {acc:.2f} (chance 0.50)")
 print("the vanilla RNN learns short lags but fails at long ones - the motivation for LSTMs/GRUs")

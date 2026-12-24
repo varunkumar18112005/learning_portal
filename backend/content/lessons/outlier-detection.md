@@ -128,14 +128,16 @@ from sklearn.ensemble import IsolationForest
 from sklearn.neighbors import LocalOutlierFactor
 
 def iqr_outliers(x, k=1.5):
-    q1, q3 = np.percentile(x, [25, 75]); iqr = q3 - q1
+    q1, q3 = np.percentile(x, [25, 75])
+    iqr = q3 - q1
     return (x < q1 - k * iqr) | (x > q3 + k * iqr), (q1 - k * iqr, q3 + k * iqr)
 
 def z_outliers(x, t=3.0):
     return np.abs((x - x.mean()) / x.std(ddof=1)) > t
 
 def mad_outliers(x, t=3.5):
-    med = np.median(x); mad = np.median(np.abs(x - med))
+    med = np.median(x)
+    mad = np.median(np.abs(x - med))
     return np.abs(0.6745 * (x - med) / mad) > t
 
 temps = np.array([61, 63, 62, 64, 65, 63, 62, 210, 64, 63, 66, 62], dtype=float)
@@ -153,13 +155,15 @@ print("IQR flags:", small[iqr_outliers(small)[0]], "| MAD flags:", small[mad_out
 
 # Effect of one outlier on statistics and on a regression fit
 rng = np.random.default_rng(0)
-x = rng.uniform(0, 10, 50); yv = 2 * x + 1 + rng.normal(0, 1, 50)
+x = rng.uniform(0, 10, 50)
+yv = 2 * x + 1 + rng.normal(0, 1, 50)
 x_o, y_o = np.append(x, 9.5), np.append(yv, -60)
 print(f"\nslope without outlier {np.polyfit(x, yv, 1)[0]:.2f}, with one outlier {np.polyfit(x_o, y_o, 1)[0]:.2f}")
 print(f"mean {y_o.mean():.2f} vs median {np.median(y_o):.2f}")
 
 # Multivariate outliers: normal individually, unusual together (height vs weight)
-height = rng.normal(170, 10, 500); weight = 0.9 * height - 85 + rng.normal(0, 6, 500)
+height = rng.normal(170, 10, 500)
+weight = 0.9 * height - 85 + rng.normal(0, 6, 500)
 X = np.column_stack([height, weight])
 X = np.vstack([X, [[150, 105], [195, 60]]])          # unusual combinations
 print("\nunivariate IQR flags on the two planted points:",

@@ -111,47 +111,78 @@ for d_in, d_h in [(10, 20), (50, 128)]:
 
 class GRU:
     def __init__(self, H=24, D=1, seed=0):
-        r_ = np.random.default_rng(seed); s = 1 / np.sqrt(D + H)
-        self.Wzr = r_.normal(0, s, (D + H, 2 * H)); self.bzr = np.zeros(2 * H); self.bzr[:H] = -1.0   # bias update gate toward keeping memory
-        self.Wx = r_.normal(0, s, (D, H)); self.Uh = r_.normal(0, s, (H, H)); self.bh = np.zeros(H)
-        self.Wy = r_.normal(0, 0.1, (H, 1)); self.by = np.zeros(1); self.H = H
+        r_ = np.random.default_rng(seed)
+        s = 1 / np.sqrt(D + H)
+        self.Wzr = r_.normal(0, s, (D + H, 2 * H))
+        self.bzr = np.zeros(2 * H)
+        self.bzr[:H] = -1.0   # bias update gate toward keeping memory
+        self.Wx = r_.normal(0, s, (D, H))
+        self.Uh = r_.normal(0, s, (H, H))
+        self.bh = np.zeros(H)
+        self.Wy = r_.normal(0, 0.1, (H, 1))
+        self.by = np.zeros(1)
+        self.H = H
     def forward(self, x):
-        B, T = x.shape; H = self.H; h = np.zeros((B, H)); cache = []
+        B, T = x.shape
+        H = self.H
+        h = np.zeros((B, H))
+        cache = []
         for t in range(T):
-            xt = x[:, t:t + 1]; zr = sig(np.hstack([xt, h]) @ self.Wzr + self.bzr); z, r = zr[:, :H], zr[:, H:]
+            xt = x[:, t:t + 1]
+            zr = sig(np.hstack([xt, h]) @ self.Wzr + self.bzr)
+            z, r = zr[:, :H], zr[:, H:]
             hc = np.tanh(xt @ self.Wx + (r * h) @ self.Uh + self.bh)
-            cache.append((xt, h, z, r, hc)); h = (1 - z) * h + z * hc
+            cache.append((xt, h, z, r, hc))
+            h = (1 - z) * h + z * hc
         return cache, h, h @ self.Wy + self.by
     def train_step(self, x, y, lr=0.2, clip=1.0):
-        cache, h, out = self.forward(x); H = self.H
+        cache, h, out = self.forward(x)
+        H = self.H
         d_out = 2 * (out - y) / len(y)
         g = {"Wy": h.T @ d_out, "by": d_out.sum(0), "Wzr": 0, "bzr": 0, "Wx": 0, "Uh": 0, "bh": 0}
         dh = d_out @ self.Wy.T
         for xt, h_prev, z, r, hc in reversed(cache):
-            dz = dh * (hc - h_prev); dhc = dh * z; dh_prev = dh * (1 - z)
+            dz = dh * (hc - h_prev)
+            dhc = dh * z
+            dh_prev = dh * (1 - z)
             da = dhc * (1 - hc ** 2)
-            g["Wx"] = g["Wx"] + xt.T @ da; g["Uh"] = g["Uh"] + (r * h_prev).T @ da; g["bh"] = g["bh"] + da.sum(0)
-            drh = da @ self.Uh.T; dr = drh * h_prev; dh_prev += drh * r
+            g["Wx"] = g["Wx"] + xt.T @ da
+            g["Uh"] = g["Uh"] + (r * h_prev).T @ da
+            g["bh"] = g["bh"] + da.sum(0)
+            drh = da @ self.Uh.T
+            dr = drh * h_prev
+            dh_prev += drh * r
             dzr = np.hstack([dz * z * (1 - z), dr * r * (1 - r)])
-            g["Wzr"] = g["Wzr"] + np.hstack([xt, h_prev]).T @ dzr; g["bzr"] = g["bzr"] + dzr.sum(0)
+            g["Wzr"] = g["Wzr"] + np.hstack([xt, h_prev]).T @ dzr
+            g["bzr"] = g["bzr"] + dzr.sum(0)
             dh = dh_prev + (dzr @ self.Wzr.T)[:, 1:]
-        norm = np.sqrt(sum(np.sum(v ** 2) for v in g.values())); s = min(1.0, clip / (norm + 1e-12))
+        norm = np.sqrt(sum(np.sum(v ** 2) for v in g.values()))
+        s = min(1.0, clip / (norm + 1e-12))
         for k, v in g.items():
             setattr(self, k, getattr(self, k) - lr * s * v)
         return float(np.mean((out - y) ** 2))
 
 # Gradient check on one weight of the candidate path
-net = GRU(H=4, seed=2); xc = rng.normal(size=(3, 6)); yc = rng.normal(size=(3, 1))
+net = GRU(H=4, seed=2)
+xc = rng.normal(size=(3, 6))
+yc = rng.normal(size=(3, 1))
 def loss_with(delta):
-    net.Uh[1, 2] += delta; v = float(np.mean((net.forward(xc)[2] - yc) ** 2)); net.Uh[1, 2] -= delta; return v
+    net.Uh[1, 2] += delta
+    v = float(np.mean((net.forward(xc)[2] - yc) ** 2))
+    net.Uh[1, 2] -= delta
+    return v
 numerical = (loss_with(1e-6) - loss_with(-1e-6)) / 2e-6
-before = net.Uh[1, 2]; net.train_step(xc, yc, lr=1.0, clip=1e9); analytic = before - net.Uh[1, 2]
+before = net.Uh[1, 2]
+net.train_step(xc, yc, lr=1.0, clip=1e9)
+analytic = before - net.Uh[1, 2]
 print(f"gradient check: analytic {analytic:.8f} vs numerical {numerical:.8f}")
 
 # Same 25-step memory task as the RNN and LSTM lessons
-lag = 25; net = GRU(seed=1)
+lag = 25
+net = GRU(seed=1)
 for step in range(1, 1501):
-    x = rng.choice([-1.0, 1.0], (32, 27)); y = x[:, -lag - 1:-lag]
+    x = rng.choice([-1.0, 1.0], (32, 27))
+    y = x[:, -lag - 1:-lag]
     loss = net.train_step(x, y)
     if step % 300 == 0:
         xv = rng.choice([-1.0, 1.0], (500, 27))

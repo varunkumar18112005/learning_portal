@@ -97,9 +97,13 @@ def simulate_tpm(quota_tpm, rpm_avg, tokens_per_req, minutes=60, burstiness=0.0,
         queue += [(t, 0) for t in rng.normal(tokens_per_req, tokens_per_req * 0.3, n).clip(200)]
         budget, nxt = quota_tpm, []
         for t, waited in queue:
-            if t <= budget: budget -= t; ok += 1
-            elif waited < max_wait_min: nxt.append((t, waited + 1))       # retry-after: try again next minute
-            else: failed += 1                                             # user sees an error
+            if t <= budget:
+                budget -= t
+                ok += 1
+            elif waited < max_wait_min:
+                nxt.append((t, waited + 1))       # retry-after: try again next minute
+            else:
+                failed += 1                                             # user sees an error
         queue = nxt
     return ok, failed
 print(f"{'scenario':42s} {'served':>7s} {'failed':>7s}")
@@ -117,7 +121,8 @@ vector_rank = ["doc2", "doc5", "doc7", "doc3", "doc9"]
 def rrf(*rankings, k=60):
     scores = {}
     for r in rankings:
-        for pos, d in enumerate(r, 1): scores[d] = scores.get(d, 0) + 1 / (k + pos)
+        for pos, d in enumerate(r, 1):
+            scores[d] = scores.get(d, 0) + 1 / (k + pos)
     return sorted(scores.items(), key=lambda x: -x[1])
 print("\nRRF fused ranking:", [(d, round(s, 4)) for d, s in rrf(bm25_rank, vector_rank)[:5]])
 
@@ -128,7 +133,8 @@ visible = [d for d, _ in rrf(bm25_rank, vector_rank) if d in docs and set(docs[d
 print("visible to an engineer:", visible, "(hr and finance documents trimmed BEFORE they reach the LLM)")
 
 # Worked example
-need = 40 * (2000 + 500); print(f"\nworked example: {need:,} TPM needed at peak")
+need = 40 * (2000 + 500)
+print(f"\nworked example: {need:,} TPM needed at peak")
 ```
 
 ## [mistakes] Common mistakes

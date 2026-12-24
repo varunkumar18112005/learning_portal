@@ -73,7 +73,8 @@ index = VectorStoreIndex.from_documents(docs, transformations=[SentenceSplitter(
 qe = index.as_query_engine(similarity_top_k=6, response_mode="compact",
                            node_postprocessors=[SimilarityPostprocessor(similarity_cutoff=0.5)])
 resp = qe.query("How many days of annual leave do employees get?")
-print(resp.response); print([n.node.metadata.get("file_name") for n in resp.source_nodes])
+print(resp.response)
+print([n.node.metadata.get("file_name") for n in resp.source_nodes])
 chat = index.as_chat_engine(chat_mode="condense_plus_context")   # rewrites follow-ups into standalone queries
 ```
 
@@ -85,97 +86,28 @@ Advanced retrieval: **sentence window** (embed sentences, return neighbours), **
 
 ## [python] In code
 
+### Ask questions about your own files
+
+Install it first with `pip install llama-index llama-index-llms-anthropic llama-index-embeddings-huggingface`, and set the `ANTHROPIC_API_KEY` environment variable. Put some text or PDF files in a folder called `docs`.
+
 ```python
-import re, math, numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
+from llama_index.core import Settings, SimpleDirectoryReader, VectorStoreIndex
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+from llama_index.llms.anthropic import Anthropic
 
-# Documents -> Nodes (with relationships) -> Index -> Retriever -> Postprocessor -> Synthesiser
-class Document:
-    def __init__(self, text, metadata): self.text, self.metadata = text, metadata
-class Node:
-    def __init__(self, text, metadata, doc_id, idx):
-        self.text, self.metadata, self.doc_id, self.idx = text, metadata, doc_id, idx
-        self.prev = self.next = None
-def sentence_splitter(docs, max_words=20):
-    nodes = []
-    for d_i, d in enumerate(docs):
-        sents, cur, doc_nodes = re.split(r"(?<=\.)\s+", d.text), [], []
-        for s in sents:
-            if cur and len(" ".join(cur + [s]).split()) > max_words:
-                doc_nodes.append(" ".join(cur)); cur = []
-            cur.append(s)
-        doc_nodes.append(" ".join(cur))
-        made = [Node(t, dict(d.metadata), d_i, i) for i, t in enumerate(doc_nodes)]
-        for a, b in zip(made, made[1:]): a.next, b.prev = b, a                # relationships
-        nodes += made
-    return nodes
-class VectorStoreIndex:
-    def __init__(self, nodes): self.nodes = nodes; self.vec = TfidfVectorizer().fit([n.text for n in nodes]); self.M = self.vec.transform([n.text for n in nodes])
-    def as_retriever(self, top_k=3):
-        def retrieve(q):
-            s = (self.M @ self.vec.transform([q]).T).toarray().ravel()
-            return [(self.nodes[i], float(s[i])) for i in np.argsort(-s)[:top_k]]
-        return retrieve
-def similarity_cutoff(results, cutoff=0.1): return [(n, s) for n, s in results if s >= cutoff]
+Settings.llm = Anthropic(model="claude-sonnet-5-6")
+Settings.embed_model = HuggingFaceEmbedding(model_name="BAAI/bge-small-en-v1.5")
 
-calls = []
-def llm(prompt):                                     # stand-in LLM: records the call and returns the most query-relevant sentence
-    calls.append(len(prompt.split()))
-    q = prompt.split("Question:")[-1]; ctx = prompt.split("Context:")[-1].split("Question:")[0]
-    existing = prompt.split("Existing answer:")[1].split("Context:")[0] if "Existing answer:" in prompt else ""
-    sents = [s.strip() for s in re.split(r"(?<=\.)\s+", ctx + " " + existing) if s.strip()]   # refine keeps the old answer in play
-    return max(sents, key=lambda s: len(set(q.lower().split()) & set(s.lower().split()))) if sents else ""
-def synthesise(query, nodes, mode="compact", budget_words=40, fan_in=2):
-    texts = [n.text for n in nodes]
-    if mode == "refine":
-        answer = ""
-        for t in texts: answer = llm(f"Existing answer: {answer} Context: {t} Question: {query}")
-        return answer
-    if mode == "compact":
-        packs, cur = [], ""
-        for t in texts:
-            if cur and len((cur + " " + t).split()) > budget_words: packs.append(cur); cur = ""
-            cur = (cur + " " + t).strip()
-        packs.append(cur); answer = ""
-        for p in packs: answer = llm(f"Existing answer: {answer} Context: {p} Question: {query}")
-        return answer
-    if mode == "tree_summarize":
-        level = texts
-        while len(level) > 1:
-            level = [llm(f"Context: {' '.join(level[i:i + fan_in])} Question: {query}") for i in range(0, len(level), fan_in)]
-        return level[0]
+documents = SimpleDirectoryReader("docs").load_data()       # 1. read the files
+index = VectorStoreIndex.from_documents(documents)          # 2. make them searchable
+engine = index.as_query_engine(similarity_top_k=3)          # 3. use the 3 best pieces
 
-docs = [Document("Annual leave is 25 days per year. Leave requests go through the HR portal. Managers approve within 3 days. "
-                 "Up to 5 unused days carry over. Carry-over expires on 31 March.", {"file": "leave.md"}),
-        Document("Remote work is allowed 3 days per week. Core hours are 10 to 4. Equipment is provided by IT. "
-                 "Home office allowance is 300 USD per year.", {"file": "remote.md"})]
-nodes = sentence_splitter(docs)
-print(f"{len(docs)} documents -> {len(nodes)} nodes; node 1 metadata {nodes[1].metadata}, prev='{nodes[1].prev.text[:25]}...'")
-retriever = VectorStoreIndex(nodes).as_retriever(top_k=4)
-query = "How many unused leave days carry over?"
-results = similarity_cutoff(retriever(query))
-print("retrieved:", [(n.metadata["file"], round(s, 2)) for n, s in results])
-for mode in ["compact", "refine", "tree_summarize"]:
-    calls.clear(); ans = synthesise(query, [n for n, _ in results], mode)
-    print(f"{mode:15s} -> {ans!r}  ({len(calls)} LLM calls, {sum(calls)} prompt words)")
-
-# Worked example: calls per mode for 10 chunks x 400 tokens with a 2,000-token budget
-per_call = 2000 // 400 - 1                                   # leave room for the question and existing answer -> 4 chunks
-print(f"\n10 chunks: compact {math.ceil(10 / per_call)} calls, refine 10 calls, tree_summarize (fan-in 4) {math.ceil(10 / 4)} + 1 = {math.ceil(10 / 4) + 1} calls")
+answer = engine.query("How many days of leave do I get?")
+print(answer)
+for source in answer.source_nodes:
+    print("from:", source.node.metadata.get("file_name"))
 ```
 
-## [mistakes] Common mistakes
+### How it works inside
 
-- **Default chunking and top_k everywhere** without evaluation.
-- **Losing metadata** during parsing → no citations or filters.
-- **Using refine mode for latency-sensitive apps** (many sequential calls).
-- **Re-ingesting unchanged documents** — use the ingestion pipeline's cache/docstore.
-- **Mixing global `Settings` across components** unintentionally (e.g. different embed models for indexing vs querying).
-- **Version drift** — pin versions; APIs evolve quickly.
-
-## [summary] Key takeaways
-
-- LlamaIndex structures RAG as Documents → Nodes → Indexes → Retrievers → Postprocessors → Synthesisers → Query/Chat engines.
-- Nodes carry metadata and relationships that power advanced retrieval (sentence windows, auto-merging, recursive).
-- Response modes trade LLM calls for thoroughness: compact, refine, tree_summarize.
-- Use it for data-heavy RAG; combine with other frameworks or plain SDKs as needed, and always evaluate.
+Below is the steps LlamaIndex performs, in plain Python that runs in the browser.

@@ -125,7 +125,8 @@ rng = np.random.default_rng(0)
 
 # Worked example
 f, i, g, o = sig(2), sig(0), np.tanh(1), sig(1)
-c = f * 2 + i * g; h = o * np.tanh(c)
+c = f * 2 + i * g
+h = o * np.tanh(c)
 print(f"f={f:.3f} i={i:.3f} g={g:.3f} o={o:.3f} -> c_t={c:.3f}, h_t={h:.3f}")
 print("parameters for input 50, hidden 128:", 4 * ((50 + 128) * 128 + 128))
 print("memory kept after 20 steps with forget gate 0.9:", round(0.9 ** 20, 3), "| with 1.0:", 1.0)
@@ -134,14 +135,24 @@ class LSTM:
     """Single-layer LSTM with a linear read-out, trained with BPTT (gates: input, forget, output, candidate)."""
     def __init__(self, H=24, D=1, seed=0, forget_bias=1.0):
         r = np.random.default_rng(seed)
-        self.W = r.normal(0, 1 / np.sqrt(D + H), (D + H, 4 * H)); self.b = np.zeros(4 * H); self.b[H:2 * H] = forget_bias
-        self.Wy = r.normal(0, 0.1, (H, 1)); self.by = np.zeros(1); self.H = H
+        self.W = r.normal(0, 1 / np.sqrt(D + H), (D + H, 4 * H))
+        self.b = np.zeros(4 * H)
+        self.b[H:2 * H] = forget_bias
+        self.Wy = r.normal(0, 0.1, (H, 1))
+        self.by = np.zeros(1)
+        self.H = H
     def forward(self, x):
-        B, T = x.shape; H = self.H; h, c = np.zeros((B, H)), np.zeros((B, H)); cache = []
+        B, T = x.shape
+        H = self.H
+        h, c = np.zeros((B, H)), np.zeros((B, H))
+        cache = []
         for t in range(T):
-            z = np.hstack([x[:, t:t + 1], h]); a = z @ self.W + self.b
+            z = np.hstack([x[:, t:t + 1], h])
+            a = z @ self.W + self.b
             i, f, o, g = sig(a[:, :H]), sig(a[:, H:2 * H]), sig(a[:, 2 * H:3 * H]), np.tanh(a[:, 3 * H:])
-            c_prev = c; c = f * c + i * g; h = o * np.tanh(c)
+            c_prev = c
+            c = f * c + i * g
+            h = o * np.tanh(c)
             cache.append((z, i, f, o, g, c_prev, c))
         return cache, h, h @ self.Wy + self.by
     def gradients(self, x, y):
@@ -151,24 +162,32 @@ class LSTM:
         dh, dc = d_out @ self.Wy.T, np.zeros((len(y), self.H))
         for z, i, f, o, g, c_prev, c in reversed(cache):
             tc = np.tanh(c)
-            do = dh * tc; dc = dc + dh * o * (1 - tc ** 2)
+            do = dh * tc
+            dc = dc + dh * o * (1 - tc ** 2)
             da = np.hstack([dc * g * i * (1 - i), dc * c_prev * f * (1 - f), do * o * (1 - o), dc * i * (1 - g ** 2)])
-            gW += z.T @ da; gb += da.sum(0)
-            dh = (da @ self.W.T)[:, 1:]; dc = dc * f              # the cell path: gradient scaled only by f
+            gW += z.T @ da
+            gb += da.sum(0)
+            dh = (da @ self.W.T)[:, 1:]
+            dc = dc * f              # the cell path: gradient scaled only by f
         return [gW, gb, h.T @ d_out, d_out.sum(0)], float(np.mean((out - y) ** 2))
     def train_step(self, x, y, lr=0.1, clip=1.0):
         grads, loss = self.gradients(x, y)
-        norm = np.sqrt(sum(np.sum(q ** 2) for q in grads)); s = min(1.0, clip / (norm + 1e-12))
+        norm = np.sqrt(sum(np.sum(q ** 2) for q in grads))
+        s = min(1.0, clip / (norm + 1e-12))
         for name, g in zip(["W", "b", "Wy", "by"], grads):
             setattr(self, name, getattr(self, name) - lr * s * g)
         return loss
 
 # Gradient check of the BPTT implementation
-net = LSTM(H=4, seed=3); xc = rng.normal(size=(3, 5)); yc = rng.normal(size=(3, 1))
+net = LSTM(H=4, seed=3)
+xc = rng.normal(size=(3, 5))
+yc = rng.normal(size=(3, 1))
 analytic = net.gradients(xc, yc)[0][0][2, 5]
 def loss_with_weight(delta):
-    original = net.W[2, 5]; net.W[2, 5] = original + delta
-    value = float(np.mean((net.forward(xc)[2] - yc) ** 2)); net.W[2, 5] = original
+    original = net.W[2, 5]
+    net.W[2, 5] = original + delta
+    value = float(np.mean((net.forward(xc)[2] - yc) ** 2))
+    net.W[2, 5] = original
     return value
 print(f"gradient check: analytic {analytic:.8f} vs numerical {(loss_with_weight(1e-6) - loss_with_weight(-1e-6)) / 2e-6:.8f}")
 
@@ -176,7 +195,8 @@ print(f"gradient check: analytic {analytic:.8f} vs numerical {(loss_with_weight(
 lag = 25
 net = LSTM(seed=1)
 for step in range(1, 1501):
-    x = rng.choice([-1.0, 1.0], (32, 27)); y = x[:, -lag - 1:-lag]     # 27-step sequences, same 25-step gap
+    x = rng.choice([-1.0, 1.0], (32, 27))
+    y = x[:, -lag - 1:-lag]     # 27-step sequences, same 25-step gap
     loss = net.train_step(x, y, lr=0.2)
     if step % 300 == 0:
         xv = rng.choice([-1.0, 1.0], (500, 27))

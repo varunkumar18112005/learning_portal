@@ -1,6 +1,6 @@
 ---
 slug: python-strings
-summary: Strings hold text — the raw material of NLP and every LLM application. Learn indexing and slicing, the essential string methods, f-strings, Unicode and encodings, and regular expressions for cleaning and extracting text.
+summary: "Strings hold text. Learn to slice, clean, split, join, search and format text."
 difficulty: beginner
 minutes: 35
 prerequisites: [python-variables]
@@ -139,66 +139,179 @@ Key syntax: `.` any char, `\d` digit, `\w` word char, `\s` whitespace, `*` `+` `
 - Build big strings with `"".join(list_of_parts)`, not `+=` in a loop.
 - `in` on strings is fast substring search.
 
-## [example] Worked example: parsing an LLM answer
+## [example] Worked example: clean up a typed name
 
-The model returns:
-
-```text
-Let me think step by step...
-Final answer: Paris
-Confidence: 0.92
-```
-
-1. Find the answer: `re.search(r"Final answer:\s*(.+)", out).group(1).strip()` → `"Paris"`.
-2. Find the confidence: `float(re.search(r"Confidence:\s*([0-9.]+)", out).group(1))` → `0.92`.
-3. Guard against missing matches: if `re.search` returns `None`, log the raw output and fall back (or re-prompt). In production, prefer structured outputs (JSON mode / tool calls) over regex parsing.
-
-## [python] In code
+People type names with extra spaces and mixed capitals. String methods tidy them up.
 
 ```python
-import re, string, unicodedata
+typed = "   aSHA   kumar "
 
-s = "  Hello, World! Transformers are GREAT.  "
-clean = s.strip().lower().translate(str.maketrans("", "", string.punctuation))
-print(repr(clean))
-print(clean.split(), "|", "-".join(clean.split()))
+parts = typed.split()              # split on spaces, extra spaces vanish
+clean = " ".join(parts).title()    # join with one space, capitalise each word
 
-word = "transformer"
-print(word[0], word[-1], word[0:5], word[5:], word[::-1], word.count("r"), word.find("form"))
+print("Typed:", repr(typed))
+print("Clean:", repr(clean))
+print("Initials:", parts[0][0].upper() + parts[1][0].upper())
+```
 
-# f-string formatting
-name, acc, n = "bert", 0.91734, 12000
-print(f"{name}: acc={acc:.2%}, n={n:,}, {acc=:.3f}")
-print(f"|{name:<8}|{n:>8}|{acc:^10.3f}|")
+```output
+Typed: '   aSHA   kumar '
+Clean: 'Asha Kumar'
+Initials: AK
+```
 
-# Unicode: code points vs bytes, normalisation
-w = "héllo"
-print(len(w), len(w.encode("utf-8")), w.encode("utf-8"))
-a, b = "caf\u00e9", "cafe\u0301"                       # same look, different code points
-print(a == b, unicodedata.normalize("NFC", a) == unicodedata.normalize("NFC", b))
+`repr()` prints the quotes too, so you can see the hidden spaces.
 
-# Regex extraction from model output
-out = """Let me think step by step...
-Final answer: Paris
-Confidence: 0.92"""
-answer = re.search(r"Final answer:\s*(.+)", out)
-conf = re.search(r"Confidence:\s*([0-9.]+)", out)
-print("answer:", answer.group(1).strip() if answer else None, " confidence:", float(conf.group(1)) if conf else None)
+## [python] Programs for strings
 
-text = "Contact ana@example.com or bob.smith@data.ai. Founded 1998, renamed 2021; code 12345."
-print(re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]*\w", text))
-print(re.findall(r"\b(?:19|20)\d{2}\b", text))
-print(re.sub(r"\s+", " ", "too    many \n\n spaces").strip())
+### Indexing and slicing
 
-# join vs += performance
-import time
-parts = ["token"] * 200_000
-t = time.perf_counter(); out_s = ""
-for p in parts:
-    out_s += p
-t_concat = time.perf_counter() - t
-t = time.perf_counter(); out_j = "".join(parts); t_join = time.perf_counter() - t
-print(f"+= loop {t_concat * 1e3:.1f} ms, join {t_join * 1e3:.2f} ms, equal: {out_s == out_j}")
+Positions start at 0. Negative positions count from the end.
+
+```python
+word = "PYTHON"
+
+print(word[0])       # first letter
+print(word[-1])      # last letter
+print(word[0:3])     # positions 0, 1, 2
+print(word[3:])      # from position 3 to the end
+print(word[::-1])    # reversed
+print(len(word))
+```
+
+```output
+P
+N
+PYT
+HON
+NOHTYP
+6
+```
+
+### Common string methods
+
+```python
+text = "I like tea"
+
+print(text.upper())
+print(text.lower())
+print(text.replace("tea", "coffee"))
+print(text.find("like"))        # position where it starts
+print(text.count("e"))
+print(text.startswith("I"))
+print(text)                     # the original never changes
+```
+
+```output
+I LIKE TEA
+i like tea
+I like coffee
+2
+2
+True
+I like tea
+```
+
+A string cannot be changed. Each method returns a **new** string.
+
+### split and join
+
+```python
+line = "apple,banana,mango"
+
+fruits = line.split(",")
+print(fruits)
+print(" | ".join(fruits))
+```
+
+```output
+['apple', 'banana', 'mango']
+apple | banana | mango
+```
+
+### Format numbers in an f-string
+
+```python
+item = "Laptop"
+price = 54999.5
+rating = 0.876
+
+print(f"{item} costs {price:,.2f}")
+print(f"Rating: {rating:.1%}")
+print(f"|{item:<10}|{item:>10}|")     # pad on the right, pad on the left
+```
+
+```output
+Laptop costs 54,999.50
+Rating: 87.6%
+|Laptop    |    Laptop|
+```
+
+### Check what a string contains
+
+```python
+pin = "4821"
+
+print(pin.isdigit())
+print("abc".isalpha())
+print("@" in "asha@example.com")
+```
+
+```output
+True
+True
+True
+```
+
+### Is it a palindrome?
+
+```python
+word = "Level"
+lower = word.lower()
+
+if lower == lower[::-1]:
+    print(word, "reads the same backwards")
+else:
+    print(word, "is not a palindrome")
+```
+
+```output
+Level reads the same backwards
+```
+
+### Count the vowels
+
+```python
+sentence = "Learning Python is fun"
+vowels = 0
+
+for letter in sentence.lower():
+    if letter in "aeiou":
+        vowels += 1
+
+print("Vowels:", vowels)
+```
+
+```output
+Vowels: 6
+```
+
+### Find patterns with re
+
+`re` searches for a pattern instead of exact text. `\d+` means "one or more digits".
+
+```python
+import re
+
+message = "Order 1523 was shipped on 12 May. Call 98765 for help."
+
+print(re.findall(r"\d+", message))
+print(re.search(r"Order (\d+)", message).group(1))
+```
+
+```output
+['1523', '12', '98765']
+1523
 ```
 
 ## [mistakes] Common mistakes

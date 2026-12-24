@@ -149,7 +149,8 @@ import pandas as pd
 def df_hash(df: pd.DataFrame) -> str:
     """Content hash of a DataFrame: independent of row order and memory layout."""
     canonical = df.sort_values(list(df.columns)).reset_index(drop=True)
-    buf = io.StringIO(); canonical.to_csv(buf, index=False)
+    buf = io.StringIO()
+    canonical.to_csv(buf, index=False)
     return hashlib.sha256(buf.getvalue().encode()).hexdigest()[:12]
 
 class DatasetRegistry:
@@ -205,7 +206,8 @@ for v in reg.versions:
     print(f"  {v['name']:16s} v{v['version']}  {v['hash']}  rows={v['rows']}  parents={v['parents']}  {v['note']}")
 
 # Silent change detection: an upstream overwrite changes the hash
-tampered = corrected.copy(); tampered.loc[0, "text_len"] += 1
+tampered = corrected.copy()
+tampered.loc[0, "text_len"] += 1
 print("\nupstream overwrite detected:", df_hash(tampered) != labels_v3["hash"])
 ```
 

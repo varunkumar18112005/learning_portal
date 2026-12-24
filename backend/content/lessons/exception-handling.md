@@ -1,6 +1,6 @@
 ---
 slug: exception-handling
-summary: Exceptions signal that something went wrong; try/except/else/finally lets code recover or fail clearly. Robust AI systems need them for flaky APIs, malformed data and invalid model outputs — with retries, specific error types and no silent failures.
+summary: "Errors happen: bad input, missing files, a slow network. Learn to handle them with try and except so your program can go on or fail clearly."
 difficulty: beginner
 minutes: 35
 prerequisites: [python-functions]
@@ -10,10 +10,10 @@ tags: [python, exceptions, try, except, finally, raise, retries, error handling]
 practice:
   - q: "Write a function safe_float(s) that returns float(s), or None if s can't be converted. Which exception should it catch?"
     solution: "def safe_float(s):\n    try:\n        return float(s)\n    except (ValueError, TypeError):\n        return None\nValueError covers strings like 'abc'; TypeError covers None or other non-numeric types. Don't use a bare except."
-  - q: "Write call_with_retries(fn, retries=3) that retries on ConnectionError with exponential backoff and re-raises after the last attempt."
-    solution: "import time\ndef call_with_retries(fn, retries=3, base=0.5):\n    for attempt in range(retries):\n        try:\n            return fn()\n        except ConnectionError:\n            if attempt == retries - 1:\n                raise\n            time.sleep(base * 2 ** attempt)"
-  - q: "An LLM is asked for JSON but sometimes returns invalid JSON. Sketch the error handling."
-    solution: "try: data = json.loads(text) except json.JSONDecodeError as e: log the raw text and error; re-prompt with the error message (bounded number of retries) or extract the JSON block with a regex and retry parsing; then validate the parsed object against a schema (e.g. pydantic) and handle ValidationError the same way. Never let the bad output silently pass through."
+  - q: "Write a function that opens a file and returns its text, or returns an empty string if the file does not exist."
+    solution: "def read_text(path):\n    try:\n        with open(path, encoding='utf-8') as file:\n            return file.read()\n    except FileNotFoundError:\n        return ''"
+  - q: "Why is a bare `except:` that does nothing a bad idea?"
+    solution: "It hides every error, including spelling mistakes in your own code, so the program goes on with wrong data and you never find out why. Catch only the errors you expect, such as ValueError."
 interview:
   - q: "What's wrong with `except Exception: pass`?"
     a: "It silently swallows every error, including bugs (TypeError, KeyError from typos), so programs continue in a corrupted state and failures become invisible and hard to debug. Catch the most specific exceptions you can actually handle, log or re-raise the rest, and if you must catch broadly (e.g. at a service boundary), log the full traceback and return a clear error."
@@ -142,98 +142,180 @@ For transient errors (timeouts, 429, 503): retry after 1 s, 2 s, 4 s… plus ran
 
 Use `logging.exception("message")` inside `except` to record the full traceback.
 
-## [example] Worked example: robust record parsing
-
-Parsing 1,000,000 CSV rows where a few are malformed:
-
-1. Wrap each row's parsing in `try/except (ValueError, KeyError)`.
-2. On failure, increment a counter, store the row number and error message, and **continue**.
-3. After the loop, report: "parsed 999,812 rows, skipped 188 (0.02%)". If the error rate exceeds a threshold (say 1%), **raise** — something systematic is wrong (wrong delimiter, schema change).
-
-This combines resilience to rare bad rows with loud failure on systemic problems.
-
-## [python] In code
+## [example] Worked example: safe division
 
 ```python
-import json, logging, random, time
-
-logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
-
-def safe_float(s):
-    try:
-        return float(s)
-    except (ValueError, TypeError):
-        return None
-
-print([safe_float(v) for v in ["3.5", "abc", None, "1e-3"]])
-
-# try / except / else / finally flow
 def divide(a, b):
     try:
-        result = a / b
+        return a / b
     except ZeroDivisionError:
-        print(f"  cannot divide {a} by zero")
-        return None
-    else:
-        print(f"  {a}/{b} ok")
-        return result
-    finally:
-        print("  (cleanup ran)")
+        return "cannot divide by zero"
 
-divide(6, 3); divide(1, 0)
+print(divide(10, 2))
+print(divide(10, 0))
+print("The program is still running")
+```
 
-# Robust parsing with an error budget
-rows = ["1,0.5", "2,0.7", "3,oops", "4", "5,0.9"]
-parsed, errors = [], []
-for i, row in enumerate(rows):
+```output
+5.0
+cannot divide by zero
+The program is still running
+```
+
+Without `try`, the second call would stop the whole program. With it, the program handles the problem and goes on.
+
+## [python] Programs for handling errors
+
+### Read the name of the error
+
+```python
+try:
+    age = int("twenty")
+except ValueError as error:
+    print("Problem:", error)
+    age = 0
+
+print("age =", age)
+```
+
+```output
+Problem: invalid literal for int() with base 10: 'twenty'
+age = 0
+```
+
+### Handle different errors in different ways
+
+```python
+prices = {"pen": 10, "book": "fifty"}
+
+for item in ["pen", "book", "bag"]:
     try:
-        idx, score = row.split(",")
-        parsed.append((int(idx), float(score)))
-    except ValueError as e:
-        errors.append((i, str(e)))
-print("parsed:", parsed)
-print("errors:", errors)
-if len(errors) / len(rows) > 0.5:
-    raise RuntimeError("too many bad rows")
+        print(item, prices[item] + 5)
+    except KeyError:
+        print(item, "is not in the price list")
+    except TypeError:
+        print(item, "has a price that is not a number")
+```
 
-# Retries with exponential backoff for a flaky service
-random.seed(1)
-def flaky_api():
-    if random.random() < 0.6:
-        raise ConnectionError("temporary network failure")
-    return {"status": "ok"}
+```output
+pen 15
+book has a price that is not a number
+bag is not in the price list
+```
 
-def call_with_retries(fn, retries=5, base=0.01):
-    for attempt in range(retries):
-        try:
-            return fn()
-        except ConnectionError as e:
-            if attempt == retries - 1:
-                raise
-            wait = base * 2 ** attempt
-            print(f"  attempt {attempt + 1} failed ({e}); retrying in {wait:.2f}s")
-            time.sleep(wait)
+### else and finally
 
-print(call_with_retries(flaky_api))
+`else` runs only when there was no error. `finally` always runs.
 
-# Handling invalid JSON from a model, with a custom exception
-class ModelOutputError(Exception):
+```python
+def read_number(text):
+    try:
+        number = int(text)
+    except ValueError:
+        print("not a number:", text)
+    else:
+        print("got the number", number)
+    finally:
+        print("finished checking")
+
+read_number("25")
+read_number("abc")
+```
+
+```output
+got the number 25
+finished checking
+not a number: abc
+finished checking
+```
+
+### Raise your own error
+
+```python
+def withdraw(balance, amount):
+    if amount > balance:
+        raise ValueError(f"balance is only {balance}")
+    return balance - amount
+
+print(withdraw(500, 200))
+
+try:
+    withdraw(500, 900)
+except ValueError as error:
+    print("Withdrawal refused:", error)
+```
+
+```output
+300
+Withdrawal refused: balance is only 500
+```
+
+### Skip bad rows but remember them
+
+```python
+rows = ["120", "85", "n/a", "240", ""]
+total = 0
+bad_rows = []
+
+for row in rows:
+    try:
+        total += int(row)
+    except ValueError:
+        bad_rows.append(row)
+
+print("total:", total)
+print("skipped:", bad_rows)
+```
+
+```output
+total: 445
+skipped: ['n/a', '']
+```
+
+### Try again when something fails
+
+```python
+answers = ["busy", "busy", "ok"]      # what a slow server replies each time
+
+for attempt in range(1, 4):
+    try:
+        reply = answers[attempt - 1]
+        if reply == "busy":
+            raise ConnectionError("server is busy")
+        print("attempt", attempt, "worked")
+        break
+    except ConnectionError as error:
+        print("attempt", attempt, "failed:", error)
+```
+
+```output
+attempt 1 failed: server is busy
+attempt 2 failed: server is busy
+attempt 3 worked
+```
+
+### Create a named error of your own
+
+```python
+class OutOfStockError(Exception):
     pass
 
-def parse_model_json(text):
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError as e:
-        raise ModelOutputError(f"invalid JSON at position {e.pos}: {text[:40]!r}") from e
-    if "answer" not in data:
-        raise ModelOutputError("missing 'answer' field")
-    return data
+def buy(item, stock):
+    if stock.get(item, 0) == 0:
+        raise OutOfStockError(f"{item} is sold out")
+    return f"{item} added to cart"
 
-for out in ['{"answer": "Paris"}', "{answer: Paris}", '{"result": 1}']:
+stock = {"pen": 4, "bag": 0}
+for item in ["pen", "bag"]:
     try:
-        print("ok:", parse_model_json(out))
-    except ModelOutputError as e:
-        logging.warning("bad model output: %s", e)
+        print(buy(item, stock))
+    except OutOfStockError as error:
+        print("Sorry,", error)
+```
+
+```output
+pen added to cart
+Sorry, bag is sold out
 ```
 
 ## [mistakes] Common mistakes

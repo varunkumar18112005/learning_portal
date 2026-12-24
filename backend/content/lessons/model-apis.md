@@ -78,21 +78,28 @@ class PredictRequest(BaseModel):
     tenure_months: int = Field(ge=0)
 
 class PredictResponse(BaseModel):
-    score: float; decision: str; model_version: str; request_id: str
+    score: float
+    decision: str
+    model_version: str
+    request_id: str
 
 state = {}
 @asynccontextmanager
 async def lifespan(app):
-    state["model"] = joblib.load("model.joblib"); state["version"] = "1.3.0"; yield
+    state["model"] = joblib.load("model.joblib")
+    state["version"] = "1.3.0"
+    yield
 
 app = FastAPI(title="churn-api", lifespan=lifespan)
 
 @app.get("/health")
-def health(): return {"status": "ok"}
+def health():
+    return {"status": "ok"}
 
 @app.get("/ready")
 def ready():
-    if "model" not in state: raise HTTPException(503, "model not loaded")
+    if "model" not in state:
+        raise HTTPException(503, "model not loaded")
     return {"status": "ready", "model_version": state["version"]}
 
 @app.post("/v1/predict", response_model=PredictResponse)
@@ -126,17 +133,24 @@ MODEL = {"pipe": make_pipeline(StandardScaler(), LogisticRegression(max_iter=200
 SCHEMA = {"features": {"type": list, "len": 30}}
 def validate(body):
     errors = []
-    try: payload = json.loads(body)
-    except json.JSONDecodeError: return None, [{"loc": "body", "msg": "invalid JSON"}]
+    try:
+        payload = json.loads(body)
+    except json.JSONDecodeError:
+        return None, [{"loc": "body", "msg": "invalid JSON"}]
     feats = payload.get("features")
-    if not isinstance(feats, list): errors.append({"loc": "features", "msg": "field required (list of 30 numbers)"})
-    elif len(feats) != 30: errors.append({"loc": "features", "msg": f"expected 30 values, got {len(feats)}"})
-    elif not all(isinstance(v, (int, float)) and np.isfinite(v) for v in feats): errors.append({"loc": "features", "msg": "values must be finite numbers"})
+    if not isinstance(feats, list):
+        errors.append({"loc": "features", "msg": "field required (list of 30 numbers)"})
+    elif len(feats) != 30:
+        errors.append({"loc": "features", "msg": f"expected 30 values, got {len(feats)}"})
+    elif not all(isinstance(v, (int, float)) and np.isfinite(v) for v in feats):
+        errors.append({"loc": "features", "msg": "values must be finite numbers"})
     return payload, errors
 def handle(body):
-    rid = str(uuid.uuid4())[:8]; t0 = time.perf_counter()
+    rid = str(uuid.uuid4())[:8]
+    t0 = time.perf_counter()
     payload, errors = validate(body)
-    if errors: return 422, {"detail": errors, "request_id": rid}
+    if errors:
+        return 422, {"detail": errors, "request_id": rid}
     score = float(MODEL["pipe"].predict_proba([payload["features"]])[0, 1])
     return 200, {"score": round(score, 4), "label": "benign" if score > 0.5 else "malignant", "model_version": MODEL["version"],
                  "request_id": rid, "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
@@ -146,13 +160,19 @@ print(handle('{"features": [1, 2,'))
 
 # Per-request vs micro-batched inference: latency percentiles and throughput
 requests = [X[i % len(X)] for i in range(2000)]
-t0 = time.perf_counter(); lat_single = []
+t0 = time.perf_counter()
+lat_single = []
 for r in requests:
-    s = time.perf_counter(); MODEL["pipe"].predict_proba(r[None]); lat_single.append((time.perf_counter() - s) * 1000)
+    s = time.perf_counter()
+    MODEL["pipe"].predict_proba(r[None])
+    lat_single.append((time.perf_counter() - s) * 1000)
 single_total = time.perf_counter() - t0
-t0 = time.perf_counter(); lat_batch = []
+t0 = time.perf_counter()
+lat_batch = []
 for i in range(0, len(requests), 32):
-    batch = np.array(requests[i:i + 32]); s = time.perf_counter(); MODEL["pipe"].predict_proba(batch)
+    batch = np.array(requests[i:i + 32])
+    s = time.perf_counter()
+    MODEL["pipe"].predict_proba(batch)
     lat_batch += [(time.perf_counter() - s) * 1000] * len(batch)
 batch_total = time.perf_counter() - t0
 p = lambda a, q: float(np.percentile(a, q))
@@ -164,13 +184,20 @@ arrivals = np.cumsum(rng.exponential(1 / 300, 3000)) * 1000
 def simulate(window_ms, max_batch):
     t_free, waits, i = 0.0, [], 0
     while i < len(arrivals):
-        start = max(arrivals[i], t_free); j = i
-        while j < len(arrivals) and arrivals[j] <= start + window_ms and j - i < max_batch: j += 1
-        j = max(j, i + 1); launch = max(start, arrivals[j - 1]) if window_ms else start
-        done = launch + 2 + 0.05 * (j - i); waits += list(done - arrivals[i:j]); t_free = done; i = j
+        start = max(arrivals[i], t_free)
+        j = i
+        while j < len(arrivals) and arrivals[j] <= start + window_ms and j - i < max_batch:
+            j += 1
+        j = max(j, i + 1)
+        launch = max(start, arrivals[j - 1]) if window_ms else start
+        done = launch + 2 + 0.05 * (j - i)
+        waits += list(done - arrivals[i:j])
+        t_free = done
+        i = j
     return p(waits, 50), p(waits, 99)
 for w, mb in [(0, 1), (2, 16), (5, 32)]:
-    p50, p99 = simulate(w, mb); print(f"window {w} ms, max batch {mb:2d}: latency p50 {p50:6.1f} ms, p99 {p99:6.1f} ms")
+    p50, p99 = simulate(w, mb)
+    print(f"window {w} ms, max batch {mb:2d}: latency p50 {p50:6.1f} ms, p99 {p99:6.1f} ms")
 print("one-at-a-time queues up under load (long p99 tail); a short batch window cuts the tail; a longer window adds wait")
 print(f"\nworked example throughput: unbatched {1000 / 20:.0f}/s vs batched {16 * 1000 / 30:.0f}/s")
 ```

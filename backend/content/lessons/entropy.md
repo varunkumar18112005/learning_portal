@@ -140,7 +140,8 @@ for name, p in preds.items():
 # Temperature controls the entropy of next-token sampling
 logits = np.array([3.0, 1.5, 1.0, 0.2, -1.0])
 for T in (0.2, 0.7, 1.0, 2.0):
-    p = np.exp(logits / T); p /= p.sum()
+    p = np.exp(logits / T)
+    p /= p.sum()
     print(f"T={T}: entropy {entropy(p):.3f} bits, top prob {p.max():.3f}")
 
 # Information gain of the 'free' feature

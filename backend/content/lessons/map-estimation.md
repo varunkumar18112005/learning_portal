@@ -131,7 +131,8 @@ X = np.vander(x, 10, increasing=True)                 # degree-9 polynomial feat
 w_ols = np.linalg.lstsq(X, y, rcond=None)[0]
 lam = 0.1
 w_ridge = np.linalg.solve(X.T @ X + lam * np.eye(X.shape[1]), X.T @ y)
-xt = np.linspace(-1, 1, 200); Xt = np.vander(xt, 10, increasing=True)
+xt = np.linspace(-1, 1, 200)
+Xt = np.vander(xt, 10, increasing=True)
 truth = np.sin(3 * xt)
 print("max |weight|  OLS: %.1f   ridge: %.2f" % (np.abs(w_ols).max(), np.abs(w_ridge).max()))
 print("test RMSE     OLS: %.3f   ridge: %.3f" % (np.sqrt(np.mean((Xt @ w_ols - truth) ** 2)), np.sqrt(np.mean((Xt @ w_ridge - truth) ** 2))))

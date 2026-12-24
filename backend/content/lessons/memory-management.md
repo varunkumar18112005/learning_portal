@@ -124,66 +124,132 @@ A dataset of 50 million rows × 20 numeric features.
 
 The same numbers, an 8–32× difference in memory, purely from representation.
 
-## [python] In code
+## [python] Programs for memory
+
+Exact sizes differ a little between Python versions and computers, so your numbers may not match someone else's.
+
+### How big is an object?
 
 ```python
-import gc, sys, tracemalloc
+import sys
+
+for value in [1, 3.14, "hello", [], [1, 2, 3], {}]:
+    print(repr(value), "->", sys.getsizeof(value), "bytes")
+```
+
+### Two names, one object
+
+```python
+a = [1, 2, 3]
+b = a
+c = a.copy()
+
+print("a and b are the same object:", a is b)
+print("a and c are the same object:", a is c)
+
+b.append(4)
+print(a, c)
+```
+
+```output
+a and b are the same object: True
+a and c are the same object: False
+[1, 2, 3, 4] [1, 2, 3]
+```
+
+Assignment never copies. It only adds another name for the same object.
+
+### When is an object removed?
+
+Python counts how many names point to an object. When the count reaches zero, the memory is freed.
+
+```python
+class Photo:
+    def __init__(self, name):
+        self.name = name
+
+    def __del__(self):
+        print("removed from memory:", self.name)
+
+picture = Photo("beach.jpg")
+same_picture = picture
+
+del picture
+print("one name is left")
+del same_picture
+print("no names are left")
+```
+
+```output
+one name is left
+removed from memory: beach.jpg
+no names are left
+```
+
+### Objects that point to each other
+
+```python
+import gc
+
+class Person:
+    pass
+
+a = Person()
+b = Person()
+a.friend = b
+b.friend = a            # a circle: the count never reaches zero
+
+gc.collect()            # clear older leftovers first
+del a, b
+print("found by the garbage collector:", gc.collect() > 0)
+```
+
+```output
+found by the garbage collector: True
+```
+
+The garbage collector finds such circles by itself from time to time.
+
+### A list compared with a NumPy array
+
+```python
+import sys
 import numpy as np
 
-# Python objects vs NumPy arrays
 n = 1_000_000
-py_list = [float(i) for i in range(n)]
-list_bytes = sys.getsizeof(py_list) + sum(sys.getsizeof(x) for x in py_list[:1000]) * (n / 1000)
-arr64 = np.arange(n, dtype=np.float64)
-arr32 = arr64.astype(np.float32)
-print(f"list of floats ~{list_bytes / 1e6:.0f} MB | float64 array {arr64.nbytes / 1e6:.0f} MB | float32 {arr32.nbytes / 1e6:.0f} MB")
-print("sizes of single objects:", {name: sys.getsizeof(v) for name, v in [("int", 1), ("float", 1.0), ("str", "hello"), ("list", []), ("dict", {})]})
+numbers = list(range(n))
+array = np.arange(n, dtype=np.int32)
 
-# Reference counting
-a = [1, 2, 3]
-print("refcount (includes getrefcount's own arg):", sys.getrefcount(a))
-b = a
-print("after b = a:", sys.getrefcount(a)); del b
-print("after del b:", sys.getrefcount(a))
-
-# Views vs copies
-x = np.arange(10)
-view, copy = x[::2], x[[0, 2, 4]]
-view[0] = 100
-print("x after modifying view:", x[:3], "| shares memory:", np.shares_memory(x, view), np.shares_memory(x, copy))
-
-# In-place operations avoid temporaries
-big = np.ones(5_000_000, dtype=np.float32)
-tracemalloc.start()
-_ = big * 2 + 1                       # creates temporaries
-peak_tmp = tracemalloc.get_traced_memory()[1]; tracemalloc.reset_peak()
-big *= 2; big += 1                    # in place
-peak_inplace = tracemalloc.get_traced_memory()[1]; tracemalloc.stop()
-print(f"peak extra memory: with temporaries {peak_tmp / 1e6:.0f} MB, in-place {peak_inplace / 1e6:.0f} MB")
-
-# A cycle that only the garbage collector can free
-class Node:
-    def __init__(self): self.other = None
-n1, n2 = Node(), Node(); n1.other, n2.other = n2, n1
-del n1, n2
-print("objects collected by gc:", gc.collect())
-
-# Leaky pattern: an ever-growing cache
-cache = {}
-def embed(text):
-    if text not in cache:
-        cache[text] = np.random.default_rng(len(text)).random(384).astype(np.float32)
-    return cache[text]
-for i in range(20_000):
-    embed(f"unique text {i}")
-print(f"cache holds {len(cache):,} vectors ≈ {len(cache) * 384 * 4 / 1e6:.0f} MB — bound it (e.g. lru_cache(maxsize=...))")
-
-# Estimating GPU memory for training (very rough)
-def training_gb(params_billion, bytes_per_param=16):
-    return params_billion * 1e9 * bytes_per_param / 1e9
-for p in (0.125, 1, 7):
-    print(f"{p}B params: ~{training_gb(p):.0f} GB for weights+grads+Adam state (before activations)")
+list_size = sys.getsizeof(numbers) + sum(sys.getsizeof(x) for x in numbers)
+print("list: ", round(list_size / 1_000_000), "MB")
+print("array:", round(array.nbytes / 1_000_000), "MB")
 ```
+
+The list stores a full Python object for every number. The array stores only the 4 bytes of each number.
+
+### Process big data in pieces
+
+```python
+def read_in_pieces(total, size):
+    for start in range(0, total, size):
+        yield range(start, min(start + size, total))
+
+grand_total = 0
+for piece in read_in_pieces(10, 4):
+    print("working on", list(piece))
+    grand_total += sum(piece)
+
+print("total:", grand_total)
+```
+
+```output
+working on [0, 1, 2, 3]
+working on [4, 5, 6, 7]
+working on [8, 9]
+total: 45
+```
+
+Only one piece is in memory at a time.
 
 ## [mistakes] Common mistakes
 

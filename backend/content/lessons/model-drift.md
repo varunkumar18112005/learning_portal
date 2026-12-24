@@ -91,18 +91,26 @@ def sample(n, mean=(0, 0), concept=0.0, prior=None):
     logit = 2 * X[:, 0] - 1.5 * X[:, 1] + concept * (3 * X[:, 1])           # concept term flips the role of x1
     y = (rng.random(n) < 1 / (1 + np.exp(-logit))).astype(int)
     if prior is not None:                                                     # resample to a target prevalence (label shift)
-        pos, neg = np.where(y == 1)[0], np.where(y == 0)[0]; k = int(prior * n)
-        keep = np.r_[rng.choice(pos, k), rng.choice(neg, n - k)]; X, y = X[keep], y[keep]
+        pos, neg = np.where(y == 1)[0], np.where(y == 0)[0]
+        k = int(prior * n)
+        keep = np.r_[rng.choice(pos, k), rng.choice(neg, n - k)]
+        X, y = X[keep], y[keep]
     return X, y
-Xr, yr = sample(5000); model = LogisticRegression().fit(Xr, yr)
+Xr, yr = sample(5000)
+model = LogisticRegression().fit(Xr, yr)
 
 def psi(r, c, bins=10):
-    e = np.quantile(r, np.linspace(0, 1, bins + 1)); e[0], e[-1] = -np.inf, np.inf
-    a = np.histogram(r, e)[0] / len(r) + 1e-4; b = np.histogram(c, e)[0] / len(c) + 1e-4; return float(np.sum((b - a) * np.log(b / a)))
+    e = np.quantile(r, np.linspace(0, 1, bins + 1))
+    e[0], e[-1] = -np.inf, np.inf
+    a = np.histogram(r, e)[0] / len(r) + 1e-4
+    b = np.histogram(c, e)[0] / len(c) + 1e-4
+    return float(np.sum((b - a) * np.log(b / a)))
 def ks(a, b):
-    grid = np.sort(np.r_[a, b]); return float(np.max(np.abs(np.searchsorted(np.sort(a), grid, "right") / len(a) - np.searchsorted(np.sort(b), grid, "right") / len(b))))
+    grid = np.sort(np.r_[a, b])
+    return float(np.max(np.abs(np.searchsorted(np.sort(a), grid, "right") / len(a) - np.searchsorted(np.sort(b), grid, "right") / len(b))))
 def domain_auc(A, B):
-    X = np.r_[A, B]; y = np.r_[np.zeros(len(A)), np.ones(len(B))]
+    X = np.r_[A, B]
+    y = np.r_[np.zeros(len(A)), np.ones(len(B))]
     return float(cross_val_score(GradientBoostingClassifier(n_estimators=50, max_depth=2), X, y, cv=3, scoring="roc_auc").mean())
 
 scenarios = {"no drift": sample(3000), "covariate drift (x0 mean +1)": sample(3000, mean=(1, 0)),
@@ -119,25 +127,35 @@ stream_X, stream_y = map(np.concatenate, zip(sample(3000), sample(3000, concept=
 errors = (model.predict(stream_X) != stream_y).astype(int)
 p_min, s_min, warn_at, drift_at = np.inf, np.inf, None, None
 for i, e in enumerate(errors, 1):
-    p = errors[:i].mean(); s = np.sqrt(p * (1 - p) / i)
-    if i < 100: continue
-    if p + s < p_min + s_min: p_min, s_min = p, s
-    if warn_at is None and p + s > p_min + 2 * s_min: warn_at = i
-    if p + s > p_min + 3 * s_min: drift_at = i; break
+    p = errors[:i].mean()
+    s = np.sqrt(p * (1 - p) / i)
+    if i < 100:
+        continue
+    if p + s < p_min + s_min:
+        p_min, s_min = p, s
+    if warn_at is None and p + s > p_min + 2 * s_min:
+        warn_at = i
+    if p + s > p_min + 3 * s_min:
+        drift_at = i
+        break
 print(f"\nDDM: drift begins at 3000; warning at {warn_at}, drift detected at {drift_at} ({drift_at - 3000} samples later)")
 print("(a warning long before t=3000 is a false alarm from early noise - warnings are a cue to watch, drift is the trigger)")
 
 # Responses: label-shift correction and retraining on a recent window
 Xl, yl = scenarios["label shift (15% positives)"]
-pi_old = yr.mean(); pi_new = 0.15
-p = model.predict_proba(Xl)[:, 1]; odds = p / (1 - p) * (pi_new / (1 - pi_new)) / (pi_old / (1 - pi_old)); p_adj = odds / (1 + odds)
+pi_old = yr.mean()
+pi_new = 0.15
+p = model.predict_proba(Xl)[:, 1]
+odds = p / (1 - p) * (pi_new / (1 - pi_new)) / (pi_old / (1 - pi_old))
+p_adj = odds / (1 + odds)
 print(f"label shift: accuracy {accuracy_score(yl, p > 0.5):.3f} -> after prior correction {accuracy_score(yl, p_adj > 0.5):.3f} "
       f"(train prevalence {pi_old:.2f} -> 0.15)")
 Xc, yc = scenarios["concept drift (x1 role flips)"]
 recent = LogisticRegression().fit(Xc[:1000], yc[:1000])
 print(f"concept drift: old model {accuracy_score(yc[1000:], model.predict(Xc[1000:])):.3f} vs retrained on 1000 recent labels "
       f"{accuracy_score(yc[1000:], recent.predict(Xc[1000:])):.3f}")
-odds = 1 * (0.3 / 0.7) / (0.1 / 0.9); print(f"worked example: p' = {odds / (1 + odds):.3f}")
+odds = 1 * (0.3 / 0.7) / (0.1 / 0.9)
+print(f"worked example: p' = {odds / (1 + odds):.3f}")
 ```
 
 ## [mistakes] Common mistakes

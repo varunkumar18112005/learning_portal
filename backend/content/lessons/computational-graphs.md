@@ -97,7 +97,8 @@ Backward rule at each node: $\text{grad}_{\text{input}} \mathrel{+}= \text{grad}
 
 ```pysnippet
 import torch
-x = torch.tensor(2.0, requires_grad=True); y = torch.tensor(3.0, requires_grad=True)
+x = torch.tensor(2.0, requires_grad=True)
+y = torch.tensor(3.0, requires_grad=True)
 f = (x + y) * y
 f.backward()
 print(x.grad, y.grad)          # tensor(3.) tensor(8.)
@@ -138,46 +139,65 @@ class Value:
         other = other if isinstance(other, Value) else Value(other)
         out = Value(self.data + other.data, (self, other), "+")
         def _backward():
-            self.grad += out.grad; other.grad += out.grad            # add distributes
-        out._backward = _backward; return out
+            self.grad += out.grad
+            other.grad += out.grad            # add distributes
+        out._backward = _backward
+        return out
     __radd__ = __add__
     def __mul__(self, other):
         other = other if isinstance(other, Value) else Value(other)
         out = Value(self.data * other.data, (self, other), "*")
         def _backward():
-            self.grad += other.data * out.grad; other.grad += self.data * out.grad   # multiply swaps
-        out._backward = _backward; return out
+            self.grad += other.data * out.grad
+            other.grad += self.data * out.grad   # multiply swaps
+        out._backward = _backward
+        return out
     __rmul__ = __mul__
-    def __neg__(self): return self * -1
-    def __sub__(self, other): return self + (-other)
+    def __neg__(self):
+        return self * -1
+    def __sub__(self, other):
+        return self + (-other)
     def __pow__(self, k):
         out = Value(self.data ** k, (self,), f"**{k}")
-        def _backward(): self.grad += k * self.data ** (k - 1) * out.grad
-        out._backward = _backward; return out
+        def _backward():
+            self.grad += k * self.data ** (k - 1) * out.grad
+        out._backward = _backward
+        return out
     def sigmoid(self):
-        s = 1 / (1 + math.exp(-self.data)); out = Value(s, (self,), "sigmoid")
-        def _backward(): self.grad += s * (1 - s) * out.grad
-        out._backward = _backward; return out
+        s = 1 / (1 + math.exp(-self.data))
+        out = Value(s, (self,), "sigmoid")
+        def _backward():
+            self.grad += s * (1 - s) * out.grad
+        out._backward = _backward
+        return out
     def relu(self):
         out = Value(max(0.0, self.data), (self,), "relu")
-        def _backward(): self.grad += (self.data > 0) * out.grad
-        out._backward = _backward; return out
+        def _backward():
+            self.grad += (self.data > 0) * out.grad
+        out._backward = _backward
+        return out
     def backward(self):
         order, seen = [], set()
         def build(v):                                               # topological sort
             if v not in seen:
-                seen.add(v); [build(p) for p in v._parents]; order.append(v)
-        build(self); self.grad = 1.0
-        for v in reversed(order): v._backward()
+                seen.add(v)
+                [build(p) for p in v._parents]
+                order.append(v)
+        build(self)
+        self.grad = 1.0
+        for v in reversed(order):
+            v._backward()
 
 # Practice: f = (x + y) * y
 x, y = Value(2), Value(3)
-f = (x + y) * y; f.backward()
+f = (x + y) * y
+f.backward()
 print(f"f = {f.data}, df/dx = {x.grad}, df/dy = {y.grad}   (analytic: y = 3, x + 2y = 8)")
 
 # Worked example: sigmoid(w*x + b)
 x, w, b = Value(2), Value(-1), Value(1)
-L = (w * x + b).sigmoid(); L.backward()
+L = (w * x + b).sigmoid()
+L.backward()
 print(f"L = {L.data:.3f}, dL/dw = {w.grad:.3f}, dL/db = {b.grad:.3f}, dL/dx = {x.grad:.3f}")
 
 # Gradient check against central differences
@@ -194,22 +214,29 @@ for step in range(60):
     loss = sum(((w * xv + b) - yv) ** 2 for xv, yv in data) * (1 / len(data))
     w.grad = b.grad = 0.0                                       # zero gradients!
     loss.backward()
-    w.data -= 0.1 * w.grad; b.data -= 0.1 * b.grad
+    w.data -= 0.1 * w.grad
+    b.data -= 0.1 * b.grad
 print(f"learned w = {w.data:.3f}, b = {b.data:.3f} (true 2, -1); final loss {loss.data:.5f}")
 
 # What goes wrong without zeroing: gradients accumulate across steps
-w2 = Value(0.3); grads = []
+w2 = Value(0.3)
+grads = []
 for step in range(3):
-    loss = (w2 * 2 - 3) ** 2; loss.backward(); grads.append(round(w2.grad, 2))
+    loss = (w2 * 2 - 3) ** 2
+    loss.backward()
+    grads.append(round(w2.grad, 2))
 print("gradient without zeroing over 3 identical steps:", grads, "(should be the same every step)")
 
 # Matmul backward rule check: dL/dW = X^T G, dL/dX = G W^T for L = sum(XW)
 rng = np.random.default_rng(0)
-X, W = rng.normal(size=(4, 3)), rng.normal(size=(3, 2)); G = np.ones((4, 2))
+X, W = rng.normal(size=(4, 3)), rng.normal(size=(3, 2))
+G = np.ones((4, 2))
 num = np.zeros_like(W)
 for i in range(3):
     for j in range(2):
-        Wp, Wm = W.copy(), W.copy(); Wp[i, j] += 1e-6; Wm[i, j] -= 1e-6
+        Wp, Wm = W.copy(), W.copy()
+        Wp[i, j] += 1e-6
+        Wm[i, j] -= 1e-6
         num[i, j] = ((X @ Wp).sum() - (X @ Wm).sum()) / 2e-6
 print("matmul rule X^T G matches numerical gradient:", np.allclose(X.T @ G, num, atol=1e-5))
 ```

@@ -102,12 +102,16 @@ rng = np.random.default_rng(1)
 
 class BM25:
     def __init__(self, docs, k1=1.2, b=0.75):
-        self.toks = [re.findall(r"\w+", d.lower()) for d in docs]; self.k1, self.b = k1, b
-        self.avgdl = np.mean([len(t) for t in self.toks]); self.tf = [Counter(t) for t in self.toks]
-        df = Counter(w for t in self.toks for w in set(t)); N = len(docs)
+        self.toks = [re.findall(r"\w+", d.lower()) for d in docs]
+        self.k1, self.b = k1, b
+        self.avgdl = np.mean([len(t) for t in self.toks])
+        self.tf = [Counter(t) for t in self.toks]
+        df = Counter(w for t in self.toks for w in set(t))
+        N = len(docs)
         self.idf = {w: np.log(1 + (N - n + 0.5) / (n + 0.5)) for w, n in df.items()}
     def scores(self, query):
-        q = re.findall(r"\w+", query.lower()); out = np.zeros(len(self.toks))
+        q = re.findall(r"\w+", query.lower())
+        out = np.zeros(len(self.toks))
         for i, (tf, toks) in enumerate(zip(self.tf, self.toks)):
             norm = self.k1 * (1 - self.b + self.b * len(toks) / self.avgdl)
             out[i] = sum(self.idf.get(w, 0) * tf[w] * (self.k1 + 1) / (tf[w] + norm) for w in q if w in tf)
@@ -123,10 +127,15 @@ docs, label = [], []
 for t, (formal, informal) in topics.items():
     for i in range(40):
         w = [str(x) for x in rng.choice(formal, 3, replace=False)] + ([str(x) for x in rng.choice(informal, 2, replace=False)] if i < 8 else [])
-        w += [str(x) for x in rng.choice(filler, 4)]; rng.shuffle(w); docs.append(" ".join(w)); label.append(t)
+        w += [str(x) for x in rng.choice(filler, 4)]
+        rng.shuffle(w)
+        docs.append(" ".join(w))
+        label.append(t)
 codes = [f"err{4000 + i}" for i in range(40)]
 for i, c in enumerate(codes):
-    t = list(topics)[i % 4]; docs.append(f"{c} {' '.join(topics[t][0][:2])} error troubleshooting"); label.append(c)
+    t = list(topics)[i % 4]
+    docs.append(f"{c} {' '.join(topics[t][0][:2])} error troubleshooting")
+    label.append(c)
 label = np.array(label)
 def make_queries(n_topic, n_code):
     qs = [(" ".join(str(x) for x in rng.choice(topics[t][1], 2, replace=False)) + " help", t) for t in rng.choice(list(topics), n_topic)]
@@ -136,18 +145,23 @@ val, test = make_queries(40, 15), make_queries(80, 25)
 
 bm25 = BM25(docs)
 # 'dense' model = LSA over terms seen in >= 2 documents: like real embedders, it blurs one-off identifiers
-tfidf = TfidfVectorizer(min_df=2).fit(docs); svd = TruncatedSVD(6, random_state=0).fit(tfidf.transform(docs))
+tfidf = TfidfVectorizer(min_df=2).fit(docs)
+svd = TruncatedSVD(6, random_state=0).fit(tfidf.transform(docs))
 unit = lambda M: M / np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-12)
 D = unit(svd.transform(tfidf.transform(docs)))
-def dense_scores(q): return D @ unit(svd.transform(tfidf.transform([q])))[0]
+def dense_scores(q):
+    return D @ unit(svd.transform(tfidf.transform([q])))[0]
 minmax = lambda s: (s - s.min()) / max(s.max() - s.min(), 1e-12)
-def rrf(*ss, k=60): return sum(1 / (k + np.argsort(np.argsort(-s)) + 1) for s in ss)
+def rrf(*ss, k=60):
+    return sum(1 / (k + np.argsort(np.argsort(-s)) + 1) for s in ss)
 
 def evaluate(queries, fuse, K=10):
     recalls = {"topic": [], "code": []}
     for q, rel in queries:
-        s = fuse(bm25.scores(q), dense_scores(q)); top = np.argsort(-s)[:K]
-        n_rel = (label == rel).sum(); recalls["code" if rel.startswith("err") else "topic"].append((label[top] == rel).sum() / min(K, n_rel))
+        s = fuse(bm25.scores(q), dense_scores(q))
+        top = np.argsort(-s)[:K]
+        n_rel = (label == rel).sum()
+        recalls["code" if rel.startswith("err") else "topic"].append((label[top] == rel).sum() / min(K, n_rel))
     return np.mean(recalls["topic"]), np.mean(recalls["code"]), np.mean(recalls["topic"] + recalls["code"])
 
 methods = {"BM25 only": lambda l, d: l, "dense only": lambda l, d: d, "RRF": lambda l, d: rrf(l, d)}
@@ -158,7 +172,8 @@ print("validation recall@10 by alpha (weight on BM25):", {float(a): round(float(
 methods[f"weighted (alpha={best:.1f}, tuned on val)"] = lambda l, d: best * minmax(l) + (1 - best) * minmax(d)
 print(f"\n{'TEST set':36s} {'topic queries':>13s} {'error codes':>12s} {'overall':>8s}")
 for name, f in methods.items():
-    t, c, o = evaluate(test, f); print(f"{name:36s} {t:13.3f} {c:12.3f} {o:8.3f}")
+    t, c, o = evaluate(test, f)
+    print(f"{name:36s} {t:13.3f} {c:12.3f} {o:8.3f}")
 
 print("\nRRF fails on error codes here: the dense ranking of an unknown ID is arbitrary, and documents ranked")
 print("near the top of both lists by chance (zero-score ties) outscore the article BM25 ranked #1. Score fusion tuned on")

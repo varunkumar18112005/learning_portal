@@ -74,7 +74,9 @@ EDA is a detective's first walk through the crime scene: look at everything befo
 ### Quick profile
 
 ```pysnippet
-df.shape; df.dtypes; df.head()
+df.shape
+df.dtypes
+df.head()
 df.describe(include="all").T
 df.isna().mean().sort_values(ascending=False).head(20)
 df.nunique().sort_values()
@@ -153,7 +155,8 @@ df = pd.concat([df, df.sample(40, random_state=0)])     # duplicates
 print("1. shape", df.shape, "| time range", df.signup.min().date(), "->", df.signup.max().date())
 print("2. missing:", df.isna().mean()[df.isna().mean() > 0].round(3).to_dict(), "| duplicates:", df.duplicated().sum(),
       "| invalid tenure:", (df.tenure_m < 0).sum())
-df = df.drop_duplicates(); df.loc[df.tenure_m < 0, "tenure_m"] = np.nan
+df = df.drop_duplicates()
+df.loc[df.tenure_m < 0, "tenure_m"] = np.nan
 print(f"3. churn rate {df.churned.mean():.3f}")
 print("   churn by signup quarter:", df.groupby(df.signup.dt.to_period("Q")).churned.mean().round(3).to_dict())
 print("4. skew:", df[["tenure_m", "monthly_spend", "tickets"]].skew().round(2).to_dict())

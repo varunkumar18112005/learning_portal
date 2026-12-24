@@ -164,14 +164,19 @@ print(f"\nwith 30 irrelevant features: {noisy:.3f}")
 
 # Curse of dimensionality: nearest vs farthest distance ratio
 for dim in [2, 10, 100, 1000]:
-    P = rng.uniform(size=(1000, dim)); query = rng.uniform(size=dim)
+    P = rng.uniform(size=(1000, dim))
+    query = rng.uniform(size=dim)
     dist = np.linalg.norm(P - query, axis=1)
     print(f"dim {dim:4d}: nearest/farthest distance ratio {dist.min() / dist.max():.2f}")
 
 # Vector search: cosine nearest neighbours over 'embeddings' (as in RAG retrieval)
-emb = rng.normal(size=(20_000, 64)); emb /= np.linalg.norm(emb, axis=1, keepdims=True)
-query = emb[123] + 0.05 * rng.normal(size=64); query /= np.linalg.norm(query)
-t0 = time.perf_counter(); top = np.argsort(emb @ query)[::-1][:5]; t_brute = time.perf_counter() - t0
+emb = rng.normal(size=(20_000, 64))
+emb /= np.linalg.norm(emb, axis=1, keepdims=True)
+query = emb[123] + 0.05 * rng.normal(size=64)
+query /= np.linalg.norm(query)
+t0 = time.perf_counter()
+top = np.argsort(emb @ query)[::-1][:5]
+t_brute = time.perf_counter() - t0
 print(f"\nbrute-force cosine top-5 over 20k vectors: {top.tolist()} in {t_brute * 1000:.1f} ms (index 123 should be first)")
 nn = NearestNeighbors(n_neighbors=5, metric="cosine").fit(emb)
 print("sklearn NearestNeighbors agrees:", nn.kneighbors(query[None])[1][0].tolist())

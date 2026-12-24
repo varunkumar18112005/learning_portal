@@ -29,7 +29,7 @@ from ..models import (
 )
 from ..security import get_current_user
 from ..services.progress import LEVELS, compute_streak
-from ..tracks import TRACKS, counts_as_lesson, in_tracks, track_lesson_topics, user_track
+from ..tracks import INTERVIEW_CATEGORIES, RESOURCE_CATEGORIES, TRACKS, counts_as_lesson, in_tracks, track_lesson_topics, user_track
 
 router = APIRouter(prefix="/api", tags=["insights"])
 LEVEL_NAMES = {"not_started": "Not started", "learning": "Learning", "practicing": "Practicing", "proficient": "Proficient", "mastered": "Mastered"}
@@ -306,25 +306,30 @@ def search(q: str = Query(min_length=1, max_length=100), user: User = Depends(ge
             s += 3 if term in hay[0] else 1
         return s
 
+    track = user_track(user)
     results = []
-    for t in db.scalars(select(Topic)):
+    for t in track_lesson_topics(db, track):
         extra = j(t.lesson.tags) + " " + t.lesson.summary if t.lesson else ""
         sc = score(t.title, t.chapter, t.module.title, extra)
         if sc:
             results.append({"type": "concept", "title": t.title, "subtitle": f"{t.module.title} · {t.chapter}", "url": f"/learn/topic/{t.alias_of or t.slug}", "score": sc + (2 if t.has_lesson else 0)})
     for p in db.scalars(select(Project)):
+        if not in_tracks(p.data.get("tracks"), track):
+            continue
         sc = score(p.title, p.summary, j(p.data.get("stack")))
         if sc:
             results.append({"type": "project", "title": p.title, "subtitle": f"{p.tier.title()} project", "url": f"/projects/{p.slug}", "score": sc})
-    for iq in db.scalars(select(InterviewQuestion)):
+    for iq in db.scalars(select(InterviewQuestion).where(InterviewQuestion.category.in_(INTERVIEW_CATEGORIES[track]))):
         sc = score(iq.question, iq.subcategory, iq.category)
         if sc:
             results.append({"type": "interview", "title": iq.question[:140], "subtitle": f"Interview · {iq.subcategory}", "url": f"/interview/question/{iq.slug}", "score": sc})
     for c in db.scalars(select(CodingChallenge)):
+        if not in_tracks(c.data.get("tracks"), track):
+            continue
         sc = score(c.title, c.category, j(c.data.get("tags")))
         if sc:
             results.append({"type": "coding", "title": c.title, "subtitle": f"Coding · {c.category} · {c.difficulty}", "url": f"/coding/{c.slug}", "score": sc})
-    for r in db.scalars(select(Resource)):
+    for r in db.scalars(select(Resource).where(Resource.category.in_(RESOURCE_CATEGORIES[track]))):
         sc = score(r.title, r.description, j(r.tags))
         if sc:
             results.append({"type": "resource", "title": r.title, "subtitle": f"{r.source_type.title()} · {r.category}", "url": r.url, "external": True, "score": sc})
@@ -334,6 +339,6 @@ def search(q: str = Query(min_length=1, max_length=100), user: User = Depends(ge
 
 @router.get("/resources")
 def resources(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    rows = db.scalars(select(Resource).order_by(Resource.category, Resource.title)).all()
+    rows = db.scalars(select(Resource).where(Resource.category.in_(RESOURCE_CATEGORIES[user_track(user)])).order_by(Resource.category, Resource.title)).all()
     return [{"slug": r.slug, "title": r.title, "url": r.url, "category": r.category, "source_type": r.source_type,
              "description": r.description, "tags": r.tags} for r in rows]

@@ -80,8 +80,10 @@ import torch, open_clip
 model, _, preprocess = open_clip.create_model_and_transforms("ViT-B-32", pretrained="laion2b_s34b_b79k")
 tokenizer = open_clip.get_tokenizer("ViT-B-32")
 with torch.no_grad():
-    img = model.encode_image(preprocess(pil_image).unsqueeze(0)); img /= img.norm(dim=-1, keepdim=True)
-    txt = model.encode_text(tokenizer([f"a photo of a {c}" for c in classes])); txt /= txt.norm(dim=-1, keepdim=True)
+    img = model.encode_image(preprocess(pil_image).unsqueeze(0))
+    img /= img.norm(dim=-1, keepdim=True)
+    txt = model.encode_text(tokenizer([f"a photo of a {c}" for c in classes]))
+    txt /= txt.norm(dim=-1, keepdim=True)
 probs = (100 * img @ txt.T).softmax(-1)          # zero-shot class probabilities
 ```
 
@@ -99,17 +101,21 @@ from sklearn.neural_network import MLPClassifier
 from sklearn.linear_model import LogisticRegression
 
 rng = np.random.default_rng(0)
-X, y = load_digits(return_X_y=True); X = X / 16
-idx = rng.permutation(len(y)); tr, te = idx[:1200], idx[1200:]
+X, y = load_digits(return_X_y=True)
+X = X / 16
+idx = rng.permutation(len(y))
+tr, te = idx[:1200], idx[1200:]
 
 # Three embedding 'models': raw pixels, PCA (unsupervised), and the hidden layer of a trained network (supervised)
 mlp = MLPClassifier(hidden_layer_sizes=(32,), max_iter=600, random_state=0).fit(X[tr], y[tr])
 pca = PCA(16, random_state=0).fit(X[tr])
 embedders = {"raw pixels (64-d)": lambda A: A, "PCA (16-d)": pca.transform,
              "MLP hidden layer (32-d)": lambda A: np.maximum(A @ mlp.coefs_[0] + mlp.intercepts_[0], 0)}
-def normalize(E): return E / (np.linalg.norm(E, axis=1, keepdims=True) + 1e-9)
+def normalize(E):
+    return E / (np.linalg.norm(E, axis=1, keepdims=True) + 1e-9)
 def recall_at_k(Eq, yq, Eg, yg, k):
-    sims = normalize(Eq) @ normalize(Eg).T; top = np.argsort(-sims, 1)[:, :k]
+    sims = normalize(Eq) @ normalize(Eg).T
+    top = np.argsort(-sims, 1)[:, :k]
     return np.mean([(yg[t] == c).any() for t, c in zip(top, yq)])
 print(f"{'embedding':26s} {'R@1':>6s} {'R@5':>6s} {'linear probe acc':>17s}")
 for name, f in embedders.items():
@@ -122,15 +128,18 @@ print("LINEARLY separable (best probe). On real photos the choice of embedding m
 
 # Near-duplicate detection: slightly brightened/noised copies vs genuinely different images of the same digit
 f = embedders["MLP hidden layer (32-d)"]
-base = X[te[:100]]; dup = np.clip(base * 1.1 + rng.normal(0, 0.05, base.shape), 0, 1)
+base = X[te[:100]]
+dup = np.clip(base * 1.1 + rng.normal(0, 0.05, base.shape), 0, 1)
 same_class_other = np.array([X[tr][y[tr] == c][0] for c in y[te[:100]]])
-sim_dup = np.sum(normalize(f(base)) * normalize(f(dup)), 1); sim_other = np.sum(normalize(f(base)) * normalize(f(same_class_other)), 1)
+sim_dup = np.sum(normalize(f(base)) * normalize(f(dup)), 1)
+sim_other = np.sum(normalize(f(base)) * normalize(f(same_class_other)), 1)
 print(f"\nduplicate pairs cos {sim_dup.mean():.3f} (min {sim_dup.min():.3f}); same-digit different images {sim_other.mean():.3f}")
 for thr in (0.95, 0.99):
     print(f"threshold {thr}: flags {np.mean(sim_dup > thr):.0%} of true duplicates and {np.mean(sim_other > thr):.0%} of different images")
 
 # CLIP-style zero-shot: 'text' prototypes live in the same space (here: class-mean embeddings stand in for text embeddings)
-E = normalize(f(X[tr])); prototypes = normalize(np.stack([E[y[tr] == c].mean(0) for c in range(10)]))
+E = normalize(f(X[tr]))
+prototypes = normalize(np.stack([E[y[tr] == c].mean(0) for c in range(10)]))
 logits = 100 * normalize(f(X[te])) @ prototypes.T
 print(f"\nprototype ('zero-shot'-style) classification accuracy: {np.mean(logits.argmax(1) == y[te]):.3f}")
 print("(real CLIP uses text-encoder embeddings of prompts like 'a photo of a {class}' as these prototypes)")

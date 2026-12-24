@@ -153,60 +153,131 @@ Flask apps are **WSGI** applications. Serve with `gunicorn -w 4 -b 0.0.0.0:8000 
 4. `POST /api/v1/classify` does the same but returns JSON for programmatic clients.
 5. Tests use `app.test_client()` with a tiny test image; production runs `gunicorn -w 2 "demo:create_app()"` in Docker.
 
-## [python] In code
+## [python] Programs for Flask
+
+Flask is not available in the browser. To run these on your computer, first install it with `pip install flask`.
+
+### The smallest website
+
+```pysnippet
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.get("/")
+def home():
+    return "Hello from Flask!"
+
+if __name__ == "__main__":
+    app.run(debug=True)         # then open http://127.0.0.1:5000
+```
+
+The programs below use Flask's **test client**. It calls your app without starting a server, so you can see the replies straight away.
+
+### Routes with a value in the address
 
 ```python
-from flask import Blueprint, Flask, current_app, jsonify, request
+from flask import Flask
 
-class TinyModel:
-    """Stand-in for a trained model: predicts the sum of the features > 1."""
-    version = "tiny-0.1"
-    def predict(self, rows):
-        return [int(sum(r) > 1.0) for r in rows]
+app = Flask(__name__)
 
-api = Blueprint("api", __name__, url_prefix="/api/v1")
+@app.get("/")
+def home():
+    return "Welcome"
 
-@api.get("/health")
-def health():
-    return jsonify(status="ok", model=current_app.extensions["model"].version)
+@app.get("/hello/<name>")
+def hello(name):
+    return f"Hello {name}"
 
-@api.post("/predict")
-def predict():
-    data = request.get_json(silent=True) or {}
-    feats = data.get("features")
-    if not isinstance(feats, list) or not all(isinstance(x, (int, float)) for x in feats):
-        return jsonify(error="'features' must be a list of numbers"), 400
-    if len(feats) > current_app.config["MAX_FEATURES"]:
-        return jsonify(error="too many features"), 413
-    pred = current_app.extensions["model"].predict([feats])[0]
-    return jsonify(prediction=pred, model_version=current_app.extensions["model"].version)
-
-@api.get("/models/<model_id>")
-def get_model(model_id):
-    page = request.args.get("page", 1, type=int)
-    return jsonify(model_id=model_id, page=page)
-
-def create_app(config=None):
-    app = Flask(__name__)
-    app.config.update({"MAX_FEATURES": 100, **(config or {})})
-    app.extensions["model"] = TinyModel()          # load once per process
-    app.register_blueprint(api)
-
-    @app.errorhandler(404)
-    def not_found(_):
-        return jsonify(error="not found"), 404
-    return app
-
-app = create_app({"TESTING": True})
 client = app.test_client()
-print(client.get("/api/v1/health").get_json())
-r = client.post("/api/v1/predict", json={"features": [0.4, 0.9]})
-print(r.status_code, r.get_json())
-r = client.post("/api/v1/predict", json={"features": "oops"})
-print(r.status_code, r.get_json())
-print(client.get("/api/v1/models/bert?page=3").get_json())
-print(client.get("/nope").status_code, client.get("/nope").get_json())
+print(client.get("/").text)
+print(client.get("/hello/Asha").text)
+print(client.get("/nothing-here").status_code)
 ```
+
+```output
+Welcome
+Hello Asha
+404
+```
+
+### Return JSON
+
+```python
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+products = [{"name": "pen", "price": 10}, {"name": "bag", "price": 750}]
+
+@app.get("/products")
+def list_products():
+    limit = request.args.get("max_price", type=int)
+    if limit is None:
+        return jsonify(products)
+    return jsonify([p for p in products if p["price"] <= limit])
+
+client = app.test_client()
+print(client.get("/products").get_json())
+print(client.get("/products?max_price=100").get_json())
+```
+
+```output
+[{'name': 'pen', 'price': 10}, {'name': 'bag', 'price': 750}]
+[{'name': 'pen', 'price': 10}]
+```
+
+### Receive data and check it
+
+```python
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+@app.post("/bmi")
+def bmi():
+    data = request.get_json(silent=True) or {}
+    weight = data.get("weight")
+    height = data.get("height")
+    if not weight or not height:
+        return jsonify(error="weight and height are required"), 400
+    return jsonify(bmi=round(weight / height ** 2, 1))
+
+client = app.test_client()
+
+reply = client.post("/bmi", json={"weight": 60, "height": 1.65})
+print(reply.status_code, reply.get_json())
+
+reply = client.post("/bmi", json={"weight": 60})
+print(reply.status_code, reply.get_json())
+```
+
+```output
+200 {'bmi': 22.0}
+400 {'error': 'weight and height are required'}
+```
+
+### Show an HTML page
+
+```python
+from flask import Flask, render_template_string
+
+app = Flask(__name__)
+page = """<h1>Shopping list</h1>
+<ul>{% for item in items %}<li>{{ item }}</li>{% endfor %}</ul>"""
+
+@app.get("/list")
+def shopping_list():
+    return render_template_string(page, items=["milk", "bread"])
+
+print(app.test_client().get("/list").text)
+```
+
+```output
+<h1>Shopping list</h1>
+<ul><li>milk</li><li>bread</li></ul>
+```
+
+In a real project, the HTML goes in a file inside the `templates` folder and you call `render_template("list.html", items=...)`.
 
 ## [mistakes] Common mistakes
 

@@ -74,7 +74,8 @@ High resolution → tiling/sliding windows with overlap; output upsampling; mask
 ```pysnippet
 import torch, segmentation_models_pytorch as smp
 model = smp.Unet("resnet34", encoder_weights="imagenet", classes=1)
-dice = smp.losses.DiceLoss(mode="binary"); bce = torch.nn.BCEWithLogitsLoss()
+dice = smp.losses.DiceLoss(mode="binary")
+bce = torch.nn.BCEWithLogitsLoss()
 loss = bce(model(x), y) + dice(model(x), y)
 # SAM: from segment_anything import sam_model_registry, SamPredictor; predictor.predict(point_coords=..., box=...)
 ```
@@ -93,30 +94,42 @@ rng = np.random.default_rng(0)
 
 def make_scene(n=64):
     """Textured background with a few small 'lesions' (rare foreground, ~2% of pixels)."""
-    yy, xx = np.mgrid[:n, :n]; mask = np.zeros((n, n), bool)
+    yy, xx = np.mgrid[:n, :n]
+    mask = np.zeros((n, n), bool)
     for _ in range(rng.integers(2, 4)):
-        cx, cy, r = rng.integers(6, n - 6), rng.integers(6, n - 6), rng.integers(2, 5); mask |= (xx - cx) ** 2 + (yy - cy) ** 2 <= r ** 2
-    img = 0.4 + 0.15 * np.sin(xx / 3) * np.cos(yy / 4) + rng.normal(0, 0.12, (n, n)); img[mask] += 0.25
+        cx, cy, r = rng.integers(6, n - 6), rng.integers(6, n - 6), rng.integers(2, 5)
+        mask |= (xx - cx) ** 2 + (yy - cy) ** 2 <= r ** 2
+    img = 0.4 + 0.15 * np.sin(xx / 3) * np.cos(yy / 4) + rng.normal(0, 0.12, (n, n))
+    img[mask] += 0.25
     return img, mask
-train = [make_scene() for _ in range(20)]; test = [make_scene() for _ in range(10)]
+train = [make_scene() for _ in range(20)]
+test = [make_scene() for _ in range(10)]
 
 def features(img):                       # per-pixel features from 5x5 neighbourhoods (a stand-in for a CNN encoder)
     w = sliding_window_view(np.pad(img, 2, mode="reflect"), (5, 5))
     return np.stack([img, w.mean((-1, -2)), w.std((-1, -2)), w.max((-1, -2)), img - w.mean((-1, -2))], -1).reshape(-1, 5)
 def metrics(pred, gt):
-    tp = (pred & gt).sum(); fp = (pred & ~gt).sum(); fn = (~pred & gt).sum(); tn = (~pred & ~gt).sum()
-    iou_fg = tp / (tp + fp + fn) if tp + fp + fn else 1.0; iou_bg = tn / (tn + fp + fn)
+    tp = (pred & gt).sum()
+    fp = (pred & ~gt).sum()
+    fn = (~pred & gt).sum()
+    tn = (~pred & ~gt).sum()
+    iou_fg = tp / (tp + fp + fn) if tp + fp + fn else 1.0
+    iou_bg = tn / (tn + fp + fn)
     return {"pixel acc": (tp + tn) / gt.size, "fg IoU": iou_fg, "mIoU": (iou_fg + iou_bg) / 2, "Dice": 2 * tp / (2 * tp + fp + fn) if tp + fp + fn else 1.0}
 
-X = np.concatenate([features(i) for i, _ in train]); Y = np.concatenate([m.ravel() for _, m in train]).astype(float)
-mu, sd = X.mean(0), X.std(0); Xn = (X - mu) / sd; Xn = np.c_[Xn, np.ones(len(Xn))]
+X = np.concatenate([features(i) for i, _ in train])
+Y = np.concatenate([m.ravel() for _, m in train]).astype(float)
+mu, sd = X.mean(0), X.std(0)
+Xn = (X - mu) / sd
+Xn = np.c_[Xn, np.ones(len(Xn))]
 print(f"foreground fraction in training pixels: {Y.mean():.3f}")
 
 def train_pixel_classifier(loss, steps=400, lr=0.5):
     w = np.zeros(Xn.shape[1])
     for _ in range(steps):
         p = 1 / (1 + np.exp(-Xn @ w))
-        if loss == "bce": grad = Xn.T @ (p - Y) / len(Y)
+        if loss == "bce":
+            grad = Xn.T @ (p - Y) / len(Y)
         else:                                                                    # soft Dice loss gradient
             inter, denom = (p * Y).sum(), p.sum() + Y.sum()
             dL_dp = -(2 * Y * denom - 2 * inter) / denom ** 2
@@ -124,7 +137,8 @@ def train_pixel_classifier(loss, steps=400, lr=0.5):
         w -= lr * grad if loss == "bce" else 2000 * lr * grad
     return w
 def evaluate(pred_fn):
-    ms = [metrics(pred_fn(img), m) for img, m in test]; return {k: np.mean([m[k] for m in ms]) for k in ms[0]}
+    ms = [metrics(pred_fn(img), m) for img, m in test]
+    return {k: np.mean([m[k] for m in ms]) for k in ms[0]}
 
 results = {"all background": evaluate(lambda img: np.zeros(img.shape, bool))}
 for loss in ("bce", "dice"):
@@ -138,15 +152,23 @@ for name, r in results.items():
 w = train_pixel_classifier("dice")
 def predict_clean(img, min_area=6):
     pred = (1 / (1 + np.exp(-np.c_[(features(img) - mu) / sd, np.ones(img.size)] @ w)) > 0.5).reshape(img.shape)
-    lab = np.zeros(pred.shape, int); cur = 0
+    lab = np.zeros(pred.shape, int)
+    cur = 0
     for y0, x0 in zip(*np.nonzero(pred)):
-        if lab[y0, x0]: continue
-        cur += 1; stack = [(y0, x0)]; lab[y0, x0] = cur
+        if lab[y0, x0]:
+            continue
+        cur += 1
+        stack = [(y0, x0)]
+        lab[y0, x0] = cur
         while stack:
             y, x = stack.pop()
             for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
-                if 0 <= ny < pred.shape[0] and 0 <= nx < pred.shape[1] and pred[ny, nx] and not lab[ny, nx]: lab[ny, nx] = cur; stack.append((ny, nx))
-    sizes = np.bincount(lab.ravel()); keep = sizes >= min_area; keep[0] = False
+                if 0 <= ny < pred.shape[0] and 0 <= nx < pred.shape[1] and pred[ny, nx] and not lab[ny, nx]:
+                    lab[ny, nx] = cur
+                    stack.append((ny, nx))
+    sizes = np.bincount(lab.ravel())
+    keep = sizes >= min_area
+    keep[0] = False
     return keep[lab]
 r = evaluate(predict_clean)
 print(f"{'dice + remove specks < 6 px':28s} {r['pixel acc']:9.3f} {r['fg IoU']:7.3f} {r['mIoU']:6.3f} {r['Dice']:6.3f}")

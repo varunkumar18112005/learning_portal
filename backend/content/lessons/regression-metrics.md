@@ -144,7 +144,8 @@ best_mse = cands[np.argmin([np.mean((t - c) ** 2) for c in cands])]
 print(f"\nbest constant for MAE {best_mae:.1f} (median {np.median(t):.1f}); for MSE {best_mse:.1f} (mean {t.mean():.1f})")
 
 # MAPE breaks with small actuals: daily demand for low-volume items
-actual = rng.poisson(1.5, 1000).astype(float); pred = np.full(1000, 1.5)
+actual = rng.poisson(1.5, 1000).astype(float)
+pred = np.full(1000, 1.5)
 nz = actual > 0
 print(f"\nlow-volume demand: MAE {mean_absolute_error(actual, pred):.2f}, WAPE {np.abs(actual - pred).sum() / actual.sum():.1%}, "
       f"MAPE (non-zero days only) {mean_absolute_percentage_error(actual[nz], pred[nz]):.1%}, zero days {(~nz).sum()}")
@@ -161,7 +162,8 @@ for name, f in [("seasonal naive", naive), ("regression model", model_pred)]:
     print(f"{name:16s}: MAE {mean_absolute_error(test, f):.2f}, MASE {mean_absolute_error(test, f) / season_mae:.2f}, R2 {r2_score(test, f):.3f}")
 
 # Asymmetric costs: stock-outs cost 4x more than over-stock -> forecast the 80th percentile
-X = rng.uniform(0, 10, (4000, 1)); yq = 20 + 5 * X[:, 0] + rng.gamma(2, 4, 4000)
+X = rng.uniform(0, 10, (4000, 1))
+yq = 20 + 5 * X[:, 0] + rng.gamma(2, 4, 4000)
 X_tr, X_te, y_tr, y_te = train_test_split(X, yq, test_size=0.3, random_state=0)
 tau = 4 / (4 + 1)
 mean_model = GradientBoostingRegressor(random_state=0).fit(X_tr, y_tr)

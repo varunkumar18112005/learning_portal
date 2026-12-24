@@ -161,60 +161,136 @@ A notebook has cells for loading data, feature engineering, training and evaluat
 4. The notebook becomes `from mlproj.features import add_features` — exploration stays in notebooks, logic lives in tested modules.
 5. The FastAPI app imports the same `features` module, guaranteeing training and serving use identical preprocessing.
 
-## [python] In code
+## [python] Programs for modules and packages
+
+### Import a module that comes with Python
 
 ```python
-import importlib, os, sys, tempfile, textwrap
+import math
+from datetime import date
+
+print(math.sqrt(49))
+print(math.pi)
+print(date(2025, 1, 26).strftime("%d %B %Y"))
+```
+
+```output
+7.0
+3.141592653589793
+26 January 2025
+```
+
+`import math` brings in the whole module. `from datetime import date` brings in one name.
+
+### Give a module a short name
+
+```python
+import statistics as st
+
+print(st.mean([10, 20, 30]))
+print(st.median([5, 1, 9]))
+```
+
+```output
+20
+5
+```
+
+### Make and use your own module
+
+A module is just a `.py` file. This program first creates the file, then imports it. In your own project you would type the two files yourself.
+
+```python
+import sys
 from pathlib import Path
 
-# Build a tiny package on disk and import it
-root = Path(tempfile.mkdtemp())
-pkg = root / "mlproj"
-pkg.mkdir()
-(pkg / "__init__.py").write_text(textwrap.dedent('''
-    """mlproj: a tiny example package."""
-    from .features import normalize
-    __all__ = ["normalize"]
-    print("  (mlproj/__init__.py executed)")
-'''), encoding="utf-8")
-(pkg / "features.py").write_text(textwrap.dedent('''
-    def normalize(values):
-        lo, hi = min(values), max(values)
-        return [(v - lo) / (hi - lo) for v in values]
+# File 1: shop.py
+Path("shop.py").write_text('''
+TAX = 18
 
-    if __name__ == "__main__":
-        print("running features.py as a script")
-'''), encoding="utf-8")
-(pkg / "train.py").write_text(textwrap.dedent('''
-    from .features import normalize          # relative import
+def add_tax(price):
+    return price + price * TAX / 100
+''')
 
-    def main():
-        return normalize([10, 20, 30])
-'''), encoding="utf-8")
+sys.path.insert(0, ".")     # look for modules in this folder
 
-sys.path.insert(0, str(root))
-import mlproj                                     # runs __init__ once
-import mlproj                                     # cached: no second print
-from mlproj.train import main
-print("normalize via package API:", mlproj.normalize([1, 2, 3]))
-print("train.main():", main())
-print("cached in sys.modules:", "mlproj.features" in sys.modules)
-print("module __name__ when imported:", mlproj.features.__name__)
+# File 2: main.py
+import shop
 
-# Inspect where modules come from
-import json, collections
-print("json loaded from:", Path(json.__file__).parent.name, "| collections is a package:", hasattr(collections, "__path__"))
+print(shop.TAX)
+print(shop.add_tax(200))
+```
 
-# Shadowing demo: a local file named like a stdlib module wins on sys.path
-shadow_dir = Path(tempfile.mkdtemp())
-(shadow_dir / "statistics.py").write_text("def mean(x):\n    return 'shadowed!'\n", encoding="utf-8")
-sys.path.insert(0, str(shadow_dir))
-sys.modules.pop("statistics", None)
-import statistics
-print("statistics.mean([1, 2, 3]) ->", statistics.mean([1, 2, 3]), "(a local file shadowed the stdlib)")
-sys.path.remove(str(shadow_dir)); sys.modules.pop("statistics", None)
-import statistics
-print("after removing the shadow:", statistics.mean([1, 2, 3]))
+```output
+18
+236.0
+```
+
+### Make a package
+
+A package is a folder of modules with an `__init__.py` file.
+
+```python
+import sys
+from pathlib import Path
+
+folder = Path("school")
+folder.mkdir(exist_ok=True)
+(folder / "__init__.py").write_text("")
+(folder / "marks.py").write_text('''
+def average(marks):
+    return sum(marks) / len(marks)
+''')
+(folder / "people.py").write_text('''
+def greet(name):
+    return "Hello " + name
+''')
+
+sys.path.insert(0, ".")
+
+from school.marks import average
+from school import people
+
+print(average([70, 80, 90]))
+print(people.greet("Asha"))
+```
+
+```output
+80.0
+Hello Asha
+```
+
+### Run code only when the file is started directly
+
+```python
+def add(a, b):
+    return a + b
+
+if __name__ == "__main__":
+    print("started directly")
+    print(add(2, 3))
+```
+
+```output
+started directly
+5
+```
+
+When another file imports this one, the part under `if __name__ == "__main__":` is skipped.
+
+### See what a module offers
+
+```python
+import random
+
+names = [name for name in dir(random) if not name.startswith("_")]
+print("choice" in names, "shuffle" in names)
+print(random.choice.__doc__)
+```
+
+```output
+True True
+Choose a random element from a non-empty sequence.
 ```
 
 ## [mistakes] Common mistakes

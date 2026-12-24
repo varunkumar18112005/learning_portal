@@ -121,8 +121,10 @@ class Block(nn.Module):
         self.attn = nn.MultiheadAttention(d, h, batch_first=True)
         self.mlp = nn.Sequential(nn.Linear(d, 4 * d), nn.GELU(), nn.Linear(4 * d, d))
     def forward(self, x):
-        n = x.size(1); mask = torch.triu(torch.ones(n, n, dtype=torch.bool), 1)
-        a = self.ln1(x); x = x + self.attn(a, a, a, attn_mask=mask, need_weights=False)[0]
+        n = x.size(1)
+        mask = torch.triu(torch.ones(n, n, dtype=torch.bool), 1)
+        a = self.ln1(x)
+        x = x + self.attn(a, a, a, attn_mask=mask, need_weights=False)[0]
         return x + self.mlp(self.ln2(x))
 ```
 
@@ -144,31 +146,42 @@ import numpy as np
 rng = np.random.default_rng(0)
 
 def softmax(z):
-    z = z - z.max(-1, keepdims=True); e = np.exp(z); return e / e.sum(-1, keepdims=True)
+    z = z - z.max(-1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(-1, keepdims=True)
 def layer_norm(x, g, b, eps=1e-5):
     return g * (x - x.mean(-1, keepdims=True)) / np.sqrt(x.var(-1, keepdims=True) + eps) + b
 def gelu(x):
     return 0.5 * x * (1 + np.tanh(np.sqrt(2 / np.pi) * (x + 0.044715 * x ** 3)))
 
 def sinusoidal_positions(n, d):
-    pos = np.arange(n)[:, None]; i = np.arange(d // 2)[None]
+    pos = np.arange(n)[:, None]
+    i = np.arange(d // 2)[None]
     ang = pos / 10000 ** (2 * i / d)
-    pe = np.zeros((n, d)); pe[:, 0::2], pe[:, 1::2] = np.sin(ang), np.cos(ang); return pe
+    pe = np.zeros((n, d))
+    pe[:, 0::2], pe[:, 1::2] = np.sin(ang), np.cos(ang)
+    return pe
 
 class TinyGPT:
     def __init__(self, vocab=50, d=32, heads=4, layers=2, ctx=64, seed=0):
-        r = np.random.default_rng(seed); s = 0.02
-        self.tok = r.normal(0, s, (vocab, d)); self.pos = sinusoidal_positions(ctx, d); self.h = heads
+        r = np.random.default_rng(seed)
+        s = 0.02
+        self.tok = r.normal(0, s, (vocab, d))
+        self.pos = sinusoidal_positions(ctx, d)
+        self.h = heads
         self.blocks = [dict(ln1=(np.ones(d), np.zeros(d)), ln2=(np.ones(d), np.zeros(d)),
                             Wqkv=r.normal(0, s, (d, 3 * d)), Wo=r.normal(0, s / np.sqrt(2 * layers), (d, d)),
                             W1=r.normal(0, s, (d, 4 * d)), W2=r.normal(0, s / np.sqrt(2 * layers), (4 * d, d)))
                        for _ in range(layers)]
         self.lnf = (np.ones(d), np.zeros(d))
     def attention(self, x, blk, cache=None, causal=True):
-        n, d = x.shape; dk = d // self.h
+        n, d = x.shape
+        dk = d // self.h
         q, k, v = np.split(x @ blk["Wqkv"], 3, axis=-1)
         if cache is not None:                        # KV cache: append this step's keys/values
-            cache["k"].append(k); cache["v"].append(v); k, v = np.vstack(cache["k"]), np.vstack(cache["v"])
+            cache["k"].append(k)
+            cache["v"].append(v)
+            k, v = np.vstack(cache["k"]), np.vstack(cache["v"])
         m = k.shape[0]
         split = lambda t: t.reshape(len(t), self.h, dk).transpose(1, 0, 2)
         scores = split(q) @ split(k).transpose(0, 2, 1) / np.sqrt(dk)              # (heads, n, m)
@@ -189,7 +202,8 @@ print("logits shape:", logits.shape, "| initial next-token loss ~ ln(50) =", rou
       "| actual:", round(float(-np.mean(np.log(softmax(logits)[np.arange(9), ids[1:]]))), 2))
 
 # 1) Causality: changing a later token does not change earlier outputs
-ids2 = ids.copy(); ids2[7] = (ids2[7] + 1) % 50
+ids2 = ids.copy()
+ids2[7] = (ids2[7] + 1) % 50
 diff = np.abs(model.forward(ids) - model.forward(ids2)).max(axis=1)
 print("max change in logits per position after editing token 7:", " ".join(f"{d:.1e}" for d in diff))
 print("positions 0-6 are exactly unchanged; positions 7-9 can see token 7")

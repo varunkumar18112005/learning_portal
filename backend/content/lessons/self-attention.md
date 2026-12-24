@@ -227,7 +227,9 @@ def multi_head(X, Wq, Wk, Wv, Wo, h, causal=False):
     return heads.transpose(1, 0, 2).reshape(n, d) @ Wo, A
 
 # The worked example from the lesson
-Q = np.array([[1., 0], [0, 1], [1, 1]]); K = np.array([[0., 1], [1, 1], [1, 0]]); V = np.array([[1., 0], [0, 2], [3, 1]])
+Q = np.array([[1., 0], [0, 1], [1, 1]])
+K = np.array([[0., 1], [1, 1], [1, 0]])
+V = np.array([[1., 0], [0, 2], [3, 1]])
 A = softmax(Q @ K.T / np.sqrt(2))
 print("weights for 'sat':", np.round(A[2], 3), " output:", np.round(A[2] @ V, 3))
 

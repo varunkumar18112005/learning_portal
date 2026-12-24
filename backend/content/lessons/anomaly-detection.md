@@ -147,7 +147,8 @@ anoms = np.vstack([
     np.column_stack([rng.normal(3, 0.4, 15), rng.normal(3.5, 0.5, 15), rng.poisson(15, 15), rng.gamma(2, 3, 15)]),  # night + high velocity
     np.column_stack([rng.normal(4.5, 0.4, 15), rng.normal(19, 2, 15), rng.poisson(1, 15), rng.gamma(2, 150, 15)]),  # far away
 ])
-X = np.vstack([normal, anoms]); y = np.r_[np.zeros(n_normal), np.ones(len(anoms))]
+X = np.vstack([normal, anoms])
+y = np.r_[np.zeros(n_normal), np.ones(len(anoms))]
 Xs = StandardScaler().fit_transform(X)
 print(f"{len(X)} transactions, {int(y.sum())} anomalies ({y.mean():.1%})")
 
@@ -156,7 +157,8 @@ def precision_at_k(scores, k=50):
     return y[top].mean()
 
 # Baseline: robust z-score of each feature, take the max
-med = np.median(X, axis=0); mad = np.median(np.abs(X - med), axis=0) * 1.4826
+med = np.median(X, axis=0)
+mad = np.median(np.abs(X - med), axis=0) * 1.4826
 robust_z = np.max(np.abs((X - med) / mad), axis=1)
 
 scores = {

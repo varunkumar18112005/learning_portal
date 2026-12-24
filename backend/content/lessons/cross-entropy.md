@@ -147,14 +147,18 @@ with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
 print("naive:", naive, " stable:", round(cross_entropy_from_logits(z, np.array([1])), 3))
 
 # Gradient = softmax - onehot (check numerically)
-z = np.array([[0.5, 2.0, -1.0]]); y = np.array([1])
+z = np.array([[0.5, 2.0, -1.0]])
+y = np.array([1])
 q = np.exp(log_softmax(z))
 num = np.array([(cross_entropy_from_logits(z + 1e-5 * np.eye(3)[k], y) - cross_entropy_from_logits(z - 1e-5 * np.eye(3)[k], y)) / 2e-5 for k in range(3)])
 print("analytic grad:", (q - np.eye(3)[y]).round(4), " numeric:", num.round(4))
 
 # H(p, q) = H(p) + KL(p || q)
-p = np.array([0.5, 0.3, 0.2]); qd = np.array([0.4, 0.4, 0.2])
-H = -(p * np.log(p)).sum(); CE = -(p * np.log(qd)).sum(); KL = (p * np.log(p / qd)).sum()
+p = np.array([0.5, 0.3, 0.2])
+qd = np.array([0.4, 0.4, 0.2])
+H = -(p * np.log(p)).sum()
+CE = -(p * np.log(qd)).sum()
+KL = (p * np.log(p / qd)).sum()
 print(f"H={H:.4f}  CE={CE:.4f}  H+KL={H + KL:.4f}")
 
 # Perplexity of a toy language model

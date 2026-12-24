@@ -9,6 +9,7 @@ export interface User {
   profile: {
     skill_level: Difficulty;
     target_role: string;
+    needs_goal: boolean;
     track: "ai-engineer" | "data-analyst";
     schedule_months: number;
     weekly_goal_hours: number;

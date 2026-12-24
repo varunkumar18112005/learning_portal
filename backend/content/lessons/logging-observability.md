@@ -68,9 +68,12 @@ tracer = trace.get_tracer("rag-service")
 with tracer.start_as_current_span("rag.request") as span:
     span.set_attribute("request.id", rid)
     with tracer.start_as_current_span("retrieval.search") as s:
-        docs = index.search(q, k=8); s.set_attribute("retrieval.k", 8); s.set_attribute("retrieval.top_score", docs[0].score)
+        docs = index.search(q, k=8)
+        s.set_attribute("retrieval.k", 8)
+        s.set_attribute("retrieval.top_score", docs[0].score)
     with tracer.start_as_current_span("llm.generate") as s:
-        resp = llm(prompt); s.set_attribute("gen_ai.usage.input_tokens", resp.usage.input_tokens)
+        resp = llm(prompt)
+        s.set_attribute("gen_ai.usage.input_tokens", resp.usage.input_tokens)
 # prometheus_client: Histogram("predict_latency_seconds", buckets=(.01,.025,.05,.1,.25,.5,1,2.5))
 ```
 
@@ -84,37 +87,55 @@ SLO 99.9% → budget 0.1%. If the last hour's error rate is 1.44%, burn rate = 1
 import json, re, time, uuid, random
 import numpy as np
 
-random.seed(1); rng = np.random.default_rng(1)
+random.seed(1)
+rng = np.random.default_rng(1)
 
 # 1) Structured logging with correlation IDs and PII redaction
 PII = [(re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "<email>"), (re.compile(r"\b\d{3}[- ]?\d{3}[- ]?\d{4}\b"), "<phone>")]
 def redact(text):
-    for pat, repl in PII: text = pat.sub(repl, text)
+    for pat, repl in PII:
+        text = pat.sub(repl, text)
     return text
 def log(level, event, **fields):
     rec = {"ts": round(time.time(), 3), "level": level, "service": "rag-api", "event": event,
            **{k: redact(v) if isinstance(v, str) else v for k, v in fields.items()}}
-    print(json.dumps(rec)); return rec
+    print(json.dumps(rec))
+    return rec
 rid = uuid.uuid4().hex[:12]
 log("INFO", "request.received", request_id=rid, query="refund for order 1234, contact me at jane.doe@example.com or 555-123-4567")
 log("INFO", "request.completed", request_id=rid, model_version="rag-2.1", status=200, duration_ms=842, input_tokens=1830, output_tokens=212)
 
 # 2) Trace spans for one RAG request (a tiny tracer)
 class Tracer:
-    def __init__(self): self.spans, self.stack = [], []
+    def __init__(self):
+        self.spans, self.stack = [], []
     def span(self, name, **attrs):
         tracer = self
         class _S:
-            def __enter__(s): s.t0 = time.perf_counter(); s.rec = {"name": name, "parent": tracer.stack[-1] if tracer.stack else None, **attrs}; tracer.stack.append(name); return s.rec
-            def __exit__(s, *exc): s.rec["ms"] = round((time.perf_counter() - s.t0) * 1000, 1); tracer.stack.pop(); tracer.spans.append(s.rec)
+            def __enter__(s):
+                s.t0 = time.perf_counter()
+                s.rec = {"name": name, "parent": tracer.stack[-1] if tracer.stack else None, **attrs}
+                tracer.stack.append(name)
+                return s.rec
+            def __exit__(s, *exc):
+                s.rec["ms"] = round((time.perf_counter() - s.t0) * 1000, 1)
+                tracer.stack.pop()
+                tracer.spans.append(s.rec)
         return _S()
-def work(ms): time.sleep(ms / 1000)          # stands in for real I/O
+def work(ms):
+    time.sleep(ms / 1000)          # stands in for real I/O
 tr = Tracer()
 with tr.span("rag.request", request_id=rid):
-    with tr.span("embed.query", model="embed-v3"): work(12)
-    with tr.span("vector.search", k=8) as s: work(25); s["top_score"] = 0.83
-    with tr.span("rerank", candidates=8): work(40)
-    with tr.span("llm.generate", model="llm-large", input_tokens=1830, output_tokens=212) as s: work(160); s["cost_usd"] = round(1830 * 3e-6 + 212 * 15e-6, 5)
+    with tr.span("embed.query", model="embed-v3"):
+        work(12)
+    with tr.span("vector.search", k=8) as s:
+        work(25)
+        s["top_score"] = 0.83
+    with tr.span("rerank", candidates=8):
+        work(40)
+    with tr.span("llm.generate", model="llm-large", input_tokens=1830, output_tokens=212) as s:
+        work(160)
+        s["cost_usd"] = round(1830 * 3e-6 + 212 * 15e-6, 5)
 print()
 for s in sorted(tr.spans, key=lambda s: s["parent"] is not None):
     indent = "  " if s["parent"] else ""
@@ -122,11 +143,15 @@ for s in sorted(tr.spans, key=lambda s: s["parent"] is not None):
 
 # 3) Histogram metrics: why averages lie, and aggregating across pods
 buckets = np.array([0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, np.inf])
-def observe(lat): return np.histogram(lat, np.r_[0, buckets])[0]
-pod_a = rng.lognormal(np.log(0.12), 0.4, 5000); pod_b = np.r_[rng.lognormal(np.log(0.12), 0.4, 4900), rng.uniform(2, 5, 100)]   # pod B has a slow tail
+def observe(lat):
+    return np.histogram(lat, np.r_[0, buckets])[0]
+pod_a = rng.lognormal(np.log(0.12), 0.4, 5000)
+pod_b = np.r_[rng.lognormal(np.log(0.12), 0.4, 4900), rng.uniform(2, 5, 100)]   # pod B has a slow tail
 def pct_from_hist(counts, q):
-    cum = np.cumsum(counts) / counts.sum(); return buckets[np.searchsorted(cum, q)]
-total = observe(pod_a) + observe(pod_b); all_lat = np.r_[pod_a, pod_b]
+    cum = np.cumsum(counts) / counts.sum()
+    return buckets[np.searchsorted(cum, q)]
+total = observe(pod_a) + observe(pod_b)
+all_lat = np.r_[pod_a, pod_b]
 print(f"\nmean latency {all_lat.mean() * 1000:.0f} ms | true p50 {np.percentile(all_lat, 50) * 1000:.0f} ms, p99 {np.percentile(all_lat, 99) * 1000:.0f} ms")
 print(f"p99 from summed histogram buckets: <= {pct_from_hist(total, 0.99)} s  | naive average of per-pod p99s: "
       f"{(np.percentile(pod_a, 99) + np.percentile(pod_b, 99)) / 2 * 1000:.0f} ms (meaningless)")
@@ -135,7 +160,8 @@ print(f"p99 from summed histogram buckets: <= {pct_from_hist(total, 0.99)} s  | 
 slo, monthly_requests = 0.995, 10_000_000
 print(f"\nerror budget: {(1 - slo) * monthly_requests:,.0f} bad requests / 30 days")
 hour_error_rate = 0.0144
-burn = hour_error_rate / (1 - 0.999); print(f"SLO 99.9%, last-hour error rate 1.44% -> burn rate {burn:.1f}x, budget exhausted in {30 / burn:.1f} days -> PAGE")
+burn = hour_error_rate / (1 - 0.999)
+print(f"SLO 99.9%, last-hour error rate 1.44% -> burn rate {burn:.1f}x, budget exhausted in {30 / burn:.1f} days -> PAGE")
 ```
 
 ## [mistakes] Common mistakes

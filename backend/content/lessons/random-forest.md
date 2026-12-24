@@ -134,7 +134,8 @@ print(f"random forest      train {rf.score(X_tr, y_tr):.3f}  test {rf.score(X_te
 def mean_tree_correlation(estimators, X_eval, cols=None):
     preds = np.array([e.predict_proba(X_eval if cols is None else X_eval[:, c])[:, 1]
                       for e, c in zip(estimators, cols or [None] * len(estimators))])[:50]
-    c = np.corrcoef(preds); return c[np.triu_indices_from(c, 1)].mean()
+    c = np.corrcoef(preds)
+    return c[np.triu_indices_from(c, 1)].mean()
 print(f"\nmean correlation between trees: bagging {mean_tree_correlation(bag.estimators_, X_te, bag.estimators_features_):.3f}"
       f" | random forest {mean_tree_correlation(rf.estimators_, X_te):.3f}")
 
@@ -149,12 +150,14 @@ for mf in [1, "sqrt", 0.5, 1.0]:
     print(f"max_features={str(mf):5s}: OOB {m.oob_score_:.3f}")
 
 # Out-of-bag fraction
-n = 3000; boot = np.random.default_rng(0).integers(0, n, n)
+n = 3000
+boot = np.random.default_rng(0).integers(0, n, n)
 print(f"\nfraction of rows out-of-bag in one bootstrap sample: {1 - len(np.unique(boot)) / n:.3f} (theory {np.exp(-1):.3f})")
 
 # Importance pitfall: three real features plus a random ID-like column with thousands of unique values
 rng = np.random.default_rng(1)
-X_tr2 = np.column_stack([X_tr[:, :3], rng.permutation(len(X_tr))]); X_te2 = np.column_stack([X_te[:, :3], rng.permutation(len(X_te))])
+X_tr2 = np.column_stack([X_tr[:, :3], rng.permutation(len(X_tr))])
+X_te2 = np.column_stack([X_te[:, :3], rng.permutation(len(X_te))])
 rf2 = RandomForestClassifier(n_estimators=200, random_state=0, n_jobs=1).fit(X_tr2, y_tr)
 perm = permutation_importance(rf2, X_te2, y_te, n_repeats=5, random_state=0, n_jobs=1)
 print(f"\n{'feature':10s} impurity  permutation(test)")

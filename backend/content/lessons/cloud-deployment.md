@@ -122,8 +122,10 @@ print("low traffic -> serverless; steady high traffic -> right-sized always-on V
 # Cold starts: share of requests hitting a cold instance vs min-instances setting (idle timeout 15 min)
 def cold_start_rate(reqs_per_hour, min_instances, idle_timeout_min=15):
     t = np.sort(rng.uniform(0, len(reqs_per_hour) * 60, int(reqs_per_hour.sum())))   # arrival minutes
-    if min_instances > 0: return 0.0
-    gaps = np.diff(np.r_[-1e9, t]); return float(np.mean(gaps > idle_timeout_min))
+    if min_instances > 0:
+        return 0.0
+    gaps = np.diff(np.r_[-1e9, t])
+    return float(np.mean(gaps > idle_timeout_min))
 low = patterns["internal tool (50/day)"]
 for m in (0, 1):
     rate = cold_start_rate(low, m)

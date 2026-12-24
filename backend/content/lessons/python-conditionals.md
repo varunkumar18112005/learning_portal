@@ -1,6 +1,6 @@
 ---
 slug: python-conditionals
-summary: Conditionals let code choose what to do — if/elif/else, conditional expressions and structural pattern matching with match/case. Clean branching makes data validation, routing and model post-processing readable and correct.
+summary: "Conditions let a program choose what to do. Learn if, elif, else and match with programs for grades, ticket prices and logins."
 difficulty: beginner
 minutes: 25
 prerequisites: [python-operators]
@@ -8,12 +8,12 @@ visualizations: []
 next: python-loops
 tags: [python, if, elif, else, match, conditional expression, guard clauses]
 practice:
-  - q: "Write a function that converts a probability p into a label: 'positive' if p ≥ 0.7, 'uncertain' if 0.3 < p < 0.7, otherwise 'negative'. Validate that p is in [0, 1]."
-    solution: "def label(p):\n    if not 0 <= p <= 1:\n        raise ValueError(f'p must be in [0, 1], got {p}')\n    if p >= 0.7:\n        return 'positive'\n    elif p > 0.3:\n        return 'uncertain'\n    return 'negative'"
+  - q: "Write code that prints 'cold' below 15 degrees, 'pleasant' from 15 to 28, and 'hot' above 28."
+    solution: "if t < 15:\n    print('cold')\nelif t <= 28:\n    print('pleasant')\nelse:\n    print('hot')"
   - q: "Refactor deeply nested ifs into guard clauses: if user: if user.active: if user.has_quota: run()."
     solution: "def handle(user):\n    if not user:\n        return\n    if not user.active:\n        return\n    if not user.has_quota:\n        return\n    run()  — or a single condition: if user and user.active and user.has_quota: run()."
-  - q: "Use match/case to handle tool-call messages shaped like {'tool': 'search', 'query': q} and {'tool': 'calc', 'expr': e}, with a fallback."
-    solution: "match msg:\n    case {'tool': 'search', 'query': str(q)}:\n        return search(q)\n    case {'tool': 'calc', 'expr': str(e)}:\n        return calc(e)\n    case _:\n        raise ValueError(f'unknown message {msg}')"
+  - q: "Use match to print the number of days in a month: 'feb' has 28, 'apr', 'jun', 'sep' and 'nov' have 30, and the others have 31."
+    solution: "match month:\n    case 'feb':\n        print(28)\n    case 'apr' | 'jun' | 'sep' | 'nov':\n        print(30)\n    case _:\n        print(31)"
 interview:
   - q: "When would you use match/case instead of if/elif?"
     a: "match/case (Python 3.10+) is structural pattern matching: it shines when branching on the shape of data — dicts with certain keys, tuples of a certain length, class instances with attributes — and destructuring it at the same time, e.g. routing JSON messages, parsing commands or ASTs. For simple value comparisons or ranges, if/elif is clearer. Note match is not just a switch: bare names in patterns capture values rather than compare against variables."
@@ -134,79 +134,152 @@ Patterns can match literals, sequences, mappings, classes, alternatives (`case "
 
 `if any(p > 0.9 for p in probs):` and `if all(isinstance(x, str) for x in batch):` express conditions over collections concisely.
 
-## [example] Worked example: routing model predictions
-
-A moderation model outputs a probability $p$ that a post is harmful.
-
-```pysnippet
-def route(p, user_is_trusted):
-    if not 0.0 <= p <= 1.0:
-        raise ValueError(f"invalid probability {p}")
-    if p >= 0.95:
-        return "auto_remove"
-    if p >= 0.6:
-        return "human_review" if not user_is_trusted else "allow_with_flag"
-    return "allow"
-```
-
-- $p = 0.97$ → auto_remove (checked first).
-- $p = 0.7$, untrusted → human_review; trusted → allow_with_flag.
-- $p = 0.2$ → allow.
-
-Ordering matters: if the 0.6 check came first, nothing would ever reach auto_remove.
-
-## [python] In code
+## [example] Worked example: marks to grade
 
 ```python
-def route(p, trusted=False):
-    if not 0.0 <= p <= 1.0:
-        raise ValueError(f"invalid probability {p}")
-    if p >= 0.95:
-        return "auto_remove"
-    if p >= 0.6:
-        return "allow_with_flag" if trusted else "human_review"
-    return "allow"
+marks = 78
 
-for p, t in [(0.97, False), (0.7, False), (0.7, True), (0.2, False)]:
-    print(f"p={p}, trusted={t} -> {route(p, t)}")
-try:
-    route(1.3)
-except ValueError as e:
-    print("error:", e)
+if marks >= 90:
+    grade = "A"
+elif marks >= 75:
+    grade = "B"
+elif marks >= 40:
+    grade = "C"
+else:
+    grade = "Fail"
 
-# Dictionary dispatch
-def to_upper(s): return s.upper()
-def reverse(s): return s[::-1]
-ops = {"upper": to_upper, "reverse": reverse}
-for op in ("upper", "reverse", "shout"):
-    fn = ops.get(op)
-    print(op, "->", fn("hello") if fn else f"unsupported op '{op}'")
-
-# Structural pattern matching on LLM-style events
-def handle(event):
-    match event:
-        case {"type": "token", "text": str(t)}:
-            return f"append {t!r}"
-        case {"type": "tool_call", "name": str(name), "args": dict(args)}:
-            return f"call {name} with {args}"
-        case {"type": "done"}:
-            return "finish"
-        case [x, y]:
-            return f"point ({x}, {y})"
-        case int(n) if n < 0:
-            return "negative number"
-        case _:
-            return "unknown event"
-
-events = [{"type": "token", "text": "Hi"}, {"type": "tool_call", "name": "search", "args": {"q": "llm"}},
-          {"type": "done"}, (3, 4), -5, "???"]
-for e in events:
-    print(e, "->", handle(e))
-
-# any / all
-probs = [0.2, 0.95, 0.4]
-print("any confident:", any(p > 0.9 for p in probs), " all valid:", all(0 <= p <= 1 for p in probs))
+print("Marks:", marks, "Grade:", grade)
 ```
+
+```output
+Marks: 78 Grade: B
+```
+
+Python checks from the top and stops at the **first** true condition. `78 >= 90` is false, `78 >= 75` is true, so the grade is B and the rest is skipped.
+
+Order matters: if `marks >= 40` came first, nobody could ever get an A or a B.
+
+## [python] Programs for making decisions
+
+### if and else: even or odd
+
+```python
+number = 7
+
+if number % 2 == 0:
+    print(number, "is even")
+else:
+    print(number, "is odd")
+```
+
+```output
+7 is odd
+```
+
+### Combine conditions: ticket price
+
+```python
+age = 65
+is_weekend = False
+
+if age < 5:
+    price = 0
+elif age >= 60 and not is_weekend:
+    price = 50
+else:
+    price = 100
+
+print("Ticket price:", price)
+```
+
+```output
+Ticket price: 50
+```
+
+### An if inside another if: login check
+
+```python
+username = "asha"
+password_ok = False
+
+if username == "asha":
+    if password_ok:
+        print("Welcome!")
+    else:
+        print("Wrong password")
+else:
+    print("Unknown user")
+```
+
+```output
+Wrong password
+```
+
+### Check that a value is valid
+
+```python
+score = 130
+
+if 0 <= score <= 100:
+    print("Score saved")
+else:
+    print("Error: score must be from 0 to 100, got", score)
+```
+
+```output
+Error: score must be from 0 to 100, got 130
+```
+
+### A one-line if
+
+Use this only when the choice is short.
+
+```python
+temperature = 34
+advice = "carry water" if temperature > 30 else "carry a jacket"
+print(advice)
+```
+
+```output
+carry water
+```
+
+### Check for an empty value
+
+```python
+cart = []
+
+if cart:
+    print("Items in cart:", len(cart))
+else:
+    print("Your cart is empty")
+```
+
+```output
+Your cart is empty
+```
+
+An empty list counts as false, so `if cart:` means "if there is something in the cart".
+
+### match: pick one of several fixed choices
+
+```python
+day = "sat"
+
+match day:
+    case "sat" | "sun":
+        print("Weekend")
+    case "fri":
+        print("Almost weekend")
+    case _:
+        print("Working day")
+```
+
+```output
+Weekend
+```
+
+`case _` runs when nothing else matched, like `else`.
 
 ## [mistakes] Common mistakes
 

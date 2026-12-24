@@ -37,10 +37,10 @@ export default function Roadmap() {
 
   return (
     <div>
-      <PageHeader eyebrow="Adaptive roadmap" title={`Beginner → job-ready ${(data.track?.title ?? "AI Engineer")}`} description={`${data.phases.length} phases for the ${(data.track?.title ?? "AI Engineer")} track (change your target role in Settings to switch). Dates are allocated from your chosen schedule in proportion to each phase's content, and progress comes only from assessed mastery.`} />
+      <PageHeader title={`${data.track.title} roadmap`} description={`${data.phases.length} phases, finishing around ${formatDate(data.finish_date)}.`} />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader title="Your schedule" description="Changing the plan re-allocates every phase's dates." />
+          <CardHeader title="Your schedule" />
           <CardBody className="flex flex-wrap items-end gap-5">
             <div>
               <Label>Plan length</Label>
@@ -98,8 +98,7 @@ export default function Roadmap() {
                 </button>
                 {isOpen && (
                   <div className="grid gap-5 border-t border-border px-5 py-4 md:grid-cols-2">
-                    <Block title="Learning objectives" items={p.objectives} />
-                    <div>
+                    <div className="md:col-span-2">
                       <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-subtle">Lessons</h4>
                       {p.topics.length === 0 && <p className="text-sm text-muted">This phase is project and interview work — see assignments.</p>}
                       <ul className="space-y-1">
@@ -108,7 +107,7 @@ export default function Roadmap() {
                             <Link to={`/learn/topic/${t.slug}`} className="flex items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-surface-2">
                               {t.mastery === "proficient" || t.mastery === "mastered" ? <CheckCircle2 className="h-3.5 w-3.5" style={{ color: MASTERY_META[t.mastery].color }} /> : <Circle className="h-3.5 w-3.5" style={{ color: MASTERY_META[t.mastery].color }} />}
                               <span className="flex-1 truncate">{t.title}</span>
-                              <span className="text-[11px] text-subtle">{MASTERY_META[t.mastery].label}</span>
+                              {t.mastery !== "not_started" && <span className="text-sm text-muted">{MASTERY_META[t.mastery].label}</span>}
                             </Link>
                           </li>
                         ))}
@@ -120,6 +119,10 @@ export default function Roadmap() {
                         {p.revision.map((r) => <Link key={r.slug} to={`/learn/topic/${r.slug}`} className="mr-3 text-sm text-fg underline-offset-2 hover:underline">{r.title} ({r.best}%)</Link>)}
                       </div>
                     )}
+                    <details className="group md:col-span-2">
+                      <summary className="cursor-pointer text-sm font-medium text-primary">Goals, assignments and assessment</summary>
+                      <div className="mt-4 grid gap-5 md:grid-cols-2">
+                    <Block title="Learning objectives" items={p.objectives} />
                     <Block title="Assignments" items={p.assignments} />
                     <Block title="Mini projects" items={p.mini_projects} />
                     <div>
@@ -129,6 +132,8 @@ export default function Roadmap() {
                       {p.estimated && <p className="mt-1 text-xs text-subtle">Typical effort: {p.estimated}</p>}
                     </div>
                     <Block title="Completion criteria" items={p.completion_criteria} icon={<Target className="h-3.5 w-3.5 text-primary" />} />
+                      </div>
+                    </details>
                   </div>
                 )}
               </Card>

@@ -68,7 +68,8 @@ CLIP learns a shared "meaning space" by playing a matching game: given a batch o
 import torch, open_clip
 model, _, preprocess = open_clip.create_model_and_transforms("ViT-B-32", pretrained="laion2b_s34b_b79k")
 tok = open_clip.get_tokenizer("ViT-B-32")
-img = preprocess(pil_image).unsqueeze(0); txt = tok([f"a photo of a {c}" for c in classes])
+img = preprocess(pil_image).unsqueeze(0)
+txt = tok([f"a photo of a {c}" for c in classes])
 with torch.no_grad():
     i, t = model.encode_image(img), model.encode_text(txt)
     probs = ((i / i.norm(dim=-1, keepdim=True)) @ (t / t.norm(dim=-1, keepdim=True)).T * 100).softmax(-1)
@@ -86,33 +87,51 @@ from sklearn.datasets import load_digits
 from sklearn.linear_model import LogisticRegression
 
 rng = np.random.default_rng(0)
-X, y = load_digits(return_X_y=True); X = X / 16
+X, y = load_digits(return_X_y=True)
+X = X / 16
 names = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
 vocab = ["a", "digit", "handwritten", "number", "photo", "of", "the"] + names
 def caption(c):                                                   # noisy captions with filler words
-    words = list(rng.choice(vocab[:7], 3)) + [names[c]]; rng.shuffle(words); return words
-def bow(words): v = np.zeros(len(vocab)); [v.__setitem__(vocab.index(w), v[vocab.index(w)] + 1) for w in words]; return v
+    words = list(rng.choice(vocab[:7], 3)) + [names[c]]
+    rng.shuffle(words)
+    return words
+def bow(words):
+    v = np.zeros(len(vocab))
+    [v.__setitem__(vocab.index(w), v[vocab.index(w)] + 1) for w in words]
+    return v
 T = np.array([bow(caption(c)) for c in y])                         # 'text modality'
 seen = y < 8                                                       # classes 8 and 9 never appear in contrastive training
-idx = rng.permutation(np.where(seen)[0]); tr = idx[:1200]
+idx = rng.permutation(np.where(seen)[0])
+tr = idx[:1200]
 test = np.setdiff1d(np.arange(len(y)), tr)
 
 # Dual encoder: linear image tower (64 -> 32) and text tower (17 -> 32), trained with symmetric InfoNCE
-Wi = rng.normal(0, 0.1, (64, 32)); Wt = rng.normal(0, 0.1, (len(vocab), 32)); tau = 0.1
-def norm(Z): return Z / np.linalg.norm(Z, axis=1, keepdims=True)
-def softmax(z): z = z - z.max(1, keepdims=True); e = np.exp(z); return e / e.sum(1, keepdims=True)
+Wi = rng.normal(0, 0.1, (64, 32))
+Wt = rng.normal(0, 0.1, (len(vocab), 32))
+tau = 0.1
+def norm(Z):
+    return Z / np.linalg.norm(Z, axis=1, keepdims=True)
+def softmax(z):
+    z = z - z.max(1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(1, keepdims=True)
 for step in range(1500):
     b = rng.choice(tr, 64, replace=False)
-    Zi, Zt = X[b] @ Wi, T[b] @ Wt; U, V = norm(Zi), norm(Zt)
-    S = U @ V.T / tau; I = np.eye(len(b))
+    Zi, Zt = X[b] @ Wi, T[b] @ Wt
+    U, V = norm(Zi), norm(Zt)
+    S = U @ V.T / tau
+    I = np.eye(len(b))
     G = (softmax(S) - I + (softmax(S.T) - I).T) / (2 * len(b)) / tau    # dL/dS for symmetric cross-entropy
     dU, dV = G @ V, G.T @ U
     def back(Z, dN):                                                     # through L2 normalisation
-        n = np.linalg.norm(Z, axis=1, keepdims=True); N = Z / n
+        n = np.linalg.norm(Z, axis=1, keepdims=True)
+        N = Z / n
         return (dN - N * (dN * N).sum(1, keepdims=True)) / n
-    Wi -= 2.0 * X[b].T @ back(Zi, dU); Wt -= 2.0 * T[b].T @ back(Zt, dV)
+    Wi -= 2.0 * X[b].T @ back(Zi, dU)
+    Wt -= 2.0 * T[b].T @ back(Zt, dV)
     if step % 500 == 0:
-        loss = -np.mean(np.log(np.diag(softmax(S)) + 1e-12)); print(f"step {step:4d} InfoNCE (image->text) loss {loss:.3f}")
+        loss = -np.mean(np.log(np.diag(softmax(S)) + 1e-12))
+        print(f"step {step:4d} InfoNCE (image->text) loss {loss:.3f}")
 
 print("(the loss plateaus near log(64/8) = 2.08: a batch of 64 holds ~8 pairs per class whose captions are")
 print(" interchangeable, so the model cannot tell which same-class caption is 'the' match - real data has duplicates too)")
@@ -130,11 +149,13 @@ top = np.argsort(-(U_test @ q.T).ravel())[:10]
 print("query 'handwritten three' -> labels of top-10 images:", y[test][top].tolist())
 
 # Late fusion: image-only vs text-only vs combined classifier (both modalities degraded: blurry images, 30% wrong captions)
-Tn = T.copy(); flip = rng.random(len(y)) < 0.3
+Tn = T.copy()
+flip = rng.random(len(y)) < 0.3
 Tn[flip] = np.array([bow(caption(c)) for c in rng.integers(0, 10, flip.sum())])
 a, bb = rng.permutation(len(y))[:1000], rng.permutation(len(y))[1000:]
 Xn = np.clip(X + rng.normal(0, 0.6, X.shape), 0, 1)
-pi = LogisticRegression(max_iter=2000).fit(Xn[a], y[a]); pt = LogisticRegression(max_iter=2000).fit(Tn[a], y[a])
+pi = LogisticRegression(max_iter=2000).fit(Xn[a], y[a])
+pt = LogisticRegression(max_iter=2000).fit(Tn[a], y[a])
 fused = (np.log(pi.predict_proba(Xn[bb]) + 1e-9) + np.log(pt.predict_proba(Tn[bb]) + 1e-9)).argmax(1)
 print(f"\nnoisy image only {pi.score(Xn[bb], y[bb]):.3f} | noisy text only {pt.score(Tn[bb], y[bb]):.3f} | late fusion {np.mean(fused == y[bb]):.3f}")
 print(f"worked example losses: {-np.log(np.exp(9) / (np.exp(9) + np.exp(2))):.4f}, {-np.log(np.exp(8) / (np.exp(3) + np.exp(8))):.4f}")

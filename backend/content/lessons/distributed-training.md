@@ -80,15 +80,20 @@ Periodic (sharded, async) checkpoints; elastic restarts (torchrun); deterministi
 # torchrun --nproc_per_node=8 train.py
 import torch, torch.distributed as dist
 from torch.nn.parallel import DistributedDataParallel as DDP
-dist.init_process_group("nccl"); rank = dist.get_rank(); torch.cuda.set_device(rank % torch.cuda.device_count())
+dist.init_process_group("nccl")
+rank = dist.get_rank()
+torch.cuda.set_device(rank % torch.cuda.device_count())
 model = DDP(MyModel().cuda())
 sampler = torch.utils.data.distributed.DistributedSampler(dataset)          # each rank gets a distinct shard
 loader = torch.utils.data.DataLoader(dataset, batch_size=32, sampler=sampler, num_workers=8, pin_memory=True)
 for epoch in range(E):
     sampler.set_epoch(epoch)
     for x, y in loader:
-        with torch.autocast("cuda", dtype=torch.bfloat16): loss = loss_fn(model(x.cuda()), y.cuda())
-        loss.backward(); opt.step(); opt.zero_grad(set_to_none=True)
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            loss = loss_fn(model(x.cuda()), y.cuda())
+        loss.backward()
+        opt.step()
+        opt.zero_grad(set_to_none=True)
 # FSDP2: from torch.distributed.fsdp import fully_shard; for block in model.layers: fully_shard(block); fully_shard(model)
 ```
 
@@ -102,9 +107,12 @@ for epoch in range(E):
 import numpy as np
 
 rng = np.random.default_rng(0)
-X = rng.normal(size=(4096, 20)); w_true = rng.normal(size=20); y = X @ w_true + rng.normal(0, 0.1, 4096)
+X = rng.normal(size=(4096, 20))
+w_true = rng.normal(size=20)
+y = X @ w_true + rng.normal(0, 0.1, 4096)
 
-def grad(w, Xb, yb): return 2 * Xb.T @ (Xb @ w - yb) / len(yb)
+def grad(w, Xb, yb):
+    return 2 * Xb.T @ (Xb @ w - yb) / len(yb)
 
 # 1) Single worker with global batch 256 vs 8 data-parallel workers with 32 each + all-reduce (averaging)
 def train(n_workers, steps=200, global_batch=256, lr=0.05):
@@ -117,13 +125,15 @@ def train(n_workers, steps=200, global_batch=256, lr=0.05):
         g = np.mean(local, axis=0)                                           # all-reduce (average)
         w_replicas = [w - lr * g for w in w_replicas]                        # identical update on every replica
     return w_replicas
-single = train(1)[0]; dp = train(8)
+single = train(1)[0]
+dp = train(8)
 print("8 replicas identical:", all(np.allclose(dp[0], r) for r in dp))
 print(f"max |w_single - w_dp| = {np.abs(single - dp[0]).max():.2e}  (same math, only float rounding differs)")
 
 # 2) Ring all-reduce: data each GPU sends and time on different links
 def ring_allreduce_seconds(params, bytes_per=2, n=8, link_gbs=300, latency_us=10):
-    msg = params * bytes_per; sent = 2 * (n - 1) / n * msg
+    msg = params * bytes_per
+    sent = 2 * (n - 1) / n * msg
     return sent / (link_gbs * 1e9) + 2 * (n - 1) * latency_us * 1e-6
 for name, gbs in [("NVLink (~300 GB/s/dir)", 300), ("PCIe 4 (~25 GB/s)", 25), ("100 Gb Ethernet (~12 GB/s)", 12)]:
     t = ring_allreduce_seconds(7e9, link_gbs=gbs)
@@ -132,9 +142,12 @@ for name, gbs in [("NVLink (~300 GB/s/dir)", 300), ("PCIe 4 (~25 GB/s)", 25), ("
 # 3) Per-GPU memory for model states (16 B/param split as 2 weights + 2 grads + 12 optimizer) across N GPUs
 def per_gpu_gb(params, n, stage):
     w, g, o = 2 * params, 2 * params, 12 * params
-    if stage == "DDP": return (w + g + o) / 1e9
-    if stage == "ZeRO-1": return (w + g + o / n) / 1e9
-    if stage == "ZeRO-2": return (w + (g + o) / n) / 1e9
+    if stage == "DDP":
+        return (w + g + o) / 1e9
+    if stage == "ZeRO-1":
+        return (w + g + o / n) / 1e9
+    if stage == "ZeRO-2":
+        return (w + (g + o) / n) / 1e9
     return (w + g + o) / n / 1e9                                               # ZeRO-3 / FSDP
 print()
 for P in (1.3e9, 13e9, 70e9):
@@ -144,7 +157,8 @@ for P in (1.3e9, 13e9, 70e9):
 print()
 for p, m in [(4, 4), (4, 16), (8, 32)]:
     print(f"pipeline {p} stages, {m:2d} micro-batches -> bubble {(p - 1) / (m + p - 1):.0%} idle")
-micro, accum, dp_deg = 4, 16, 8; print(f"global batch = {micro} x {accum} accumulation x {dp_deg} GPUs = {micro * accum * dp_deg}")
+micro, accum, dp_deg = 4, 16, 8
+print(f"global batch = {micro} x {accum} accumulation x {dp_deg} GPUs = {micro * accum * dp_deg}")
 print(f"worked example: 2880 / (8 x 400) = {2880 / (8 * 400):.0%} scaling efficiency")
 ```
 

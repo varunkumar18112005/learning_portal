@@ -137,7 +137,8 @@ from sklearn.model_selection import cross_val_score, train_test_split
 from sklearn.naive_bayes import GaussianNB, MultinomialNB
 
 # Worked example by hand, then with scikit-learn
-spam = ["free money", "free free money"]; ham = ["meeting report", "money report meeting"]
+spam = ["free money", "free free money"]
+ham = ["meeting report", "money report meeting"]
 vocab = ["free", "money", "meeting", "report"]
 def likelihoods(docs, alpha=1):
     counts = np.array([sum(d.split().count(w) for d in docs) for w in vocab], dtype=float)
@@ -171,7 +172,9 @@ for label, words in topics.items():
         if rng.random() < 0.6:                                   # frequent cross-topic words make it hard
             other = topics[rng.choice([t for t in topics if t != label])].split()
             tokens += list(rng.choice(other, rng.integers(1, 3)))
-        rng.shuffle(tokens); docs.append(" ".join(tokens)); labels.append(label)
+        rng.shuffle(tokens)
+        docs.append(" ".join(tokens))
+        labels.append(label)
 X = CountVectorizer().fit_transform(docs)
 for name, model in [("multinomial NB", MultinomialNB()), ("logistic regression", LogisticRegression(max_iter=2000))]:
     print(f"{name:20s} CV accuracy {cross_val_score(model, X, labels, cv=5).mean():.3f}")

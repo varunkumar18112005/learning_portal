@@ -108,15 +108,21 @@ rng = np.random.default_rng(0)
 
 def sinusoidal(n, d):
     pos, i = np.arange(n)[:, None], np.arange(d // 2)[None]
-    ang = pos / 10000 ** (2 * i / d); pe = np.zeros((n, d)); pe[:, 0::2], pe[:, 1::2] = np.sin(ang), np.cos(ang)
+    ang = pos / 10000 ** (2 * i / d)
+    pe = np.zeros((n, d))
+    pe[:, 0::2], pe[:, 1::2] = np.sin(ang), np.cos(ang)
     return pe
 
 def rope(x, positions, base=10000.0, scale=1.0):
     """Rotate consecutive pairs of x (shape T x d) by position-dependent angles; scale < 1 = position interpolation."""
-    T, d = x.shape; theta = base ** (-np.arange(0, d, 2) / d)
+    T, d = x.shape
+    theta = base ** (-np.arange(0, d, 2) / d)
     ang = (np.asarray(positions) * scale)[:, None] * theta[None]
-    cos, sin = np.cos(ang), np.sin(ang); x1, x2 = x[:, 0::2], x[:, 1::2]
-    out = np.empty_like(x); out[:, 0::2] = x1 * cos - x2 * sin; out[:, 1::2] = x1 * sin + x2 * cos
+    cos, sin = np.cos(ang), np.sin(ang)
+    x1, x2 = x[:, 0::2], x[:, 1::2]
+    out = np.empty_like(x)
+    out[:, 0::2] = x1 * cos - x2 * sin
+    out[:, 1::2] = x1 * sin + x2 * cos
     return out
 
 # Worked example in 2-d
@@ -126,31 +132,40 @@ qr, kr = rotate2d([1, 0], 2 * 0.5), rotate2d([1, 0], 5 * 0.5)
 print(f"rotated q {qr.round(3)}, rotated k {kr.round(3)}, dot {qr @ kr:.3f} = cos(1.5) = {np.cos(1.5):.3f}")
 
 # RoPE: attention scores depend only on relative offset
-d = 64; q, k = rng.normal(size=(1, d)), rng.normal(size=(1, d))
+d = 64
+q, k = rng.normal(size=(1, d)), rng.normal(size=(1, d))
 for m, n in [(2, 5), (102, 105), (5000, 5003), (10, 3)]:
     score = (rope(q, [m]) @ rope(k, [n]).T).item()
     print(f"q at {m:5d}, k at {n:5d} (offset {n - m:+d}): score {score:+.4f}")
 
 # Order-blindness without positions, and the fix
-X = rng.normal(size=(3, d)); perm = [2, 1, 0]
+X = rng.normal(size=(3, d))
+perm = [2, 1, 0]
 def attend(X):
-    S = X @ X.T / np.sqrt(d); W = np.exp(S - S.max(1, keepdims=True)); W /= W.sum(1, keepdims=True); return W @ X
+    S = X @ X.T / np.sqrt(d)
+    W = np.exp(S - S.max(1, keepdims=True))
+    W /= W.sum(1, keepdims=True)
+    return W @ X
 print("\nno positions: reversed input gives permuted output?", np.allclose(attend(X[perm]), attend(X)[perm]))
 pe = sinusoidal(3, d)
 print("with sinusoidal positions:", np.allclose(attend(X[perm] + pe), attend(X + pe)[perm]))
 
 # Sinusoidal: nearby positions have similar encodings
-P = sinusoidal(200, d); sims = P @ P[50] / (np.linalg.norm(P, axis=1) * np.linalg.norm(P[50]))
+P = sinusoidal(200, d)
+sims = P @ P[50] / (np.linalg.norm(P, axis=1) * np.linalg.norm(P[50]))
 print("cosine similarity of position 50 with positions 50, 51, 55, 100, 150:", sims[[50, 51, 55, 100, 150]].round(3))
 
 # ALiBi bias for 4 heads over 6 positions (causal)
-H, T = 4, 6; slopes = 2 ** (-8 * np.arange(1, H + 1) / H)
+H, T = 4, 6
+slopes = 2 ** (-8 * np.arange(1, H + 1) / H)
 dist = np.arange(T)[:, None] - np.arange(T)[None]
 bias = -slopes[:, None, None] * np.where(dist >= 0, dist, np.inf)
-print("\nALiBi slopes:", slopes.round(4)); print("head 0 bias (row = query position, -99 = masked future):\n", np.where(np.isinf(bias[0]), -99, bias[0]).round(2) + 0.0)
+print("\nALiBi slopes:", slopes.round(4))
+print("head 0 bias (row = query position, -99 = masked future):\n", np.where(np.isinf(bias[0]), -99, bias[0]).round(2) + 0.0)
 
 # Context extension: angles seen at the new length vs the trained range
-train_len, new_len = 2048, 8192; theta_slowest = 10000 ** (-(d - 2) / d)
+train_len, new_len = 2048, 8192
+theta_slowest = 10000 ** (-(d - 2) / d)
 print(f"\nslowest RoPE angle at trained max position: {train_len * theta_slowest:.3f} rad")
 print(f"at position {new_len} without scaling: {new_len * theta_slowest:.3f} rad (never seen in training)")
 print(f"with position interpolation (scale {train_len / new_len}): {new_len * train_len / new_len * theta_slowest:.3f} rad (inside the trained range)")

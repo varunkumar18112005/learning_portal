@@ -94,30 +94,44 @@ def simulate(rate, n_replicas, service_mean=0.05, policy="random", max_batch=1, 
     sizes = rng.lognormal(0, 0.8, n_requests) if heavy_tail else np.ones(n_requests)   # request 'length' varies
     sizes = sizes / sizes.mean()
     overhead, per_item = 0.6 * service_mean, 0.4 * service_mean
-    free_at = np.zeros(n_replicas); queues = [[] for _ in range(n_replicas)]; outstanding = np.zeros(n_replicas)
+    free_at = np.zeros(n_replicas)
+    queues = [[] for _ in range(n_replicas)]
+    outstanding = np.zeros(n_replicas)
     latencies = []
-    events = [(t, 0, i) for i, t in enumerate(arrivals)]; heapq.heapify(events)
+    events = [(t, 0, i) for i, t in enumerate(arrivals)]
+    heapq.heapify(events)
     def start_batch(r, now):
-        if not queues[r] or free_at[r] > now: return
-        batch = queues[r][:max_batch]; del queues[r][:max_batch]
+        if not queues[r] or free_at[r] > now:
+            return
+        batch = queues[r][:max_batch]
+        del queues[r][:max_batch]
         dur = overhead + per_item * sum(sizes[i] for i in batch) * (1 if max_batch == 1 else 0.5)   # batched items share compute
         free_at[r] = now + dur
         heapq.heappush(events, (now + dur, 1, (r, batch)))
     while events:
         t, kind, payload = heapq.heappop(events)
         if kind == 0:
-            if policy == "random": r = rng.integers(n_replicas)
-            elif policy == "p2c": a, b = rng.choice(n_replicas, 2, replace=False); r = a if outstanding[a] <= outstanding[b] else b
-            else: r = int(np.argmin(outstanding))                                          # least outstanding
-            queues[r].append(payload); outstanding[r] += 1
+            if policy == "random":
+                r = rng.integers(n_replicas)
+            elif policy == "p2c":
+                a, b = rng.choice(n_replicas, 2, replace=False)
+                r = a if outstanding[a] <= outstanding[b] else b
+            else:
+                r = int(np.argmin(outstanding))                                          # least outstanding
+            queues[r].append(payload)
+            outstanding[r] += 1
             if max_batch > 1 and batch_wait and len(queues[r]) < max_batch:
                 heapq.heappush(events, (t + batch_wait, 2, r))
-            else: start_batch(r, t)
+            else:
+                start_batch(r, t)
         elif kind == 1:
             r, batch = payload
-            for i in batch: latencies.append(t - arrivals[i]); outstanding[r] -= 1
+            for i in batch:
+                latencies.append(t - arrivals[i])
+                outstanding[r] -= 1
             start_batch(r, t)
-        else: start_batch(payload, t)
+        else:
+            start_batch(payload, t)
     lat = np.array(latencies) * 1000
     return np.percentile(lat, 50), np.percentile(lat, 99)
 
@@ -129,7 +143,8 @@ for util in (0.3, 0.5, 0.7, 0.85, 0.95):
 
 print("\nload balancing at 85% utilisation:")
 for pol in ("random", "p2c", "least"):
-    p50, p99 = simulate(0.85 * cap, 8, policy=pol); print(f"  {pol:7s} p50 {p50:5.0f} ms  p99 {p99:6.0f} ms")
+    p50, p99 = simulate(0.85 * cap, 8, policy=pol)
+    print(f"  {pol:7s} p50 {p50:5.0f} ms  p99 {p99:6.0f} ms")
 
 print("\ndynamic batching at 140% of the unbatched capacity (unbatched would be overloaded):")
 for mb, wait in ((1, 0.0), (4, 0.005), (8, 0.01)):
@@ -139,7 +154,9 @@ for mb, wait in ((1, 0.0), (4, 0.005), (8, 0.01)):
 # Capacity planning: smallest replica count meeting p99 <= 200 ms at 300 req/s
 for n in range(12, 30):
     p50, p99 = simulate(300, n, policy="least")
-    if p99 <= 200: print(f"\n300 req/s needs {n} replicas for p99 <= 200 ms (p99 {p99:.0f} ms; utilisation {300 / (n * 20):.0%})"); break
+    if p99 <= 200:
+        print(f"\n300 req/s needs {n} replicas for p99 <= 200 ms (p99 {p99:.0f} ms; utilisation {300 / (n * 20):.0%})")
+        break
 print("(88% is only safe here because least-outstanding routing is used; with random routing it would need far more,")
 print(" and real plans add headroom for bursts and replica failures on top)")
 print(f"Little's law: 400 req/s x 0.25 s = {400 * 0.25:.0f} in flight; worked example replicas = {int(np.ceil(np.ceil(300 / 40) * 1.3)) + 1}")

@@ -122,7 +122,8 @@ print("a . b =", a @ b, "-> orthogonal" if a @ b == 0 else "")
 def project(b, a):
     return (a @ b) / (a @ a) * a
 
-b = np.array([3.0, 4.0]); u = np.array([1.0, 1.0])
+b = np.array([3.0, 4.0])
+u = np.array([1.0, 1.0])
 p = project(b, u)
 print("projection:", p, " remainder:", b - p, " remainder . u =", (b - p) @ u)
 
@@ -144,7 +145,8 @@ x = np.array([1.0, 2.0, 3.0, 4.0])
 print("|x| =", np.linalg.norm(x).round(4), " |Qx| =", np.linalg.norm(Qr @ x).round(4))
 
 # Regression as projection: residual is orthogonal to the features
-x = np.array([1.0, 2.0, 3.0]); y = np.array([2.0, 3.0, 7.0])
+x = np.array([1.0, 2.0, 3.0])
+y = np.array([2.0, 3.0, 7.0])
 w = (x @ y) / (x @ x)
 r = y - w * x
 print("w =", round(w, 4), " residual . x =", round(r @ x, 10))

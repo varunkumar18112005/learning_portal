@@ -90,7 +90,8 @@ model.get_nearest_neighbors("freindly")
 # supervised classifier: lines like "__label__billing my card was charged twice"
 clf = fasttext.train_supervised("train.txt", epoch=10, lr=0.5, wordNgrams=2)
 clf.predict("app crashes on startup")
-lid = fasttext.load_model("lid.176.bin"); lid.predict("ceci est une phrase")   # (('__label__fr',), ...)
+lid = fasttext.load_model("lid.176.bin")
+lid.predict("ceci est une phrase")   # (('__label__fr',), ...)
 ```
 
 ## [example] Worked example: shared n-grams
@@ -124,10 +125,14 @@ sentences = []
 while len(sentences) < 4000:
     verbs, ctx = topics[list(topics)[rng.integers(3)]]
     word = forms[str(rng.choice(verbs))][rng.integers(4)]
-    if word in held_out: continue
+    if word in held_out:
+        continue
     s = [str(c) for c in rng.choice(ctx, 4)] + [str(rng.choice(["they", "we", "the", "then"]))]
-    s.insert(int(rng.integers(0, len(s) + 1)), word); sentences.append(s)
-vocab = sorted({w for s in sentences for w in s}); idx = {w: i for i, w in enumerate(vocab)}; V = len(vocab)
+    s.insert(int(rng.integers(0, len(s) + 1)), word)
+    sentences.append(s)
+vocab = sorted({w for s in sentences for w in s})
+idx = {w: i for i, w in enumerate(vocab)}
+V = len(vocab)
 print(f"vocabulary {V}; held-out words in vocabulary: {held_out & set(vocab) or 'none'}")
 
 BUCKETS = 2000
@@ -136,29 +141,34 @@ def char_ngrams(word, n_min=3, n_max=5):
     return [token] + [token[i:i + n] for n in range(n_min, n_max + 1) for i in range(len(token) - n + 1)]
 def bucket(gram):                                               # deterministic hash into a fixed table
     h = 0
-    for ch in gram: h = (h * 131 + ord(ch)) % BUCKETS
+    for ch in gram:
+        h = (h * 131 + ord(ch)) % BUCKETS
     return h
 print("n-grams of 'where' (n=3):", [g for g in char_ngrams("where", 3, 3)])
 
 subwords = {w: np.array(sorted({bucket(g) for g in char_ngrams(w)})) for w in vocab}
 pairs = np.array([(idx[s[i]], idx[s[j]]) for s in sentences for i in range(len(s))
                   for j in range(max(0, i - 2), min(len(s), i + 3)) if j != i])
-noise = np.bincount(pairs[:, 1], minlength=V) ** 0.75; noise /= noise.sum()
+noise = np.bincount(pairs[:, 1], minlength=V) ** 0.75
+noise /= noise.sum()
 d, k, lr = 16, 5, 0.05
 Z, W_out = rng.normal(0, 0.1, (BUCKETS, d)), np.zeros((V, d))   # n-gram vectors and output (context) vectors
 sig = lambda x: 1 / (1 + np.exp(-x))
 for epoch in range(2):
     for p in rng.permutation(len(pairs)):
-        w, c = pairs[p]; ids = subwords[vocab[w]]
+        w, c = pairs[p]
+        ids = subwords[vocab[w]]
         v = Z[ids].mean(0)                                       # word vector = mean of its n-gram vectors
         neg = rng.choice(V, k, p=noise)
         s_pos, s_neg = sig(v @ W_out[c]), sig(W_out[neg] @ v)
         grad_v = (s_pos - 1) * W_out[c] + s_neg @ W_out[neg]
-        W_out[c] -= lr * (s_pos - 1) * v; W_out[neg] -= lr * s_neg[:, None] * v
+        W_out[c] -= lr * (s_pos - 1) * v
+        W_out[neg] -= lr * s_neg[:, None] * v
         Z[ids] -= lr * grad_v / len(ids)
 
 def vector(word):                                               # works for ANY string
-    v = Z[[bucket(g) for g in char_ngrams(word)]].mean(0); return v / np.linalg.norm(v)
+    v = Z[[bucket(g) for g in char_ngrams(word)]].mean(0)
+    return v / np.linalg.norm(v)
 E = np.array([vector(w) for w in vocab])
 print("\nnearest training words to unseen / misspelled inputs:")
 for w in sorted(held_out) + ["kickd", "guitarr"]:

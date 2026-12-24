@@ -131,7 +131,8 @@ for s in (MinMaxScaler(), StandardScaler(), RobustScaler(), MaxAbsScaler()):
 # k-NN with features on very different scales
 rng = np.random.default_rng(0)
 n = 1500
-income = rng.uniform(20_000, 150_000, n); age = rng.uniform(18, 80, n)
+income = rng.uniform(20_000, 150_000, n)
+age = rng.uniform(18, 80, n)
 y = (rng.random(n) < 1 / (1 + np.exp(-(age - 45) / 6))).astype(int)      # depends on age only
 X = np.column_stack([income, age])
 for name, model in [("k-NN unscaled", KNeighborsClassifier(15)),
@@ -140,7 +141,8 @@ for name, model in [("k-NN unscaled", KNeighborsClassifier(15)),
 
 # Gradient descent convergence: plain batch GD on logistic loss, same learning rate
 def gd_iterations(Xd, yd, lr=0.1, tol=1e-4, max_iter=20000):
-    Xb = np.column_stack([np.ones(len(Xd)), Xd]); w = np.zeros(Xb.shape[1])
+    Xb = np.column_stack([np.ones(len(Xd)), Xd])
+    w = np.zeros(Xb.shape[1])
     for i in range(1, max_iter + 1):
         p = 1 / (1 + np.exp(-np.clip(Xb @ w, -30, 30)))
         grad = Xb.T @ (p - yd) / len(yd)

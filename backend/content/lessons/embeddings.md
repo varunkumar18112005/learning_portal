@@ -116,7 +116,8 @@ rng = np.random.default_rng(0)
 n_topics, d_latent, d_in, d_emb = 300, 16, 64, 32
 meaning = rng.normal(size=(n_topics, d_latent))
 A_q, A_d = rng.normal(size=(d_latent, d_in)), rng.normal(size=(d_latent, d_in))
-def sample(idx, A, noise=3.0): return meaning[idx] @ A + noise * rng.normal(size=(len(idx), d_in))
+def sample(idx, A, noise=3.0):
+    return meaning[idx] @ A + noise * rng.normal(size=(len(idx), d_in))
 train_ids, test_ids = np.arange(0, 250), np.arange(250, 300)
 normalise = lambda M: M / np.linalg.norm(M, axis=1, keepdims=True)
 
@@ -135,19 +136,23 @@ for step in range(1, 1501):
     nq, nd = np.linalg.norm(Zq_raw, axis=1, keepdims=True), np.linalg.norm(Zd_raw, axis=1, keepdims=True)
     Zq, Zd = Zq_raw / nq, Zd_raw / nd
     logits = Zq @ Zd.T / tau
-    P = np.exp(logits - logits.max(1, keepdims=True)); P /= P.sum(1, keepdims=True)
+    P = np.exp(logits - logits.max(1, keepdims=True))
+    P /= P.sum(1, keepdims=True)
     loss = -np.mean(np.log(P[np.arange(64), np.arange(64)]))
     G = (P - np.eye(64)) / 64 / tau                                   # dLoss/dlogits * 1/tau
     dZq, dZd = G @ Zd, G.T @ Zq
     dZq_raw = (dZq - Zq * (dZq * Zq).sum(1, keepdims=True)) / nq      # back through L2 normalisation
     dZd_raw = (dZd - Zd * (dZd * Zd).sum(1, keepdims=True)) / nd
-    Wq -= lr * Xq.T @ dZq_raw; Wd -= lr * Xd.T @ dZd_raw
+    Wq -= lr * Xq.T @ dZq_raw
+    Wd -= lr * Xd.T @ dZd_raw
     if step in (1, 500, 1500):
         print(f"step {step:4d}: InfoNCE loss {loss:.3f} (random = ln 64 = {np.log(64):.2f}), test recall@1 {recall_at_1(Wq, Wd, test_ids):.2f}")
 
 # Worked example
 for sims in ([0.80, 0.30, 0.50], [0.80, 0.30, 0.75]):
-    z = np.array(sims) / 0.1; p = np.exp(z - z.max()); p /= p.sum()
+    z = np.array(sims) / 0.1
+    p = np.exp(z - z.max())
+    p /= p.sum()
     print(f"similarities {sims}: p(positive) = {p[0]:.3f}, loss = {-np.log(p[0]):.3f}")
 
 # Dimension truncation and quantisation trade-offs: can each query still find its source document in the top 10?

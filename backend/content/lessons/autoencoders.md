@@ -99,10 +99,13 @@ from torch import nn
 class VAE(nn.Module):
     def __init__(self, d_in=784, d_z=16):
         super().__init__()
-        self.enc = nn.Sequential(nn.Linear(d_in, 256), nn.ReLU()); self.mu = nn.Linear(256, d_z); self.logvar = nn.Linear(256, d_z)
+        self.enc = nn.Sequential(nn.Linear(d_in, 256), nn.ReLU())
+        self.mu = nn.Linear(256, d_z)
+        self.logvar = nn.Linear(256, d_z)
         self.dec = nn.Sequential(nn.Linear(d_z, 256), nn.ReLU(), nn.Linear(256, d_in), nn.Sigmoid())
     def forward(self, x):
-        h = self.enc(x); mu, logvar = self.mu(h), self.logvar(h)
+        h = self.enc(x)
+        mu, logvar = self.mu(h), self.logvar(h)
         z = mu + torch.exp(0.5 * logvar) * torch.randn_like(mu)          # reparameterisation
         x_hat = self.dec(z)
         recon = nn.functional.binary_cross_entropy(x_hat, x, reduction="sum")
@@ -125,16 +128,20 @@ from sklearn.decomposition import PCA
 from sklearn.model_selection import train_test_split
 
 rng = np.random.default_rng(0)
-X, y = load_digits(return_X_y=True); X = X / 16.0
+X, y = load_digits(return_X_y=True)
+X = X / 16.0
 X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.3, random_state=0)
 
 class Autoencoder:
     """64 -> 32 -> k -> 32 -> 64 with tanh hidden layers and sigmoid output, trained with Adam on MSE."""
     def __init__(self, k, seed=0):
-        r = np.random.default_rng(seed); dims = [64, 32, k, 32, 64]
+        r = np.random.default_rng(seed)
+        dims = [64, 32, k, 32, 64]
         self.W = [r.normal(0, np.sqrt(1 / a), (a, b)) for a, b in zip(dims[:-1], dims[1:])]
         self.b = [np.zeros(b) for b in dims[1:]]
-        self.m = [np.zeros_like(p) for p in self.W + self.b]; self.v = [np.zeros_like(p) for p in self.W + self.b]; self.t = 0
+        self.m = [np.zeros_like(p) for p in self.W + self.b]
+        self.v = [np.zeros_like(p) for p in self.W + self.b]
+        self.t = 0
     def forward(self, x):
         acts = [x]
         for i, (W, b) in enumerate(zip(self.W, self.b)):
@@ -143,25 +150,31 @@ class Autoencoder:
         return acts
     def step(self, x, lr=3e-3, noise=0.0):
         x_in = np.clip(x + noise * rng.normal(size=x.shape), 0, 1) if noise else x
-        acts = self.forward(x_in); out = acts[-1]
+        acts = self.forward(x_in)
+        out = acts[-1]
         d = 2 * (out - x) / x.size * out * (1 - out)
         gW, gb = [], []
         for i in reversed(range(len(self.W))):
-            gW.insert(0, acts[i].T @ d); gb.insert(0, d.sum(0))
+            gW.insert(0, acts[i].T @ d)
+            gb.insert(0, d.sum(0))
             if i > 0:
                 d = d @ self.W[i].T
-                if i != 2: d = d * (1 - acts[i] ** 2)                      # acts[2] is the linear bottleneck
+                if i != 2:
+                    d = d * (1 - acts[i] ** 2)                      # acts[2] is the linear bottleneck
         self.t += 1
         for j, (p, g) in enumerate(zip(self.W + self.b, gW + gb)):
-            self.m[j] = 0.9 * self.m[j] + 0.1 * g; self.v[j] = 0.999 * self.v[j] + 0.001 * g ** 2
+            self.m[j] = 0.9 * self.m[j] + 0.1 * g
+            self.v[j] = 0.999 * self.v[j] + 0.001 * g ** 2
             p -= lr * (self.m[j] / (1 - 0.9 ** self.t)) / (np.sqrt(self.v[j] / (1 - 0.999 ** self.t)) + 1e-8)
     def fit(self, X, epochs=150, noise=0.0):
         for _ in range(epochs):
             for idx in np.array_split(rng.permutation(len(X)), len(X) // 64):
                 self.step(X[idx], noise=noise)
         return self
-    def encode(self, x): return self.forward(x)[2]
-    def error(self, x): return np.mean((self.forward(x)[-1] - x) ** 2, axis=1)
+    def encode(self, x):
+        return self.forward(x)[2]
+    def error(self, x):
+        return np.mean((self.forward(x)[-1] - x) ** 2, axis=1)
 
 # Reconstruction error: autoencoder vs PCA at the same latent size
 for k in [2, 8]:

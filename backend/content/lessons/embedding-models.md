@@ -100,9 +100,12 @@ from sklearn.pipeline import make_pipeline
 rng = np.random.default_rng(0)
 
 # Three 'embedding models' with different inductive biases (stand-ins for real models)
-def word_tfidf(): return TfidfVectorizer()
-def char_ngrams(): return TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5))
-def lsa(): return make_pipeline(TfidfVectorizer(), TruncatedSVD(6, random_state=0))
+def word_tfidf():
+    return TfidfVectorizer()
+def char_ngrams():
+    return TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5))
+def lsa():
+    return make_pipeline(TfidfVectorizer(), TruncatedSVD(6, random_state=0))
 MODELS = {"word TF-IDF": word_tfidf, "char n-grams": char_ngrams, "LSA (semantic)": lsa}
 
 topics = {"billing": (["invoice", "billing", "remittance", "charge"], ["bill", "pay", "money", "cost"]),
@@ -116,10 +119,14 @@ docs, doc_topic = [], []
 for t, (formal, informal) in topics.items():
     for i in range(40):
         w = [str(x) for x in rng.choice(formal, 3, replace=False)] + ([str(x) for x in rng.choice(informal, 2, replace=False)] if i < 10 else [])
-        w += [str(x) for x in rng.choice(filler, 3)]; rng.shuffle(w); docs.append(" ".join(w)); doc_topic.append(t)
+        w += [str(x) for x in rng.choice(filler, 3)]
+        rng.shuffle(w)
+        docs.append(" ".join(w))
+        doc_topic.append(t)
 doc_topic = np.array(doc_topic)
 def typo(w):
-    i = int(rng.integers(1, len(w) - 1)); return w[:i] + w[i + 1:] if rng.random() < 0.5 else w[:i] + w[i + 1] + w[i] + w[i + 2:]
+    i = int(rng.integers(1, len(w) - 1))
+    return w[:i] + w[i + 1:] if rng.random() < 0.5 else w[:i] + w[i + 1] + w[i] + w[i + 2:]
 query_sets = {
     "synonym queries (everyday words)": [(" ".join(str(x) for x in rng.choice(inf, 2, replace=False)), t) for t, (_, inf) in topics.items() for _ in range(15)],
     "typo queries (formal words, misspelt)": [(" ".join(typo(str(x)) for x in rng.choice(frm, 2, replace=False)), t) for t, (frm, _) in topics.items() for _ in range(15)],
@@ -128,9 +135,12 @@ query_sets = {
 def metrics(S, rel_topics, k=10):
     rec, mrr, ndcg = [], [], []
     for i, t in enumerate(rel_topics):
-        order = np.argsort(-S[i]); rel = (doc_topic[order] == t).astype(float)
-        rec.append(rel[:k].sum() / min(k, rel.sum())); mrr.append(1 / (np.argmax(rel) + 1))
-        dcg = (rel[:k] / np.log2(np.arange(2, k + 2))).sum(); ndcg.append(dcg / (1 / np.log2(np.arange(2, k + 2))).sum())
+        order = np.argsort(-S[i])
+        rel = (doc_topic[order] == t).astype(float)
+        rec.append(rel[:k].sum() / min(k, rel.sum()))
+        mrr.append(1 / (np.argmax(rel) + 1))
+        dcg = (rel[:k] / np.log2(np.arange(2, k + 2))).sum()
+        ndcg.append(dcg / (1 / np.log2(np.arange(2, k + 2))).sum())
     return np.mean(rec), np.mean(mrr), np.mean(ndcg)
 
 for qname, qs in query_sets.items():

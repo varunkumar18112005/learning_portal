@@ -166,84 +166,140 @@ One shared preprocessing module (or a serialised pipeline containing preprocessi
 6. **Logging**: the API logs request ID, model version, latency and prediction (no raw text).
 7. **Result**: the next bug (a changed upstream column name) is caught by the data test in CI instead of by customers.
 
-## [python] In code
+## [python] Programs for better code
+
+### Before and after: clear names and small functions
 
 ```python
-import io, json, logging, random
-import numpy as np
+# Before: what does this do?
+def f(a, b):
+    return a - a * b / 100
 
-# --- Code under test --------------------------------------------------------
-def normalize(values):
-    """Scale numbers to [0, 1]. Constant input maps to zeros; empty input is an error."""
-    if not values:
-        raise ValueError("values must be non-empty")
-    lo, hi = min(values), max(values)
-    if hi == lo:
-        return [0.0] * len(values)
-    return [(v - lo) / (hi - lo) for v in values]
+# After: the code explains itself
+def price_after_discount(price, discount_percent):
+    """Return the price after taking off a discount in percent."""
+    return price - price * discount_percent / 100
 
-def clean_text(text):
-    if not isinstance(text, str):
-        raise TypeError("text must be a string")
-    return " ".join(text.lower().split())
-
-# --- A tiny pytest-style test runner (use real pytest in projects) -----------
-def run_tests(tests):
-    passed = 0
-    for test in tests:
-        try:
-            test(); passed += 1; print(f"PASS {test.__name__}")
-        except Exception as e:
-            print(f"FAIL {test.__name__}: {type(e).__name__} {e}")
-    print(f"{passed}/{len(tests)} passed")
-
-def test_normalize_range():
-    assert normalize([2, 4, 6]) == [0.0, 0.5, 1.0]
-def test_normalize_constant():
-    assert normalize([3, 3]) == [0.0, 0.0]
-def test_normalize_empty_raises():
-    try:
-        normalize([]); raise AssertionError("expected ValueError")
-    except ValueError:
-        pass
-def test_clean_text_cases():
-    for raw, expected in [("  Hello WORLD ", "hello world"), ("a   b", "a b"), ("", "")]:
-        assert clean_text(raw) == expected, (raw, clean_text(raw))
-def test_model_can_overfit_tiny_data():
-    rng = np.random.default_rng(0)
-    X = rng.normal(size=(20, 3)); y = (X[:, 0] > 0).astype(float)
-    w = np.zeros(3)
-    for _ in range(2000):
-        p = 1 / (1 + np.exp(-X @ w)); w -= 0.5 * X.T @ (p - y) / len(y)
-    assert ((X @ w > 0) == y.astype(bool)).mean() == 1.0
-def test_data_schema():
-    rows = [{"text": "hi", "label": 1}, {"text": "bye", "label": 0}]
-    for r in rows:
-        assert set(r) == {"text", "label"} and r["label"] in (0, 1)
-
-run_tests([test_normalize_range, test_normalize_constant, test_normalize_empty_raises,
-           test_clean_text_cases, test_model_can_overfit_tiny_data, test_data_schema])
-
-# --- Structured JSON logging --------------------------------------------------
-class JsonFormatter(logging.Formatter):
-    def format(self, record):
-        payload = {"level": record.levelname, "msg": record.getMessage(), "logger": record.name}
-        payload.update(getattr(record, "fields", {}))
-        return json.dumps(payload)
-
-stream = io.StringIO()
-handler = logging.StreamHandler(stream); handler.setFormatter(JsonFormatter())
-logger = logging.getLogger("api"); logger.handlers = [handler]; logger.setLevel(logging.INFO); logger.propagate = False
-logger.info("prediction served", extra={"fields": {"request_id": "a1b2", "model": "v3", "latency_ms": 41.7}})
-logger.warning("slow request", extra={"fields": {"request_id": "c3d4", "latency_ms": 2380}})
-print(stream.getvalue().strip())
-
-# --- Reproducibility: seed everything you control -----------------------------
-def set_seed(seed):
-    random.seed(seed); np.random.seed(seed)
-    return np.random.default_rng(seed)
-print("same seed, same numbers:", set_seed(7).random(3).round(4), set_seed(7).random(3).round(4))
+print(f(200, 10))
+print(price_after_discount(200, 10))
 ```
+
+```output
+180.0
+180.0
+```
+
+### Check the input and fail with a clear message
+
+```python
+def price_after_discount(price, discount_percent):
+    if not 0 <= discount_percent <= 100:
+        raise ValueError(f"discount must be from 0 to 100, got {discount_percent}")
+    return price - price * discount_percent / 100
+
+try:
+    price_after_discount(200, 150)
+except ValueError as error:
+    print("Error:", error)
+```
+
+```output
+Error: discount must be from 0 to 100, got 150
+```
+
+### Write tests
+
+A test calls your function and checks the answer with `assert`. In a project, put tests in a file such as `test_prices.py` and run `pytest`.
+
+```python
+def price_after_discount(price, discount_percent):
+    return price - price * discount_percent / 100
+
+def test_normal_discount():
+    assert price_after_discount(200, 10) == 180
+
+def test_no_discount():
+    assert price_after_discount(200, 0) == 200
+
+def test_free():
+    assert price_after_discount(200, 100) == 0
+
+for test in [test_normal_discount, test_no_discount, test_free]:
+    test()
+    print("passed:", test.__name__)
+```
+
+```output
+passed: test_normal_discount
+passed: test_no_discount
+passed: test_free
+```
+
+### See a test catch a mistake
+
+```python
+def average(numbers):
+    return sum(numbers) / len(numbers)
+
+def test_average_of_empty_list():
+    assert average([]) == 0
+
+try:
+    test_average_of_empty_list()
+    print("passed")
+except Exception as error:
+    print("failed:", type(error).__name__, "-", error)
+```
+
+```output
+failed: ZeroDivisionError - division by zero
+```
+
+The test shows a case nobody thought about: what should the average of an empty list be?
+
+### Use logging instead of print
+
+```python
+import logging
+import sys
+
+logging.basicConfig(level=logging.INFO, stream=sys.stdout, force=True,
+                    format="%(levelname)s: %(message)s")
+
+def load_orders(rows):
+    good = [row for row in rows if row is not None]
+    logging.debug("rows: %s", rows)                     # hidden at INFO level
+    logging.info("loaded %d orders", len(good))
+    if len(good) < len(rows):
+        logging.warning("skipped %d empty rows", len(rows) - len(good))
+    return good
+
+load_orders([120, None, 85])
+```
+
+```output
+INFO: loaded 2 orders
+WARNING: skipped 1 empty rows
+```
+
+You can turn detail up or down by changing `level`, without deleting any lines.
+
+### Keep settings out of the code
+
+```python
+import os
+
+os.environ["SHOP_TAX"] = "18"               # normally set outside the program
+
+tax = float(os.environ.get("SHOP_TAX", "0"))
+print("price with tax:", 200 + 200 * tax / 100)
+```
+
+```output
+price with tax: 236.0
+```
+
+Passwords and API keys belong in environment variables too, never in the code.
 
 ## [mistakes] Common mistakes
 

@@ -102,30 +102,41 @@ filler = ["The team reviews feedback every quarter.", "Customers can contact sup
           "Spare parts are stocked for seven years.", "The user interface supports dark mode."]
 sections, facts = [], []
 for i, p in enumerate(products):
-    attr = str(rng.choice(attributes)); value = f"{11 + 3 * i} units"            # unique value per product
+    attr = str(rng.choice(attributes))
+    value = f"{11 + 3 * i} units"            # unique value per product
     fact = f"Its {attr} is {value}."                       # the fact itself never names the product
-    body = [str(s) for s in rng.choice(filler, 8, replace=False)]; body.insert(int(rng.integers(2, 8)), fact)
-    sections.append(f"## {p} model\n" + " ".join(body)); facts.append((p, attr, fact))
+    body = [str(s) for s in rng.choice(filler, 8, replace=False)]
+    body.insert(int(rng.integers(2, 8)), fact)
+    sections.append(f"## {p} model\n" + " ".join(body))
+    facts.append((p, attr, fact))
 doc = "\n\n".join(sections)
 queries = [(f"What is the {attr} of {p}?", fact) for p, attr, fact in facts]
 
 def fixed_chars(text, size=300, overlap=0):
-    step = size - overlap; return [text[i:i + size] for i in range(0, len(text), step)]
-def sentences(text): return [s for s in re.split(r"(?<=[.!?])\s+|\n+", text) if s.strip()]
+    step = size - overlap
+    return [text[i:i + size] for i in range(0, len(text), step)]
+def sentences(text):
+    return [s for s in re.split(r"(?<=[.!?])\s+|\n+", text) if s.strip()]
 def sentence_window(text, n=3):
-    s = sentences(text); return [" ".join(s[i:i + n]) for i in range(0, len(s), n)]
+    s = sentences(text)
+    return [" ".join(s[i:i + n]) for i in range(0, len(s), n)]
 def recursive(text, size=400, seps=("\n\n", "\n", ". ", " ")):
-    if len(text) <= size: return [text]
+    if len(text) <= size:
+        return [text]
     sep = next((s for s in seps if s in text), None)
-    if sep is None: return fixed_chars(text, size)
+    if sep is None:
+        return fixed_chars(text, size)
     chunks, cur = [], ""
     for part in text.split(sep):
         piece = part + (sep if sep != "\n\n" else "")
-        if len(cur) + len(piece) <= size: cur += piece
+        if len(cur) + len(piece) <= size:
+            cur += piece
         else:
-            if cur: chunks.append(cur)
+            if cur:
+                chunks.append(cur)
             cur = piece if len(piece) <= size else ""
-            if len(piece) > size: chunks += recursive(piece, size, seps[seps.index(sep) + 1:])
+            if len(piece) > size:
+                chunks += recursive(piece, size, seps[seps.index(sep) + 1:])
     return chunks + ([cur] if cur else [])
 def with_headers(text, size=400):                     # structure-aware: split per section, keep the heading in every chunk
     out = []
@@ -139,12 +150,14 @@ strategies = {"fixed 300 chars, no overlap": fixed_chars(doc, 300), "fixed 300 c
               "recursive + section headers": with_headers(doc, 400), "whole sections": doc.split("\n\n")}
 print(f"{'strategy':30s} {'chunks':>6s} {'avg chars':>9s} {'fact intact':>11s} {'hit@1':>6s} {'hit@3':>6s}")
 for name, chunks in strategies.items():
-    vec = TfidfVectorizer().fit(chunks + [q for q, _ in queries]); C = vec.transform(chunks)
+    vec = TfidfVectorizer().fit(chunks + [q for q, _ in queries])
+    C = vec.transform(chunks)
     intact = np.mean([any(f in c for c in chunks) for _, f in queries])
     hits1 = hits3 = 0
     for q, fact in queries:
         top = np.argsort(-(vec.transform([q]) @ C.T).toarray()[0])[:3]
-        hits1 += fact in chunks[top[0]]; hits3 += any(fact in chunks[i] for i in top)
+        hits1 += fact in chunks[top[0]]
+        hits3 += any(fact in chunks[i] for i in top)
     print(f"{name:30s} {len(chunks):6d} {np.mean([len(c) for c in chunks]):9.0f} {intact:11.0%} {hits1 / len(queries):6.0%} {hits3 / len(queries):6.0%}")
 print("\nfacts cut at boundaries can't be retrieved whole; a fact separated from its heading ('Its warranty is...')")
 print("no longer matches a question naming the product. Section-aligned chunks keep heading and fact together.")

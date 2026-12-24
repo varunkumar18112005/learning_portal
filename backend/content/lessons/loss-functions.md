@@ -116,8 +116,10 @@ Under MSE the third house supplies 99% of the loss, so the model will contort it
 ```python
 import numpy as np
 
-def mse(y, p): return np.mean((y - p) ** 2)
-def mae(y, p): return np.mean(np.abs(y - p))
+def mse(y, p):
+    return np.mean((y - p) ** 2)
+def mae(y, p):
+    return np.mean(np.abs(y - p))
 def huber(y, p, d=20.0):
     e = np.abs(y - p)
     return np.mean(np.where(e <= d, 0.5 * e**2, d * (e - d / 2)))
@@ -125,7 +127,8 @@ def bce(y, p, eps=1e-12):
     p = np.clip(p, eps, 1 - eps)
     return np.mean(-(y * np.log(p) + (1 - y) * np.log(1 - p)))
 
-y = np.array([300.0, 250.0, 400.0]); p = np.array([310.0, 240.0, 520.0])
+y = np.array([300.0, 250.0, 400.0])
+p = np.array([310.0, 240.0, 520.0])
 print(f"MSE {mse(y, p):.1f}  MAE {mae(y, p):.1f}  Huber {huber(y, p):.1f}")
 
 # MSE -> mean, MAE -> median: best constant prediction for skewed data
@@ -139,14 +142,18 @@ for prob in (0.9, 0.6, 0.2, 0.01):
     print(f"true=1, p={prob:4}: BCE = {bce(np.array([1.0]), np.array([prob])):.3f}")
 
 # Gradient w.r.t. the logit: cross-entropy vs MSE through a sigmoid
-z = np.array([-6.0, -2.0, 0.0]); s = 1 / (1 + np.exp(-z)); target = 1.0
+z = np.array([-6.0, -2.0, 0.0])
+s = 1 / (1 + np.exp(-z))
+target = 1.0
 print("logit:", z)
 print("CE  grad (p - y):        ", (s - target).round(4))
 print("MSE grad (p - y)p(1 - p):", ((s - target) * s * (1 - s)).round(4), "<- vanishes when confidently wrong")
 
 # Softmax cross-entropy and its gradient
-logits = np.array([2.0, 0.5, -1.0]); onehot = np.array([0, 1, 0])
-probs = np.exp(logits - logits.max()); probs /= probs.sum()
+logits = np.array([2.0, 0.5, -1.0])
+onehot = np.array([0, 1, 0])
+probs = np.exp(logits - logits.max())
+probs /= probs.sum()
 print("CE:", round(-np.log(probs[1]), 4), " grad:", (probs - onehot).round(4))
 ```
 

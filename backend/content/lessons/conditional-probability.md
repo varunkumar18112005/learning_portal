@@ -153,7 +153,8 @@ segments = {"easy": {"A": (90, 100), "B": (850, 1000)}, "hard": {"A": (300, 1000
 for s, r in segments.items():
     print(s, {m: round(c / t, 3) for m, (c, t) in r.items()})
 for m in "AB":
-    c = sum(segments[s][m][0] for s in segments); t = sum(segments[s][m][1] for s in segments)
+    c = sum(segments[s][m][0] for s in segments)
+    t = sum(segments[s][m][1] for s in segments)
     print("overall", m, round(c / t, 3))
 ```
 

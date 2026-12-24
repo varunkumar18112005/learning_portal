@@ -77,7 +77,9 @@ for step, (x, y) in enumerate(loader):
     with torch.autocast("cuda", dtype=torch.bfloat16):
         loss = model(x, y) / accum_steps
     loss.backward()
-    if (step + 1) % accum_steps == 0: opt.step(); opt.zero_grad(set_to_none=True)
+    if (step + 1) % accum_steps == 0:
+        opt.step()
+        opt.zero_grad(set_to_none=True)
 # torch.utils.checkpoint.checkpoint(block, h, use_reentrant=False)  # activation checkpointing
 # with torch.profiler.profile(activities=[...CPU, ...CUDA]) as prof: ...; print(prof.key_averages().table(sort_by="cuda_time_total"))
 ```
@@ -94,29 +96,44 @@ import numpy as np
 
 rng = np.random.default_rng(0)
 def bench(fn, reps=5):
-    fn(); t = []
-    for _ in range(reps): t0 = time.perf_counter(); fn(); t.append(time.perf_counter() - t0)
+    fn()
+    t = []
+    for _ in range(reps):
+        t0 = time.perf_counter()
+        fn()
+        t.append(time.perf_counter() - t0)
     return min(t) * 1000
 
 # 1) Fusion (CPU analogue): separate elementwise passes vs one fused expression with fewer temporaries
-x = rng.normal(size=4_000_000).astype(np.float32); out = np.empty_like(x)
+x = rng.normal(size=4_000_000).astype(np.float32)
+out = np.empty_like(x)
 def unfused():                                    # each op reads + writes the whole array
-    a = x * 1.702; b = 1 / (1 + np.exp(-a)); return x * b        # GELU approx (x * sigmoid(1.702 x))
+    a = x * 1.702
+    b = 1 / (1 + np.exp(-a))
+    return x * b        # GELU approx (x * sigmoid(1.702 x))
 def fused_inplace():                              # reuse one buffer, fewer memory round trips
-    np.multiply(x, -1.702, out=out); np.exp(out, out=out); np.add(out, 1, out=out); np.divide(x, out, out=out); return out
+    np.multiply(x, -1.702, out=out)
+    np.exp(out, out=out)
+    np.add(out, 1, out=out)
+    np.divide(x, out, out=out)
+    return out
 print(f"GELU unfused {bench(unfused):.1f} ms vs buffer-reusing {bench(fused_inplace):.1f} ms (same result: "
       f"{np.allclose(unfused(), fused_inplace(), atol=1e-5)}) - on GPUs, compilers fuse these into one kernel")
 
 # 2) Batching: per-call overhead amortised (one large matmul vs many small ones)
-W = rng.normal(size=(512, 512)).astype(np.float32); reqs = rng.normal(size=(256, 512)).astype(np.float32)
-t_loop = bench(lambda: [r @ W for r in reqs]); t_batch = bench(lambda: reqs @ W)
+W = rng.normal(size=(512, 512)).astype(np.float32)
+reqs = rng.normal(size=(256, 512)).astype(np.float32)
+t_loop = bench(lambda: [r @ W for r in reqs])
+t_batch = bench(lambda: reqs @ W)
 print(f"256 requests one-by-one {t_loop:.2f} ms vs one batched matmul {t_batch:.2f} ms -> {t_loop / t_batch:.0f}x")
 
 # 3) Mixed precision numerics: fp16 overflow/underflow vs bf16-like range
 grads = np.array([1e-8, 3e-5, 0.1, 70000.0])
-with np.errstate(over="ignore"): print("\nfp16 cast of gradients", grads.tolist(), "->", grads.astype(np.float16).tolist())
+with np.errstate(over="ignore"):
+    print("\nfp16 cast of gradients", grads.tolist(), "->", grads.astype(np.float16).tolist())
 def to_bf16(a):                                   # emulate bf16 by truncating float32 mantissa to 7 bits
-    b = a.astype(np.float32).view(np.uint32) & 0xFFFF0000; return b.view(np.float32)
+    b = a.astype(np.float32).view(np.uint32) & 0xFFFF0000
+    return b.view(np.float32)
 print("bf16 (emulated) cast                  ->", [float(f"{v:.3g}") for v in to_bf16(grads)])
 scaled = (grads[:2] * 1024).astype(np.float16).astype(np.float32) / 1024   # scale up before the cast, unscale in fp32
 print("fp16 with loss scale 1024 recovers small grads:", [float(f"{v:.3g}") for v in scaled.astype(np.float64)])
@@ -124,7 +141,8 @@ print("fp16 with loss scale 1024 recovers small grads:", [float(f"{v:.3g}") for 
 # 4) Activation checkpointing trade-off for a 48-layer model (memory model)
 layers, act_per_layer_gb = 48, 1.5
 for every in (1, 4, 7, 12):
-    stored = layers / every; recompute_extra = 0 if every == 1 else 1 / 3          # ~1 extra forward of 3 passes
+    stored = layers / every
+    recompute_extra = 0 if every == 1 else 1 / 3          # ~1 extra forward of 3 passes
     peak = stored * act_per_layer_gb + every * act_per_layer_gb                    # checkpoints + one segment live
     label = "no checkpointing        " if every == 1 else f"checkpoint every {every:2d} layers"
     print(f"{label}: activation memory {peak:5.1f} GB, compute +{recompute_extra:.0%}")
@@ -136,7 +154,8 @@ for alpha in (0.6, 0.8, 0.9):
     for k in (2, 4, 8):
         exp_tokens = (1 - alpha ** (k + 1)) / (1 - alpha)
         cost = 1 + k * 0.05                                                         # draft model costs 5% of target per token
-        if k == 4 or alpha == 0.8: print(f"acceptance {alpha}, draft length {k}: {exp_tokens:.2f} tokens/verify, speed-up ~{exp_tokens / cost:.2f}x")
+        if k == 4 or alpha == 0.8:
+            print(f"acceptance {alpha}, draft length {k}: {exp_tokens:.2f} tokens/verify, speed-up ~{exp_tokens / cost:.2f}x")
 
 print(f"\nworked example MFU: {6 * 7e9 * 3000 / 312e12:.0%}")
 ```

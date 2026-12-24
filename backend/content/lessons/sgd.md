@@ -132,10 +132,12 @@ X = rng.normal(size=(N, d))
 w_true = rng.normal(size=d)
 y = X @ w_true + rng.normal(0, 0.5, N)
 
-def mse(w): return np.mean((X @ w - y) ** 2)
+def mse(w):
+    return np.mean((X @ w - y) ** 2)
 
 def train(batch_size, lr, epochs=3):
-    w = np.zeros(d); history = []
+    w = np.zeros(d)
+    history = []
     for _ in range(epochs):
         order = rng.permutation(N)                   # shuffle each epoch
         for start in range(0, N, batch_size):

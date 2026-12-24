@@ -101,17 +101,22 @@ import numpy as np
 # 1) Roofline: attainable performance vs arithmetic intensity (illustrative H100-class numbers)
 PEAK_TFLOPS, BW_TBS = 989, 3.35
 ridge = PEAK_TFLOPS / BW_TBS
-def attainable(intensity): return min(PEAK_TFLOPS, BW_TBS * intensity)
+def attainable(intensity):
+    return min(PEAK_TFLOPS, BW_TBS * intensity)
 ops = {"vector add (fp16)": 1 / 6, "layernorm": 1.0, "LLM decode, batch 1": 1.0, "LLM decode, batch 64": 64.0,
        "matmul 1024^3": 2 * 1024 ** 3 / (3 * 1024 ** 2 * 2), "matmul 8192^3": 2 * 8192 ** 3 / (3 * 8192 ** 2 * 2)}
 print(f"ridge point: {ridge:.0f} FLOPs/byte")
 for name, ai in ops.items():
-    a = attainable(ai); print(f"  {name:22s} intensity {ai:8.1f} -> {a:7.1f} TFLOPS ({'compute' if ai >= ridge else 'memory'}-bound)")
+    a = attainable(ai)
+    print(f"  {name:22s} intensity {ai:8.1f} -> {a:7.1f} TFLOPS ({'compute' if ai >= ridge else 'memory'}-bound)")
 
 # 2) Memory estimators
-def inference_gb(params_b, bytes_per_param): return params_b * 1e9 * bytes_per_param / 1e9
-def kv_cache_gb(layers, kv_heads, head_dim, seq, batch, bytes_=2): return 2 * layers * kv_heads * head_dim * seq * batch * bytes_ / 1e9
-def training_gb(params_b, bytes_per_param=16): return params_b * bytes_per_param
+def inference_gb(params_b, bytes_per_param):
+    return params_b * 1e9 * bytes_per_param / 1e9
+def kv_cache_gb(layers, kv_heads, head_dim, seq, batch, bytes_=2):
+    return 2 * layers * kv_heads * head_dim * seq * batch * bytes_ / 1e9
+def training_gb(params_b, bytes_per_param=16):
+    return params_b * bytes_per_param
 print("\nweights only:", {f"{p}B": {fmt: round(inference_gb(p, b), 1) for fmt, b in [("fp16", 2), ("int8", 1), ("int4", 0.5)]} for p in (8, 13, 70)})
 print(f"KV cache, 8B-class GQA model (32 layers, 8 kv heads x 128), 8k context x 16 seqs: {kv_cache_gb(32, 8, 128, 8192, 16):.1f} GB")
 print(f"full fine-tune memory (weights+grads+Adam, no activations): 7B -> {training_gb(7):.0f} GB, 70B -> {training_gb(70):.0f} GB")
@@ -125,10 +130,17 @@ for batch in (1, 8, 32):
     print(f"batch {batch:2d}: step >= {per_step_s * 1000:.2f} ms (weights read once per step) -> <= {tok_s:,.0f} tokens/s aggregate")
 
 # 4) The same effect on this CPU: element-wise (memory-bound) vs matmul (compute-bound) achieved GFLOP/s
-n = 1024; A = np.random.rand(n, n).astype(np.float32); B = np.random.rand(n, n).astype(np.float32)
-x = np.random.rand(8_000_000).astype(np.float32); y = np.random.rand(8_000_000).astype(np.float32)
-t = time.perf_counter(); [A @ B for _ in range(3)]; mm = 3 * 2 * n ** 3 / (time.perf_counter() - t) / 1e9
-t = time.perf_counter(); [x + y for _ in range(10)]; add = 10 * len(x) / (time.perf_counter() - t) / 1e9
+n = 1024
+A = np.random.rand(n, n).astype(np.float32)
+B = np.random.rand(n, n).astype(np.float32)
+x = np.random.rand(8_000_000).astype(np.float32)
+y = np.random.rand(8_000_000).astype(np.float32)
+t = time.perf_counter()
+[A @ B for _ in range(3)]
+mm = 3 * 2 * n ** 3 / (time.perf_counter() - t) / 1e9
+t = time.perf_counter()
+[x + y for _ in range(10)]
+add = 10 * len(x) / (time.perf_counter() - t) / 1e9
 print(f"\nthis machine: matmul {mm:.1f} GFLOP/s vs vector add {add:.2f} GFLOP/s -> the add is limited by memory, not math")
 ```
 

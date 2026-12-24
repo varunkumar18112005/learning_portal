@@ -99,23 +99,31 @@ print("for embarrassingly parallel batch work, more workers cost about the same 
 
 # 2) Accelerator heuristic (rules of thumb, not benchmarks): what to try first
 def choose_accelerator(job):
-    if job["framework"] in ("jax", "tensorflow") and job["scale"] == "large": return "TPU (v5e for cost-efficient, v5p/Trillium for largest training)"
-    if job["task"] == "inference" and job["params_b"] <= 8: return "NVIDIA L4 (Cloud Run GPU or GKE) - cost-efficient inference"
-    if job["task"] == "inference": return "A100/H100 80GB (GKE/Vertex) or TPU v5e for large-model serving"
-    if job["params_b"] >= 30: return "H100/H200 multi-node (A3 VMs) or TPU v5p pods"
+    if job["framework"] in ("jax", "tensorflow") and job["scale"] == "large":
+        return "TPU (v5e for cost-efficient, v5p/Trillium for largest training)"
+    if job["task"] == "inference" and job["params_b"] <= 8:
+        return "NVIDIA L4 (Cloud Run GPU or GKE) - cost-efficient inference"
+    if job["task"] == "inference":
+        return "A100/H100 80GB (GKE/Vertex) or TPU v5e for large-model serving"
+    if job["params_b"] >= 30:
+        return "H100/H200 multi-node (A3 VMs) or TPU v5p pods"
     return "A100 40/80GB or L4 for small fine-tunes"
 jobs = {"Gemma 2B chatbot API": {"framework": "pytorch", "task": "inference", "params_b": 2, "scale": "small"},
         "70B model serving": {"framework": "pytorch", "task": "inference", "params_b": 70, "scale": "large"},
         "JAX pretraining run": {"framework": "jax", "task": "training", "params_b": 7, "scale": "large"},
         "LoRA fine-tune 8B": {"framework": "pytorch", "task": "training", "params_b": 8, "scale": "small"}}
 print()
-for name, j in jobs.items(): print(f"{name:22s} -> {choose_accelerator(j)}")
+for name, j in jobs.items():
+    print(f"{name:22s} -> {choose_accelerator(j)}")
 
 # 3) Serving option chooser for GCP
 def choose_serving(rps_peak, needs_gpu, team_has_k8s, data_in_bq_only):
-    if data_in_bq_only: return "BigQuery ML batch predictions (no serving infra)"
-    if needs_gpu and rps_peak > 50: return "GKE with GPU node pools (or Vertex endpoint) - sustained GPU load"
-    if not team_has_k8s or rps_peak < 50: return "Cloud Run" + (" with GPU" if needs_gpu else "") + " - scale to zero, simple ops"
+    if data_in_bq_only:
+        return "BigQuery ML batch predictions (no serving infra)"
+    if needs_gpu and rps_peak > 50:
+        return "GKE with GPU node pools (or Vertex endpoint) - sustained GPU load"
+    if not team_has_k8s or rps_peak < 50:
+        return "Cloud Run" + (" with GPU" if needs_gpu else "") + " - scale to zero, simple ops"
     return "GKE / Vertex online prediction"
 print()
 for args in [(5, False, False, False), (20, True, False, False), (300, True, True, False), (0, False, False, True)]:

@@ -102,66 +102,21 @@ Source: `Orders` with Date, Region, Category, Customer, Revenue, Profit.
 4. Values: Distinct Count of Customer → active customers per region.
 5. Add slicers for Category and Year.
 
-## [python] Pivot tables in pandas
+## [python] Pivot tables in practice
 
-```python
-import numpy as np
-import pandas as pd
+### In Excel: build a pivot table
 
-rng = np.random.default_rng(21)
-n = 600
-orders = pd.DataFrame({
-    "date": pd.Timestamp("2024-01-01") + pd.to_timedelta(rng.integers(0, 91, n), unit="D"),
-    "region": rng.choice(["North", "South", "West"], n, p=[0.45, 0.35, 0.20]),
-    "category": rng.choice(["Furniture", "Office", "Tech"], n),
-    "customer": rng.integers(1, 180, n),
-    "revenue": rng.gamma(2.0, 60, n).round(2),
-})
-# Margin rate depends on category, minus a fixed handling cost of 8 per order,
-# so small orders have much thinner (sometimes negative) margins
-orders["profit"] = (orders["revenue"] * np.where(orders["category"] == "Tech", 0.25, 0.12) - 8).round(2)
-orders["month"] = orders["date"].dt.to_period("M").astype(str)
+1. Click any cell in your data and choose **Insert → PivotTable**.
+2. Drag **Region** to Rows, **Month** to Columns and **Revenue** to Values.
+3. To see percentages, right-click a value and choose **Show Values As → % of Row Total**.
+4. To add a margin, choose **PivotTable Analyze → Fields, Items & Sets → Calculated Field** and enter:
 
-# 1. Rows = region, Columns = month, Values = Sum of revenue (with grand totals)
-grid = pd.pivot_table(orders, index="region", columns="month", values="revenue",
-                      aggfunc="sum", margins=True, margins_name="Total").round(0)
-print(grid, "\n")
-
-# 2. Show values as % of row total
-pct_row = grid.drop(columns="Total").div(grid["Total"], axis=0).mul(100).round(1)
-print("% of row total:\n", pct_row, "\n")
-
-# 3. % difference from previous month (per region)
-monthly = grid.drop(index="Total", columns="Total")
-print("MoM % change:\n", monthly.pct_change(axis=1).mul(100).round(1), "\n")
-
-# 4. Calculated field: margin = sum(profit) / sum(revenue)  vs the WRONG average of row margins
-by_cat = orders.groupby("category").agg(revenue=("revenue", "sum"), profit=("profit", "sum"),
-                                         customers=("customer", "nunique"))
-by_cat["margin_pct"] = (100 * by_cat["profit"] / by_cat["revenue"]).round(1)
-print(by_cat.round(0), "\n")
-right = 100 * orders["profit"].sum() / orders["revenue"].sum()
-wrong = 100 * (orders["profit"] / orders["revenue"]).mean()
-print(f"Overall margin (sum/sum): {right:.1f}%   average of row margins: {wrong:.1f}%")
-print("Rows vs distinct customers:", len(orders), "rows,", orders["customer"].nunique(), "customers")
+```text
+Margin = Profit / Revenue
 ```
 
-Two lessons hide in the last lines. The **ratio of sums** and the **average of ratios** differ, because large and small orders get equal weight in the average; only the ratio of sums matches the business's actual margin. And **count of rows ≠ distinct customers** — the pivot's plain *Count* would overstate active customers.
+5. After the data changes, right-click the table and choose **Refresh**.
 
-## [mistakes] Common mistakes
+### The same idea in Python
 
-- **Forgetting to refresh** after the source data changes.
-- **Source range not growing** — use Tables, not fixed ranges.
-- **Count instead of Sum** because the numeric column contains text or blanks.
-- **Averaging percentages** instead of using a calculated field on sums.
-- **Plain Count for unique customers** — use Distinct Count.
-- **Inconsistent labels** ("North", "north ", "N") creating separate groups — clean first.
-- **Building reports by copying pivot values** — link with GETPIVOTDATA or keep the pivot live.
-
-## [summary] Summary
-
-- A pivot table = **group by** (rows/columns) + **aggregate** (values) + **filter** (filters/slicers).
-- Use tidy Table sources and refresh after changes.
-- "Show values as" gives % of totals, differences, running totals and ranks without formulas.
-- Use calculated fields for ratios (ratio of sums) and Distinct Count for unique entities.
-- The same operation is `GROUP BY` in SQL and `pivot_table` in pandas.
+Below is the same pivot tables in pandas, which you can run in the browser.

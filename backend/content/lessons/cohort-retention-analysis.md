@@ -138,9 +138,11 @@ fig, ax = plt.subplots(figsize=(7, 4))
 for cohort, row in retention.iterrows():
     ax.plot(row.dropna().index, 100 * row.dropna(), color="#0969da" if cohort >= pd.Period("2024-05", "M") else "#b0b7c3",
             lw=2 if cohort >= pd.Period("2024-05", "M") else 1)
-ax.set_xlabel("Months since first order"); ax.set_ylabel("% of cohort active")
+ax.set_xlabel("Months since first order")
+ax.set_ylabel("% of cohort active")
 ax.set_title("Cohorts after the May onboarding change (blue) retain better", loc="left")
-plt.tight_layout(); plt.show()
+plt.tight_layout()
+plt.show()
 ```
 
 The table shows blanks (not zeros) where a cohort is too young to be observed — the censoring trap. Reading down column 1, the May-onward cohorts retain better at the same age, which is what a successful onboarding change looks like. The curves also flatten after a few months, showing a stable core of returning customers.

@@ -117,7 +117,10 @@ loss_fn = nn.CrossEntropyLoss()
 for epoch in range(30):
     model.train()
     for xb, yb in train_loader:
-        opt.zero_grad(); loss = loss_fn(model(xb), yb); loss.backward(); opt.step()
+        opt.zero_grad()
+        loss = loss_fn(model(xb), yb)
+        loss.backward()
+        opt.step()
     model.eval()
     with torch.no_grad():
         val_acc = (model(X_val).argmax(1) == y_val).float().mean()
@@ -149,11 +152,13 @@ from sklearn.neural_network import MLPClassifier
 from sklearn.preprocessing import StandardScaler
 
 def softmax(Z):
-    E = np.exp(Z - Z.max(axis=1, keepdims=True)); return E / E.sum(axis=1, keepdims=True)
+    E = np.exp(Z - Z.max(axis=1, keepdims=True))
+    return E / E.sum(axis=1, keepdims=True)
 
 # Worked example
 X = np.array([[1, 0, 2], [0, 1, 1]], dtype=float)
-W1 = np.array([[1, -1], [0, 2], [0.5, 0]]); W2 = np.eye(2)
+W1 = np.array([[1, -1], [0, 2], [0.5, 0]])
+W2 = np.eye(2)
 H = np.maximum(0, X @ W1)
 print("hidden:", H.tolist(), "probabilities:", softmax(H @ W2).round(3).tolist())
 
@@ -163,46 +168,61 @@ class MLP:
         rng = np.random.default_rng(seed)
         self.W = [rng.normal(0, np.sqrt(2 / a), (a, b)) for a, b in zip(sizes[:-1], sizes[1:])]   # He init
         self.b = [np.zeros(b) for b in sizes[1:]]
-        self.m = [np.zeros_like(p) for p in self.W + self.b]; self.v = [np.zeros_like(p) for p in self.W + self.b]; self.t = 0
+        self.m = [np.zeros_like(p) for p in self.W + self.b]
+        self.v = [np.zeros_like(p) for p in self.W + self.b]
+        self.t = 0
     def forward(self, X):
         self.acts, self.zs = [X], []
         for i, (W, b) in enumerate(zip(self.W, self.b)):
-            z = self.acts[-1] @ W + b; self.zs.append(z)
+            z = self.acts[-1] @ W + b
+            self.zs.append(z)
             self.acts.append(z if i == len(self.W) - 1 else np.maximum(0, z))
         return self.acts[-1]                                   # logits
     def backward(self, logits, y, weight_decay=1e-4):
-        delta = softmax(logits); delta[np.arange(len(y)), y] -= 1; delta /= len(y)   # d(loss)/d(logits)
+        delta = softmax(logits)
+        delta[np.arange(len(y)), y] -= 1
+        delta /= len(y)   # d(loss)/d(logits)
         grads_W, grads_b = [], []
         for i in reversed(range(len(self.W))):
-            grads_W.insert(0, self.acts[i].T @ delta + weight_decay * self.W[i]); grads_b.insert(0, delta.sum(axis=0))
-            if i > 0: delta = (delta @ self.W[i].T) * (self.zs[i - 1] > 0)
+            grads_W.insert(0, self.acts[i].T @ delta + weight_decay * self.W[i])
+            grads_b.insert(0, delta.sum(axis=0))
+            if i > 0:
+                delta = (delta @ self.W[i].T) * (self.zs[i - 1] > 0)
         return grads_W + grads_b
     def adam_step(self, grads, lr=1e-3, b1=0.9, b2=0.999, eps=1e-8):
         self.t += 1
         for k, (p, g) in enumerate(zip(self.W + self.b, grads)):
-            self.m[k] = b1 * self.m[k] + (1 - b1) * g; self.v[k] = b2 * self.v[k] + (1 - b2) * g ** 2
+            self.m[k] = b1 * self.m[k] + (1 - b1) * g
+            self.v[k] = b2 * self.v[k] + (1 - b2) * g ** 2
             p -= lr * (self.m[k] / (1 - b1 ** self.t)) / (np.sqrt(self.v[k] / (1 - b2 ** self.t)) + eps)
 
 Xd, yd = load_digits(return_X_y=True)
 X_tr, X_te, y_tr, y_te = train_test_split(Xd, yd, test_size=0.25, random_state=0, stratify=yd)
 X_tr, X_val, y_tr, y_val = train_test_split(X_tr, y_tr, test_size=0.2, random_state=0, stratify=y_tr)
-sc = StandardScaler().fit(X_tr); X_tr, X_val, X_te = sc.transform(X_tr), sc.transform(X_val), sc.transform(X_te)
+sc = StandardScaler().fit(X_tr)
+X_tr, X_val, X_te = sc.transform(X_tr), sc.transform(X_val), sc.transform(X_te)
 
 net = MLP([64, 128, 64, 10])
 print("parameters:", sum(W.size for W in net.W) + sum(b.size for b in net.b))
-rng = np.random.default_rng(1); best, best_state, patience = 0, None, 0
+rng = np.random.default_rng(1)
+best, best_state, patience = 0, None, 0
 for epoch in range(1, 61):
     order = rng.permutation(len(y_tr))
     for start in range(0, len(order), 32):
         idx = order[start:start + 32]
-        logits = net.forward(X_tr[idx]); net.adam_step(net.backward(logits, y_tr[idx]))
+        logits = net.forward(X_tr[idx])
+        net.adam_step(net.backward(logits, y_tr[idx]))
     val_acc = np.mean(net.forward(X_val).argmax(1) == y_val)
     if val_acc > best:
-        best, patience = val_acc, 0; best_state = ([W.copy() for W in net.W], [b.copy() for b in net.b])
+        best, patience = val_acc, 0
+        best_state = ([W.copy() for W in net.W], [b.copy() for b in net.b])
     else:
         patience += 1
-    if epoch % 10 == 0: print(f"epoch {epoch:2d}: val accuracy {val_acc:.3f}")
-    if patience >= 10: print(f"early stopping at epoch {epoch}"); break
+    if epoch % 10 == 0:
+        print(f"epoch {epoch:2d}: val accuracy {val_acc:.3f}")
+    if patience >= 10:
+        print(f"early stopping at epoch {epoch}")
+        break
 net.W, net.b = best_state
 print(f"from-scratch MLP test accuracy: {np.mean(net.forward(X_te).argmax(1) == y_te):.3f} (best val {best:.3f})")
 

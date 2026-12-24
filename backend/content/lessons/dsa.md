@@ -116,89 +116,194 @@ Naive: for each document, compare with every other → $\binom{10^6}{2}\approx5\
 
 Three data-structure choices turn an impossible job into minutes — this is exactly how LLM pre-training corpora are deduplicated.
 
-## [python] In code
+## [python] Programs for common patterns
+
+### Linear search and binary search
 
 ```python
-import bisect, heapq, time
-from collections import deque, Counter
-import numpy as np
+def linear_search(items, target):
+    steps = 0
+    for position, item in enumerate(items):
+        steps += 1
+        if item == target:
+            return position, steps
+    return -1, steps
 
-# O(n^2) vs O(n): finding duplicates
-data = list(range(5000)) + [42, 4999]
-t = time.perf_counter(); dups_slow = {x for i, x in enumerate(data) if x in data[:i]}; t_slow = time.perf_counter() - t
-t = time.perf_counter(); seen, dups_fast = set(), set()
-for x in data:
-    (dups_fast if x in seen else seen).add(x)
-t_fast = time.perf_counter() - t
-print(f"duplicates {sorted(dups_fast)}: list scan {t_slow * 1e3:.0f} ms vs set {t_fast * 1e3:.2f} ms")
+def binary_search(items, target):       # the items must be sorted
+    low, high, steps = 0, len(items) - 1, 0
+    while low <= high:
+        steps += 1
+        middle = (low + high) // 2
+        if items[middle] == target:
+            return middle, steps
+        if items[middle] < target:
+            low = middle + 1
+        else:
+            high = middle - 1
+    return -1, steps
 
-# Two-sum with a hash map, O(n)
-def two_sum(nums, target):
-    seen = {}
-    for i, x in enumerate(nums):
-        if target - x in seen:
-            return seen[target - x], i
-        seen[x] = i
-print("two_sum:", two_sum([3, 8, 11, 2, 7], 9))
+numbers = list(range(1000))
+print("linear (position, steps):", linear_search(numbers, 900))
+print("binary (position, steps):", binary_search(numbers, 900))
+```
 
-# Binary search: bisect on sorted data, O(log n)
-sorted_ids = list(range(0, 2_000_000, 2))
-i = bisect.bisect_left(sorted_ids, 1_234_568)
-print("found:", sorted_ids[i] == 1_234_568, "| steps needed ~", int(np.ceil(np.log2(len(sorted_ids)))))
+```output
+linear (position, steps): (900, 901)
+binary (position, steps): (900, 10)
+```
 
-# Top-k with a heap vs full sort
-scores = np.random.default_rng(0).random(1_000_000)
-t = time.perf_counter(); top_sort = sorted(scores, reverse=True)[:5]; t_sort = time.perf_counter() - t
-t = time.perf_counter(); top_heap = heapq.nlargest(5, scores); t_heap = time.perf_counter() - t
-t = time.perf_counter(); idx = np.argpartition(-scores, 5)[:5]; top_np = np.sort(scores[idx])[::-1]; t_np = time.perf_counter() - t
-print(f"top-5 sort {t_sort:.2f}s, heap {t_heap:.2f}s, numpy argpartition {t_np * 1e3:.1f} ms, equal: {np.allclose(top_sort, top_np)}")
+Binary search throws away half of the list at every step.
 
-# Sliding window: chunk tokens with overlap (as in RAG chunking)
-tokens = [f"t{i}" for i in range(23)]
-size, overlap = 8, 2
-chunks = [tokens[s:s + size] for s in range(0, len(tokens), size - overlap)]
-print("chunks:", [(c[0], c[-1]) for c in chunks])
+### Use a dictionary to avoid a second loop
 
-# BFS shortest path and topological sort on a pipeline DAG
-graph = {"ingest": ["clean"], "clean": ["features", "eda"], "features": ["train"], "eda": [], "train": ["evaluate"], "evaluate": ["deploy"], "deploy": []}
-def bfs_path(g, start, goal):
-    q, parent = deque([start]), {start: None}
-    while q:
-        node = q.popleft()
-        if node == goal:
-            path = []
-            while node:
-                path.append(node); node = parent[node]
-            return path[::-1]
-        for nb in g[node]:
-            if nb not in parent:
-                parent[nb] = node; q.append(nb)
-def topo_sort(g):
-    indeg = Counter({n: 0 for n in g})
-    for n in g:
-        for nb in g[n]:
-            indeg[nb] += 1
-    q, order = deque([n for n in g if indeg[n] == 0]), []
-    while q:
-        n = q.popleft(); order.append(n)
-        for nb in g[n]:
-            indeg[nb] -= 1
-            if indeg[nb] == 0:
-                q.append(nb)
-    return order
-print("path:", " -> ".join(bfs_path(graph, "ingest", "deploy")))
-print("run order:", topo_sort(graph))
+Find two numbers that add up to a target:
 
-# Dynamic programming: edit distance
-def edit_distance(a, b):
-    prev = list(range(len(b) + 1))
-    for i in range(1, len(a) + 1):
-        cur = [i] + [0] * len(b)
-        for j in range(1, len(b) + 1):
-            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] != b[j - 1]))
-        prev = cur
-    return prev[-1]
-print("edit_distance(kitten, sitting) =", edit_distance("kitten", "sitting"))
+```python
+def two_sum(numbers, target):
+    seen = {}                               # number -> position
+    for position, number in enumerate(numbers):
+        needed = target - number
+        if needed in seen:
+            return seen[needed], position
+        seen[number] = position
+    return None
+
+print(two_sum([4, 9, 7, 2, 11], 13))
+```
+
+```output
+(0, 1)
+```
+
+### Stack: last in, first out
+
+```python
+def brackets_match(text):
+    pairs = {")": "(", "]": "[", "}": "{"}
+    stack = []
+    for letter in text:
+        if letter in "([{":
+            stack.append(letter)
+        elif letter in pairs:
+            if not stack or stack.pop() != pairs[letter]:
+                return False
+    return not stack
+
+print(brackets_match("(a + [b * c])"))
+print(brackets_match("(a + b]"))
+```
+
+```output
+True
+False
+```
+
+### Queue: first in, first out
+
+```python
+from collections import deque
+
+line = deque(["Asha", "Ben"])
+line.append("Chen")                 # joins at the back
+print(line.popleft(), "is served")  # leaves from the front
+print(list(line))
+```
+
+```output
+Asha is served
+['Ben', 'Chen']
+```
+
+### Recursion: a function that calls itself
+
+```python
+def factorial(n):
+    if n <= 1:                      # stop here
+        return 1
+    return n * factorial(n - 1)
+
+print(factorial(5))
+```
+
+```output
+120
+```
+
+### Sort by hand: bubble sort
+
+```python
+def bubble_sort(items):
+    items = items.copy()
+    for end in range(len(items) - 1, 0, -1):
+        for i in range(end):
+            if items[i] > items[i + 1]:
+                items[i], items[i + 1] = items[i + 1], items[i]
+    return items
+
+print(bubble_sort([5, 2, 9, 1]))
+print(sorted([5, 2, 9, 1]))         # in real code, use this
+```
+
+```output
+[1, 2, 5, 9]
+[1, 2, 5, 9]
+```
+
+### Shortest path in a network
+
+Breadth-first search visits all places one step away, then two steps away, and so on.
+
+```python
+from collections import deque
+
+roads = {
+    "Home": ["Shop", "Park"],
+    "Shop": ["School"],
+    "Park": ["School", "Lake"],
+    "School": ["Station"],
+    "Lake": [],
+    "Station": [],
+}
+
+def shortest_path(start, goal):
+    queue = deque([[start]])
+    visited = {start}
+    while queue:
+        path = queue.popleft()
+        if path[-1] == goal:
+            return path
+        for place in roads[path[-1]]:
+            if place not in visited:
+                visited.add(place)
+                queue.append(path + [place])
+    return None
+
+print(shortest_path("Home", "Station"))
+```
+
+```output
+['Home', 'Shop', 'School', 'Station']
+```
+
+### Heap: always get the smallest item
+
+```python
+import heapq
+
+waiting = []
+heapq.heappush(waiting, (2, "fever"))
+heapq.heappush(waiting, (1, "heart attack"))
+heapq.heappush(waiting, (3, "cold"))
+
+while waiting:
+    priority, patient = heapq.heappop(waiting)
+    print(priority, patient)
+```
+
+```output
+1 heart attack
+2 fever
+3 cold
 ```
 
 ## [mistakes] Common mistakes

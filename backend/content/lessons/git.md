@@ -147,54 +147,134 @@ The production model's accuracy dropped after the last deploy.
 
 Without commit hashes recorded with models, this investigation would be guesswork.
 
-## [python] In code
+## [python] Practice in your terminal
 
-```python
-import hashlib, zlib
+Git is a command-line tool, so type these commands in a terminal, one part after another. You will create a small project and see every step.
 
-# Git identifies content by hashing it: blob hash = sha1(b"blob <size>\0" + content)
-def git_blob_hash(content: bytes) -> str:
-    header = f"blob {len(content)}\0".encode()
-    return hashlib.sha1(header + content).hexdigest()
+### 1. Start a repository and make the first commit
 
-v1 = b"learning_rate = 0.001\n"
-v2 = b"learning_rate = 0.0003\n"
-print("v1 blob:", git_blob_hash(v1))
-print("v2 blob:", git_blob_hash(v2))
-print("same content, same hash:", git_blob_hash(v1) == git_blob_hash(b"learning_rate = 0.001\n"))
-# (git hash-object on a file containing v1 prints the same hash as above)
+```bash
+git init -q -b main shop
+cd shop
+echo "price = 100" > shop.py
+git add shop.py
+git commit -q -m "Add the price"
+git log --oneline
+```
 
-# Git stores objects zlib-compressed
-stored = zlib.compress(f"blob {len(v1)}\0".encode() + v1)
-print("compressed object size:", len(stored), "bytes")
+```output
+5268fe8 Add the price
+```
 
-# A commit is also just hashed text pointing at a tree and its parent(s)
-def commit_text(tree, parent, message):
-    lines = [f"tree {tree}"] + ([f"parent {parent}"] if parent else []) + \
-            ["author Dev <dev@example.com> 1700000000 +0000", "committer Dev <dev@example.com> 1700000000 +0000", "", message]
-    return ("\n".join(lines) + "\n").encode()
+`git add` chooses what goes into the next commit. `git commit` saves it. The code in front of the message identifies the commit, and yours will be different.
 
-def object_hash(kind, body):
-    return hashlib.sha1(f"{kind} {len(body)}\0".encode() + body).hexdigest()
+### 2. Change something and look at the difference
 
-c1 = object_hash("commit", commit_text("4b825dc642cb6eb9a060e54bf8d69288fbee4904", None, "Initial commit"))
-c2 = object_hash("commit", commit_text("4b825dc642cb6eb9a060e54bf8d69288fbee4904", c1, "Tune learning rate"))
-print("commit 1:", c1[:10], "-> commit 2:", c2[:10])
-print("changing history changes every later hash -> tamper-evident history")
+```bash
+echo "tax = 18" >> shop.py
+git status --short
+git diff
+```
 
-# A minimal "git bisect": find the first bad commit with binary search
-history = [f"c{i}" for i in range(14)]
-first_bad = 9
-def is_good(commit):                       # imagine: check out commit, run the eval
-    return history.index(commit) < first_bad
-lo, hi, steps = 0, len(history) - 1, 0
-while lo < hi:
-    mid = (lo + hi) // 2; steps += 1
-    if is_good(history[mid]):
-        lo = mid + 1
-    else:
-        hi = mid
-print(f"first bad commit: {history[lo]} found in {steps} test runs (instead of up to {len(history)})")
+```output
+ M shop.py
+diff --git a/shop.py b/shop.py
+index f7e1494..4a9b09f 100644
+--- a/shop.py
++++ b/shop.py
+@@ -1 +1,2 @@
+ price = 100
++tax = 18
+```
+
+`M` means modified. In the diff, a line starting with `+` was added.
+
+### 3. Save the change
+
+```bash
+git add shop.py
+git commit -q -m "Add tax"
+git log --oneline
+```
+
+```output
+e33c744 Add tax
+5268fe8 Add the price
+```
+
+### 4. Try an idea on a branch
+
+```bash
+git switch -q -c discount
+echo "discount = 10" >> shop.py
+git commit -q -am "Add discount"
+git switch -q main
+cat shop.py
+```
+
+```output
+price = 100
+tax = 18
+```
+
+Back on `main` the discount is not there. Your idea stays on its own branch until you merge it.
+
+### 5. Merge the branch
+
+```bash
+git merge -q discount
+cat shop.py
+git log --oneline
+```
+
+```output
+price = 100
+tax = 18
+discount = 10
+7832469 Add discount
+e33c744 Add tax
+5268fe8 Add the price
+```
+
+### 6. Undo a change you have not committed
+
+```bash
+echo "oops" >> shop.py
+git restore shop.py
+cat shop.py
+```
+
+```output
+price = 100
+tax = 18
+discount = 10
+```
+
+### 7. Undo a commit safely
+
+```bash
+git revert --no-edit HEAD > /dev/null
+cat shop.py
+git log --oneline
+```
+
+```output
+price = 100
+tax = 18
+ce87333 Revert "Add discount"
+7832469 Add discount
+e33c744 Add tax
+5268fe8 Add the price
+```
+
+`git revert` adds a **new** commit that undoes the old one, so nothing is lost.
+
+### 8. Share your work
+
+```bash
+git remote add origin https://github.com/your-name/shop.git
+git push -u origin main       # send your commits
+git pull                      # get commits from others
 ```
 
 ## [mistakes] Common mistakes

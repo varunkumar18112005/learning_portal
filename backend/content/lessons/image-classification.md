@@ -95,7 +95,8 @@ from sklearn.neural_network import MLPClassifier
 from sklearn.metrics import classification_report, confusion_matrix
 
 rng = np.random.default_rng(0)
-X, y = load_digits(return_X_y=True); imgs = X.reshape(-1, 8, 8) / 16
+X, y = load_digits(return_X_y=True)
+imgs = X.reshape(-1, 8, 8) / 16
 Xtr, Xte, ytr, yte = train_test_split(imgs, y, test_size=0.3, stratify=y, random_state=0)
 
 def shift(batch, dy, dx):
@@ -114,20 +115,27 @@ models = {
     "MLP + augmentation": MLPClassifier(hidden_layer_sizes=(128,), max_iter=500, random_state=0).fit(
         flat(np.concatenate([Xtr] + [augment(Xtr) for _ in range(4)])), np.concatenate([ytr] * 5)),
 }
-def topk(probs, y, k): return np.mean([t in np.argsort(-p)[:k] for p, t in zip(probs, y)])
+def topk(probs, y, k):
+    return np.mean([t in np.argsort(-p)[:k] for p, t in zip(probs, y)])
 def ece(probs, y, bins=10):
-    conf, pred = probs.max(1), probs.argmax(1); edges = np.linspace(0, 1, bins + 1); total = 0
+    conf, pred = probs.max(1), probs.argmax(1)
+    edges = np.linspace(0, 1, bins + 1)
+    total = 0
     for lo, hi in zip(edges[:-1], edges[1:]):
         m = (conf > lo) & (conf <= hi)
-        if m.any(): total += m.mean() * abs(conf[m].mean() - (pred[m] == y[m]).mean())
+        if m.any():
+            total += m.mean() * abs(conf[m].mean() - (pred[m] == y[m]).mean())
     return total
 print(f"{'model':22s} {'top-1':>6s} {'top-2':>6s} {'ECE':>6s} {'top-1 on shifted test':>22s}")
 for name, m in models.items():
-    p = m.predict_proba(flat(Xte)); ps = m.predict_proba(flat(Xte_shifted))
+    p = m.predict_proba(flat(Xte))
+    ps = m.predict_proba(flat(Xte_shifted))
     print(f"{name:22s} {topk(p, yte, 1):6.3f} {topk(p, yte, 2):6.3f} {ece(p, yte):6.3f} {topk(ps, yte, 1):22.3f}")
 
-best = models["MLP + augmentation"]; pred = best.predict(flat(Xte_shifted))
-cm = confusion_matrix(yte, pred); np.fill_diagonal(cm, 0)
+best = models["MLP + augmentation"]
+pred = best.predict(flat(Xte_shifted))
+cm = confusion_matrix(yte, pred)
+np.fill_diagonal(cm, 0)
 pairs = sorted(((cm[i, j], i, j) for i in range(10) for j in range(10) if cm[i, j]), reverse=True)[:3]
 print("\nmost confused (true -> predicted, count) on shifted test:", [(int(i), int(j), int(c)) for c, i, j in pairs])
 print(classification_report(yte, pred, digits=3).splitlines()[-1])

@@ -91,23 +91,30 @@ data = rng.lognormal(3, 1, 1_000_000)
 partitions = np.array_split(data, 64)                                     # 64 'workers'
 
 # 1) Mergeable mean/variance (Chan et al.) vs single machine
-def summarize(x): return (len(x), x.mean(), ((x - x.mean()) ** 2).sum())
+def summarize(x):
+    return (len(x), x.mean(), ((x - x.mean()) ** 2).sum())
 def merge(a, b):
-    n = a[0] + b[0]; d = b[1] - a[1]
+    n = a[0] + b[0]
+    d = b[1] - a[1]
     return (n, a[1] + d * b[0] / n, a[2] + b[2] + d * d * a[0] * b[0] / n)
 total = summarize(partitions[0])
-for p in partitions[1:]: total = merge(total, summarize(p))
+for p in partitions[1:]:
+    total = merge(total, summarize(p))
 print(f"distributed mean {total[1]:.6f} var {total[2] / total[0]:.4f} | single machine mean {data.mean():.6f} var {data.var():.4f}")
 print(f"bytes moved: {64 * 3 * 8} (summaries) vs {data.nbytes:,} (raw data)")
 
 # 2) Distributed k-means: workers send per-cluster (sum, count); driver updates centroids
 X = np.r_[rng.normal((0, 0), 1, (30000, 2)), rng.normal((6, 6), 1, (30000, 2)), rng.normal((0, 8), 1, (30000, 2))]
-rng.shuffle(X); parts = np.array_split(X, 16); C = X[rng.choice(len(X), 3, replace=False)]
+rng.shuffle(X)
+parts = np.array_split(X, 16)
+C = X[rng.choice(len(X), 3, replace=False)]
 for it in range(10):
     sums, counts = np.zeros_like(C), np.zeros(3)
     for P in parts:                                                       # map (on each worker)
         lab = np.argmin(((P[:, None] - C) ** 2).sum(-1), 1)
-        for k in range(3): sums[k] += P[lab == k].sum(0); counts[k] += (lab == k).sum()
+        for k in range(3):
+            sums[k] += P[lab == k].sum(0)
+            counts[k] += (lab == k).sum()
     C = sums / counts[:, None]                                            # reduce (on the driver)
 print("distributed k-means centroids:", np.round(C[np.argsort(C[:, 0] + C[:, 1])], 2).tolist())
 
@@ -122,12 +129,16 @@ for salt in (1, 20):
 
 # 4) One-shot model averaging vs full-data training (logistic regression), IID vs non-IID partitions
 from sklearn.datasets import make_classification
-Xc, yc = make_classification(20000, 20, n_informative=10, random_state=0); Xt, yt, Xv, yv = Xc[:16000], yc[:16000], Xc[16000:], yc[16000:]
+Xc, yc = make_classification(20000, 20, n_informative=10, random_state=0)
+Xt, yt, Xv, yv = Xc[:16000], yc[:16000], Xc[16000:], yc[16000:]
 full = LogisticRegression(max_iter=2000).fit(Xt, yt).score(Xv, yv)
 def averaged(parts):
     ms = [LogisticRegression(max_iter=2000).fit(Xt[p], yt[p]) for p in parts]
-    avg = LogisticRegression(); avg.classes_ = ms[0].classes_
-    avg.coef_ = np.mean([m.coef_ for m in ms], 0); avg.intercept_ = np.mean([m.intercept_ for m in ms], 0); return avg.score(Xv, yv)
+    avg = LogisticRegression()
+    avg.classes_ = ms[0].classes_
+    avg.coef_ = np.mean([m.coef_ for m in ms], 0)
+    avg.intercept_ = np.mean([m.intercept_ for m in ms], 0)
+    return avg.score(Xv, yv)
 iid = np.array_split(rng.permutation(16000), 8)
 pos, neg = rng.permutation(np.where(yt == 1)[0]), rng.permutation(np.where(yt == 0)[0])
 non_iid = [np.r_[pos[i * 900:(i + 1) * 900], neg[i * 100:(i + 1) * 100]] if i % 2 == 0 else
@@ -136,7 +147,8 @@ print(f"\nfull data {full:.3f} | one-shot average IID partitions {averaged(iid):
 print("averaging works for this convex model, even on label-skewed partitions. Non-convex models are different:")
 
 # 5) Averaging two independently trained neural nets (same architecture) breaks: hidden units don't line up
-import warnings; warnings.filterwarnings("ignore")
+import warnings
+warnings.filterwarnings("ignore")
 from sklearn.neural_network import MLPClassifier
 nets = [MLPClassifier(hidden_layer_sizes=(32,), max_iter=300, random_state=s).fit(Xt[p], yt[p]) for s, p in enumerate(iid[:2])]
 avg_net = MLPClassifier(hidden_layer_sizes=(32,), max_iter=1, random_state=0).fit(Xt[:100], yt[:100])

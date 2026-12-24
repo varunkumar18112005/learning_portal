@@ -116,15 +116,18 @@ from typing import Literal, get_args, get_origin
 TOOLS = {}
 PY_TO_JSON = {str: "string", int: "integer", float: "number", bool: "boolean"}
 def tool(fn):
-    sig = inspect.signature(fn); props, required = {}, []
+    sig = inspect.signature(fn)
+    props, required = {}, []
     for name, p in sig.parameters.items():
         ann = p.annotation
         if get_origin(ann) is Literal:
             props[name] = {"type": "string", "enum": list(get_args(ann))}
         else:
             props[name] = {"type": PY_TO_JSON[ann]}
-        if p.default is inspect.Parameter.empty: required.append(name)
-        else: props[name]["default"] = p.default
+        if p.default is inspect.Parameter.empty:
+            required.append(name)
+        else:
+            props[name]["default"] = p.default
     TOOLS[fn.__name__] = {"fn": fn, "schema": {"name": fn.__name__, "description": inspect.getdoc(fn),
                           "input_schema": {"type": "object", "properties": props, "required": required}}}
     return fn
@@ -133,39 +136,51 @@ ORDERS = {"ORD-981": {"status": "delivered", "total": 54.99, "shipping_fee": 4.9
 @tool
 def get_order(order_id: str) -> dict:
     """Look up one order by ID (format ORD-<digits>). Returns status, total and shipping fee."""
-    if not re.fullmatch(r"ORD-\d+", order_id): raise ValueError("order_id must look like ORD-123")
-    if order_id not in ORDERS: raise KeyError(f"no order {order_id}; ask the user to check the ID")
+    if not re.fullmatch(r"ORD-\d+", order_id):
+        raise ValueError("order_id must look like ORD-123")
+    if order_id not in ORDERS:
+        raise KeyError(f"no order {order_id}; ask the user to check the ID")
     return ORDERS[order_id]
 @tool
 def issue_refund(order_id: str, amount: float, reason: Literal["shipping fee", "damaged", "late"]) -> dict:
     """Refund part of an order. Amount must not exceed the order total. Requires user confirmation."""
     order = get_order(order_id)
-    if amount > order["total"]: raise ValueError(f"amount {amount} exceeds order total {order['total']}")
+    if amount > order["total"]:
+        raise ValueError(f"amount {amount} exceeds order total {order['total']}")
     return {"refund_id": "RF-77", "order_id": order_id, "amount": amount, "status": "pending_confirmation"}
 
 def validate(schema, args):
     props, errors = schema["input_schema"]["properties"], []
     for r in schema["input_schema"]["required"]:
-        if r not in args: errors.append(f"missing required '{r}'")
+        if r not in args:
+            errors.append(f"missing required '{r}'")
     for k, v in args.items():
-        if k not in props: errors.append(f"unknown argument '{k}'"); continue
+        if k not in props:
+            errors.append(f"unknown argument '{k}'")
+            continue
         expected = props[k]["type"]
         ok = {"string": isinstance(v, str), "integer": isinstance(v, int), "number": isinstance(v, (int, float)), "boolean": isinstance(v, bool)}[expected]
-        if not ok: errors.append(f"'{k}' should be {expected}")
-        if "enum" in props[k] and v not in props[k]["enum"]: errors.append(f"'{k}' must be one of {props[k]['enum']}")
+        if not ok:
+            errors.append(f"'{k}' should be {expected}")
+        if "enum" in props[k] and v not in props[k]["enum"]:
+            errors.append(f"'{k}' must be one of {props[k]['enum']}")
     return errors
 
 def run_tool_call(call):
-    if call["name"] not in TOOLS: return {"is_error": True, "content": f"unknown tool {call['name']}"}
-    entry = TOOLS[call["name"]]; errors = validate(entry["schema"], call["input"])
-    if errors: return {"is_error": True, "content": "; ".join(errors)}
+    if call["name"] not in TOOLS:
+        return {"is_error": True, "content": f"unknown tool {call['name']}"}
+    entry = TOOLS[call["name"]]
+    errors = validate(entry["schema"], call["input"])
+    if errors:
+        return {"is_error": True, "content": "; ".join(errors)}
     try:
         return {"is_error": False, "content": json.dumps(entry["fn"](**call["input"]))}
     except Exception as e:                                             # errors go back to the model, not a crash
         return {"is_error": True, "content": str(e)}
 
 print("tool definitions sent to the model:")
-for t in TOOLS.values(): print(" ", json.dumps(t["schema"])[:150], "...")
+for t in TOOLS.values():
+    print(" ", json.dumps(t["schema"])[:150], "...")
 
 # Example tool-use blocks of the kind a model emits (written by hand here; a real model produces them)
 calls = [

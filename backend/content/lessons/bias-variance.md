@@ -146,7 +146,8 @@ print(f"{'degree':>6} {'bias^2':>8} {'variance':>9} {'test MSE':>9}")
 for degree in [1, 3, 5, 7]:
     preds = []
     for _ in range(300):
-        x = rng.uniform(0, 1, 20); y = f(x) + rng.normal(0, sigma, 20)
+        x = rng.uniform(0, 1, 20)
+        y = f(x) + rng.normal(0, sigma, 20)
         preds.append(Polynomial.fit(x, y, degree)(x_test))
     preds = np.array(preds)
     bias2 = np.mean((preds.mean(axis=0) - f(x_test)) ** 2)
@@ -154,7 +155,8 @@ for degree in [1, 3, 5, 7]:
     print(f"{degree:6d} {bias2:8.3f} {var:9.3f} {bias2 + var + sigma ** 2:9.3f}")
 
 # Diagnose from training vs validation error: tree depth sweep
-X = rng.uniform(0, 1, (600, 1)); y = f(X[:, 0]) + rng.normal(0, sigma, 600)
+X = rng.uniform(0, 1, (600, 1))
+y = f(X[:, 0]) + rng.normal(0, sigma, 600)
 X_tr, y_tr, X_va, y_va = X[:400], y[:400], X[400:], y[400:]
 print(f"\n{'depth':>5} {'train MSE':>10} {'val MSE':>8}  diagnosis")
 for depth in [1, 2, 4, 6, 10, None]:
@@ -175,7 +177,8 @@ for name, model in [("depth 1 (biased)", DecisionTreeRegressor(max_depth=1)), ("
 # Bagging reduces variance: average many deep trees trained on bootstrap samples
 single, bagged = [], []
 for _ in range(50):
-    xb = rng.uniform(0, 1, (200, 1)); yb = f(xb[:, 0]) + rng.normal(0, sigma, 200)
+    xb = rng.uniform(0, 1, (200, 1))
+    yb = f(xb[:, 0]) + rng.normal(0, sigma, 200)
     single.append(DecisionTreeRegressor().fit(xb, yb).predict(x_test[:, None]))
     trees = []
     for _ in range(25):

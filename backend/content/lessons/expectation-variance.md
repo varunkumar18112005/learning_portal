@@ -123,8 +123,10 @@ A recommendation slot shows product A (profit \$5, purchase probability 0.10) or
 import numpy as np
 
 # Expectation and variance of a fair die, exactly and by simulation
-vals = np.arange(1, 7); probs = np.full(6, 1 / 6)
-mean = (vals * probs).sum(); var = ((vals - mean) ** 2 * probs).sum()
+vals = np.arange(1, 7)
+probs = np.full(6, 1 / 6)
+mean = (vals * probs).sum()
+var = ((vals - mean) ** 2 * probs).sum()
 rng = np.random.default_rng(0)
 rolls = rng.integers(1, 7, 100_000)
 print(f"exact mean {mean:.3f} var {var:.3f} | simulated mean {rolls.mean():.3f} var {rolls.var():.3f}")

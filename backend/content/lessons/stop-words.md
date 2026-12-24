@@ -100,7 +100,10 @@ for _ in range(400):
     topic, author = rng.choice(list(topics)), rng.choice(list(style))
     words = list(rng.choice(topics[topic], 6)) + list(rng.choice(style[author], 6)) + list(rng.choice(common, 8))
     words += list(rng.choice(topics["sport"] + topics["tech"], 3))          # some topical noise
-    rng.shuffle(words); docs.append(" ".join(words)); topic_y.append(topic); author_y.append(author)
+    rng.shuffle(words)
+    docs.append(" ".join(words))
+    topic_y.append(topic)
+    author_y.append(author)
 
 # Zipf: rank-frequency of the corpus
 counts = Counter(w for d in docs for w in d.split()).most_common()

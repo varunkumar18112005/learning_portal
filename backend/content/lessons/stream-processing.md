@@ -155,7 +155,8 @@ for _, e in events.iterrows():
     watermark = max_event - DELAY
     w = int(e.event_time // WINDOW) * WINDOW
     if w + WINDOW <= watermark and w in results:
-        late.append(e.event_time); continue            # window already finalised -> side output
+        late.append(e.event_time)
+        continue            # window already finalised -> side output
     open_windows[w] += 1
     for start in sorted(list(open_windows)):           # finalise windows the watermark has passed
         if start + WINDOW <= watermark:

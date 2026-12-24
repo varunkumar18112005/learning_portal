@@ -140,9 +140,11 @@ def ticket(labels):
         words.append(str(rng.choice(vocab[str(rng.choice(list(vocab)))])))
     if rng.random() < 0.4:                                                           # a typo in the clear cue
         words[0] = words[0][:-2] + "x"
-    rng.shuffle(words); return " ".join(words)
+    rng.shuffle(words)
+    return " ".join(words)
 classes, probs = list(vocab), [0.45, 0.35, 0.18, 0.02]                              # 'legal' is rare
-y = rng.choice(classes, 4000, p=probs); texts = [ticket([lab]) for lab in y]
+y = rng.choice(classes, 4000, p=probs)
+texts = [ticket([lab]) for lab in y]
 X_tr, X_te, y_tr, y_te = train_test_split(texts, y, test_size=0.3, random_state=0, stratify=y)
 
 models = {
@@ -160,7 +162,8 @@ print("character n-grams recover typo'd cues ('lawyx' still shares 'law'); class
 print("\n" + classification_report(y_te, pred, digits=3))
 
 # Interpretability: top features per class from the logistic-regression pipeline
-lr = models["LogReg (words)"]; vec, clf = lr.named_steps["tfidfvectorizer"], lr.named_steps["logisticregression"]
+lr = models["LogReg (words)"]
+vec, clf = lr.named_steps["tfidfvectorizer"], lr.named_steps["logisticregression"]
 names = vec.get_feature_names_out()
 for k, c in enumerate(clf.classes_):
     print(f"{c:9s}: {', '.join(names[np.argsort(clf.coef_[k])[-5:][::-1]])}")
@@ -168,7 +171,8 @@ for k, c in enumerate(clf.classes_):
 # Multi-label: tickets about two topics at once
 ml_labels = [list(rng.choice(classes[:3], rng.integers(1, 3), replace=False)) for _ in range(3000)]
 ml_texts = [ticket(l) for l in ml_labels]
-mlb = MultiLabelBinarizer(); Y = mlb.fit_transform(ml_labels)
+mlb = MultiLabelBinarizer()
+Y = mlb.fit_transform(ml_labels)
 tr_t, te_t, tr_Y, te_Y = train_test_split(ml_texts, Y, test_size=0.3, random_state=0)
 ml_vec = TfidfVectorizer(ngram_range=(1, 2)).fit(tr_t)
 ovr = OneVsRestClassifier(LogisticRegression(C=5, max_iter=2000)).fit(ml_vec.transform(tr_t), tr_Y)

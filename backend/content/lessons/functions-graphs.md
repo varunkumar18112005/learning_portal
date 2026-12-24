@@ -139,11 +139,15 @@ x = np.linspace(-6, 6, 400)
 fig, axes = plt.subplots(1, 2, figsize=(9, 3))
 for name, fn in [("x^2", g), ("e^x / 50", lambda t: np.exp(t) / 50), ("relu", relu), ("sigmoid*5", lambda t: 5 * sigmoid(t))]:
     axes[0].plot(x, fn(x), label=name)
-axes[0].set_ylim(-1, 8); axes[0].legend(); axes[0].set_title("common shapes")
+axes[0].set_ylim(-1, 8)
+axes[0].legend()
+axes[0].set_title("common shapes")
 for w, b in [(1, 0), (3, 0), (2, -4)]:
     axes[1].plot(x, sigmoid(w * x + b), label=f"w={w}, b={b}")
-axes[1].legend(); axes[1].set_title("sigmoid(w x + b)")
-plt.tight_layout(); plt.show()
+axes[1].legend()
+axes[1].set_title("sigmoid(w x + b)")
+plt.tight_layout()
+plt.show()
 ```
 
 ## [mistakes] Common mistakes

@@ -117,22 +117,29 @@ class Provider:
     def __init__(self, name, fail_rate, latency, cost_per_1k):
         self.name, self.fail_rate, self.latency, self.cost_per_1k = name, fail_rate, latency, cost_per_1k
     def call(self, prompt):
-        if rng.random() < self.fail_rate: raise RuntimeError("429 overloaded")
+        if rng.random() < self.fail_rate:
+            raise RuntimeError("429 overloaded")
         return f"[{self.name}] answer to: {prompt[:30]}", self.latency * rng.uniform(0.7, 1.5), len(prompt) / 4 + 200
 
 class CircuitBreaker:
     def __init__(self, threshold=5, cooldown=20):
         self.failures, self.threshold, self.cooldown, self.open_until = 0, threshold, cooldown, -1
-    def allow(self, t): return t >= self.open_until
+    def allow(self, t):
+        return t >= self.open_until
     def record(self, ok, t):
         self.failures = 0 if ok else self.failures + 1
-        if self.failures >= self.threshold: self.open_until, self.failures = t + self.cooldown, 0
+        if self.failures >= self.threshold:
+            self.open_until, self.failures = t + self.cooldown, 0
 
 class TokenBucket:
-    def __init__(self, rate_per_s, capacity): self.rate, self.capacity, self.tokens, self.last = rate_per_s, capacity, capacity, 0.0
+    def __init__(self, rate_per_s, capacity):
+        self.rate, self.capacity, self.tokens, self.last = rate_per_s, capacity, capacity, 0.0
     def take(self, t, n=1):
-        self.tokens = min(self.capacity, self.tokens + (t - self.last) * self.rate); self.last = t
-        if self.tokens >= n: self.tokens -= n; return True
+        self.tokens = min(self.capacity, self.tokens + (t - self.last) * self.rate)
+        self.last = t
+        if self.tokens >= n:
+            self.tokens -= n
+            return True
         return False
 
 class Gateway:
@@ -141,30 +148,41 @@ class Gateway:
         self.cache, self.stats = {}, {"calls": 0, "cache_hits": 0, "fallbacks": 0, "failures": 0, "cost": 0.0, "latency": []}
     def ask(self, prompt, t, max_retries=3):
         key = hashlib.sha256(" ".join(prompt.lower().split()).encode()).hexdigest()
-        if key in self.cache: self.stats["cache_hits"] += 1; self.stats["latency"].append(0.01); return self.cache[key]
+        if key in self.cache:
+            self.stats["cache_hits"] += 1
+            self.stats["latency"].append(0.01)
+            return self.cache[key]
         waited = 0.0
         for i, p in enumerate(self.providers):
-            if not self.breakers[p.name].allow(t): continue
+            if not self.breakers[p.name].allow(t):
+                continue
             for attempt in range(max_retries):
                 self.stats["calls"] += 1
                 try:
                     text, lat, tokens = p.call(prompt)
                     self.breakers[p.name].record(True, t)
-                    self.stats["cost"] += tokens / 1000 * p.cost_per_1k; self.stats["latency"].append(waited + lat)
-                    if i > 0: self.stats["fallbacks"] += 1
-                    self.cache[key] = text; return text
+                    self.stats["cost"] += tokens / 1000 * p.cost_per_1k
+                    self.stats["latency"].append(waited + lat)
+                    if i > 0:
+                        self.stats["fallbacks"] += 1
+                    self.cache[key] = text
+                    return text
                 except RuntimeError:
                     self.breakers[p.name].record(False, t)
                     waited += rng.uniform(0, min(8, 0.5 * 2 ** attempt))            # exponential backoff, full jitter
-        self.stats["failures"] += 1; return "Sorry, the assistant is busy - please try again."
+        self.stats["failures"] += 1
+        return "Sorry, the assistant is busy - please try again."
 
 questions = [f"How do I reset my password? variant {i % 300}" for i in range(600)]       # repeated questions -> cache hits
 for name, providers in [("single provider, no fallback", [Provider("primary", 0.4, 1.2, 0.003)]),
                         ("primary + fallback", [Provider("primary", 0.4, 1.2, 0.003), Provider("backup", 0.05, 2.0, 0.006)])]:
     gw, bucket, served, limited = Gateway(providers), TokenBucket(rate_per_s=5, capacity=10), 0, 0
     for t, q in enumerate(questions):
-        if not bucket.take(t * 0.15): limited += 1; continue
-        served += 1; gw.ask(q, t)
+        if not bucket.take(t * 0.15):
+            limited += 1
+            continue
+        served += 1
+        gw.ask(q, t)
     s = gw.stats
     print(f"{name}:\n  served {served}, rate-limited {limited}, cache hits {s['cache_hits']}, provider calls {s['calls']}, "
           f"fallbacks {s['fallbacks']}, user-visible failures {s['failures']}, cost ${s['cost']:.3f}, p95 latency {np.percentile(s['latency'], 95):.1f}s")

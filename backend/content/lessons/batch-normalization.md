@@ -146,7 +146,9 @@ def rms_norm(x, eps=1e-6):
     return x / np.sqrt(np.mean(x ** 2, axis=-1, keepdims=True) + eps)
 
 # Worked example
-bn = BatchNorm1d(1); bn.gamma[:] = 2; bn.beta[:] = 1
+bn = BatchNorm1d(1)
+bn.gamma[:] = 2
+bn.beta[:] = 1
 print("batch norm of 2,4,6,8:", bn(np.array([[2.0], [4], [6], [8]])).ravel().round(3), "| running mean", bn.running_mean)
 print("layer norm of one token (2,4,6,8):", layer_norm(np.array([2.0, 4, 6, 8])).round(3))
 print("RMS norm of the same token:", rms_norm(np.array([2.0, 4, 6, 8])).round(3))
@@ -158,47 +160,63 @@ for _ in range(200):                                            # 'training' upd
     bn(rng.normal(5, 2, (64, 3)))
 x = np.array([[5.0, 5.0, 5.0]])
 bn.training = True
-a = bn(np.vstack([x, rng.normal(5, 2, (7, 3))]))[0]; b = bn(np.vstack([x, rng.normal(9, 2, (7, 3))]))[0]
+a = bn(np.vstack([x, rng.normal(5, 2, (7, 3))]))[0]
+b = bn(np.vstack([x, rng.normal(9, 2, (7, 3))]))[0]
 bn.training = False
 print(f"\nsame input in train mode, two different batches: {a.round(2)} vs {b.round(2)}")
 print(f"eval mode (running stats mean {bn.running_mean.round(2)}): {bn(x)[0].round(2)} - deterministic")
 
 # Deep network: activations with and without normalisation (badly scaled init)
 def deep_forward(normalise, depth=20, width=128):
-    h = rng.normal(size=(256, width)); stds = []
+    h = rng.normal(size=(256, width))
+    stds = []
     for _ in range(depth):
         h = h @ rng.normal(0, 0.15, (width, width))           # too-large init: factor 128*0.0225/2 = 1.44 per layer
-        if normalise: h = BatchNorm1d(width)(h)
-        h = np.maximum(0, h); stds.append(h.std())
+        if normalise:
+            h = BatchNorm1d(width)(h)
+        h = np.maximum(0, h)
+        stds.append(h.std())
     return stds
 for norm in [False, True]:
     s = deep_forward(norm)
     print(f"{'with BN' if norm else 'no norm':8s}: activation std at layers 1/10/20 = {s[0]:.2f} / {s[9]:.2f} / {s[19]:.2f}")
 
 # Training an MLP on a regression task with and without BN at a high learning rate
-Xr = rng.normal(size=(2000, 20)); yr = np.sin(Xr[:, 0]) + 0.5 * Xr[:, 1] * Xr[:, 2] + 0.1 * rng.normal(size=2000)
+Xr = rng.normal(size=(2000, 20))
+yr = np.sin(Xr[:, 0]) + 0.5 * Xr[:, 1] * Xr[:, 2] + 0.1 * rng.normal(size=2000)
 def train(use_bn, lr, epochs=40):
     r = np.random.default_rng(1)
-    W1 = r.normal(0, np.sqrt(2 / 20), (20, 64)); W2 = r.normal(0, np.sqrt(1 / 64), (64, 1)); g, bt = np.ones(64), np.zeros(64)
+    W1 = r.normal(0, np.sqrt(2 / 20), (20, 64))
+    W2 = r.normal(0, np.sqrt(1 / 64), (64, 1))
+    g, bt = np.ones(64), np.zeros(64)
     for _ in range(epochs):
         for s in range(0, 2000, 100):
             xb, yb = Xr[s:s + 100], yr[s:s + 100, None]
             z = xb @ W1
             if use_bn:
-                mu, var = z.mean(0), z.var(0); zh = (z - mu) / np.sqrt(var + 1e-5); u = g * zh + bt
+                mu, var = z.mean(0), z.var(0)
+                zh = (z - mu) / np.sqrt(var + 1e-5)
+                u = g * zh + bt
             else:
                 u = z
-            hdn = np.maximum(0, u); pred = hdn @ W2; d = 2 * (pred - yb) / len(yb)
-            dW2 = hdn.T @ d; du = d @ W2.T * (u > 0)
+            hdn = np.maximum(0, u)
+            pred = hdn @ W2
+            d = 2 * (pred - yb) / len(yb)
+            dW2 = hdn.T @ d
+            du = d @ W2.T * (u > 0)
             if use_bn:
-                dg, dbt = (du * zh).sum(0), du.sum(0); dzh = du * g
+                dg, dbt = (du * zh).sum(0), du.sum(0)
+                dzh = du * g
                 dz = (dzh - dzh.mean(0) - zh * (dzh * zh).mean(0)) / np.sqrt(var + 1e-5)
-                g -= lr * dg; bt -= lr * dbt
+                g -= lr * dg
+                bt -= lr * dbt
             else:
                 dz = du
-            W1 -= lr * xb.T @ dz; W2 -= lr * dW2
+            W1 -= lr * xb.T @ dz
+            W2 -= lr * dW2
     z = Xr @ W1
-    if use_bn: z = g * (z - z.mean(0)) / np.sqrt(z.var(0) + 1e-5) + bt
+    if use_bn:
+        z = g * (z - z.mean(0)) / np.sqrt(z.var(0) + 1e-5) + bt
     mse = np.mean((np.maximum(0, z) @ W2 - yr[:, None]) ** 2)
     return mse if np.isfinite(mse) else float("inf")
 print()

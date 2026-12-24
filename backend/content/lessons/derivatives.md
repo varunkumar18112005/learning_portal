@@ -145,7 +145,8 @@ ds = sigmoid(z) * (1 - sigmoid(z))
 print("max sigmoid derivative:", ds.max().round(4), "at z =", z[ds.argmax()])
 
 # Minimise L(w) with the derivative, by gradient descent
-x = np.array([1.0, 2.0, 3.0]); y = np.array([2.0, 4.1, 5.9])
+x = np.array([1.0, 2.0, 3.0])
+y = np.array([2.0, 4.1, 5.9])
 L = lambda w: ((w * x - y) ** 2).sum()
 dL = lambda w: (2 * x * (w * x - y)).sum()
 w, lr = 0.0, 0.02

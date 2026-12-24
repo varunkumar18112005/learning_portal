@@ -124,10 +124,12 @@ from math import exp, log
 def ngrams(tokens, n):
     return Counter(tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1))
 def bleu(candidate, reference, max_n=4):
-    c, r = candidate.split(), reference.split(); precisions = []
+    c, r = candidate.split(), reference.split()
+    precisions = []
     for n in range(1, max_n + 1):
         cand, ref = ngrams(c, n), ngrams(r, n)
-        clipped = sum(min(cnt, ref[g]) for g, cnt in cand.items()); total = max(sum(cand.values()), 1)
+        clipped = sum(min(cnt, ref[g]) for g, cnt in cand.items())
+        total = max(sum(cand.values()), 1)
         precisions.append((clipped + (n > 1)) / (total + (n > 1)))
     bp = 1.0 if len(c) > len(r) else exp(1 - len(r) / max(len(c), 1))
     return bp * exp(sum(log(p) for p in precisions) / max_n), precisions
@@ -143,22 +145,29 @@ next_probs = {"<s>": {"the": 0.5, "a": 0.4, "one": 0.1},
 def greedy():
     seq, lp = ["<s>"], 0.0
     while seq[-1] != "</s>":
-        tok, p = max(next_probs[seq[-1]].items(), key=lambda kv: kv[1]); seq.append(tok); lp += log(p)
+        tok, p = max(next_probs[seq[-1]].items(), key=lambda kv: kv[1])
+        seq.append(tok)
+        lp += log(p)
     return seq[1:-1], lp
 def beam_search(width, alpha=0.0):
-    beams = [(["<s>"], 0.0)]; finished = []
+    beams = [(["<s>"], 0.0)]
+    finished = []
     while beams:
         candidates = [(seq + [tok], lp + log(p)) for seq, lp in beams for tok, p in next_probs[seq[-1]].items()]
-        candidates.sort(key=lambda b: b[1], reverse=True); beams = []
+        candidates.sort(key=lambda b: b[1], reverse=True)
+        beams = []
         for seq, lp in candidates[:width]:
             (finished if seq[-1] == "</s>" else beams).append((seq, lp))
     norm = lambda b: b[1] / (len(b[0]) - 1) ** alpha                     # optional length normalisation
     best = max(finished, key=norm)
     return best[0][1:-1], best[1]
-seq, lp = greedy(); print(f"\ngreedy:        {' '.join(seq)!r:18s} p = {exp(lp):.3f}")
+seq, lp = greedy()
+print(f"\ngreedy:        {' '.join(seq)!r:18s} p = {exp(lp):.3f}")
 for w in [1, 2, 3]:
-    seq, lp = beam_search(w); print(f"beam width {w}:  {' '.join(seq)!r:18s} p = {exp(lp):.3f}")
-seq, lp = beam_search(3, alpha=1.0); print(f"beam 3, length-normalised: {' '.join(seq)!r} p = {exp(lp):.3f}")
+    seq, lp = beam_search(w)
+    print(f"beam width {w}:  {' '.join(seq)!r:18s} p = {exp(lp):.3f}")
+seq, lp = beam_search(3, alpha=1.0)
+print(f"beam 3, length-normalised: {' '.join(seq)!r} p = {exp(lp):.3f}")
 print("beam search keeps 'a' alive at step 1 and finds the more probable sentence that greedy missed")
 
 # 3) Sampling with temperature: diversity vs determinism
@@ -167,7 +176,9 @@ def sample(temperature):
     seq = ["<s>"]
     while seq[-1] != "</s>":
         toks, ps = zip(*next_probs[seq[-1]].items())
-        logits = np.log(np.array(ps)) / temperature; q = np.exp(logits - logits.max()); q /= q.sum()
+        logits = np.log(np.array(ps)) / temperature
+        q = np.exp(logits - logits.max())
+        q /= q.sum()
         seq.append(toks[rng.choice(len(toks), p=q)])
     return " ".join(seq[1:-1])
 for T in [0.1, 1.0, 2.0]:

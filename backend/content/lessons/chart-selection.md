@@ -151,15 +151,19 @@ bottom = np.zeros(len(share))
 for r in regions:
     ax.bar(share.index.astype(str), share[r], bottom=bottom, label=r)
     bottom += share[r].to_numpy()
-ax.set_title("Part-to-whole: 100% stacked"); ax.legend(fontsize=7, loc="upper right")
+ax.set_title("Part-to-whole: 100% stacked")
+ax.legend(fontsize=7, loc="upper right")
 
 ax = axes[1, 0]   # Distribution: histogram of skewed order values
 orders = rng.lognormal(3.5, 0.6, 3000)
-ax.hist(orders, bins=40, color=accent); ax.set_title("Distribution: histogram")
+ax.hist(orders, bins=40, color=accent)
+ax.set_title("Distribution: histogram")
 
 ax = axes[1, 1]   # Distribution by group: box plots
 groups = [rng.lognormal(1.0 + 0.15 * i, 0.4, 300) for i in range(4)]
-ax.boxplot(groups); ax.set_xticks(range(1, 5), ["Team A", "Team B", "Team C", "Team D"]); ax.set_title("Compare distributions: box")
+ax.boxplot(groups)
+ax.set_xticks(range(1, 5), ["Team A", "Team B", "Team C", "Team D"])
+ax.set_title("Compare distributions: box")
 
 ax = axes[1, 2]   # Bridge: waterfall from last year's profit to this year's
 steps = {"2023 profit": 500, "Volume": 120, "Price": 60, "Costs": -140, "FX": -25}
@@ -169,11 +173,13 @@ for i, (k, v) in enumerate(steps.items()):
     ax.bar(k, v, bottom=base if v >= 0 else base + v, color=grey if i == 0 else ("#1a7f37" if v > 0 else "#cf222e"))
     running = v if i == 0 else running + v
 ax.bar("2024 profit", running, color=accent)
-ax.set_title("Bridge: waterfall"); ax.tick_params(axis="x", labelsize=7)
+ax.set_title("Bridge: waterfall")
+ax.tick_params(axis="x", labelsize=7)
 
 for a in axes.flat:
     a.spines[["top", "right"]].set_visible(False)
-fig.tight_layout(); plt.show()
+fig.tight_layout()
+plt.show()
 print("2024 revenue by region:", year24.round(0).to_dict())
 print("Waterfall end value:", running)
 ```

@@ -139,7 +139,8 @@ for it in range(1, 10):
     inertia = np.sum((x - new_c[assign]) ** 2)
     print(f"iteration {it}: clusters {[x[assign == j].tolist() for j in range(2)]}, "
           f"centroids {new_c}, inertia {inertia:.1f}")
-    if np.allclose(new_c, c): break
+    if np.allclose(new_c, c):
+        break
     c = new_c
 
 # Choosing k: inertia (elbow) and silhouette
@@ -159,7 +160,8 @@ print(f"\nrandom init, 1 run: inertia ranges {min(bad):.0f}-{max(bad):.0f}; k-me
 rng = np.random.default_rng(0)
 age = np.r_[rng.normal(25, 3, 300), rng.normal(60, 4, 300)]
 income = rng.normal(50_000, 15_000, 600)                       # income unrelated to the two age groups
-Xs = np.column_stack([age, income]); groups = np.r_[np.zeros(300), np.ones(300)]
+Xs = np.column_stack([age, income])
+groups = np.r_[np.zeros(300), np.ones(300)]
 raw = KMeans(2, n_init=10, random_state=0).fit_predict(Xs)
 scaled = KMeans(2, n_init=10, random_state=0).fit_predict(StandardScaler().fit_transform(Xs))
 print(f"recovering the age groups (ARI): unscaled {adjusted_rand_score(groups, raw):.2f}, scaled {adjusted_rand_score(groups, scaled):.2f}")

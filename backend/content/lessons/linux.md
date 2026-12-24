@@ -156,48 +156,141 @@ tail -f runs/exp42/train.log            # watch it run
 
 Six commands found and fixed the problem without leaving the terminal.
 
-## [python] In code
+## [python] Practice in your terminal
 
-```python
-# Shell pipelines have direct Python equivalents — useful when a task outgrows one-liners.
-import os
-from collections import Counter
+These are shell commands, so type them in a Linux or macOS terminal. On Windows, use WSL or Git Bash.
 
-log = """127.0.0.1 - - [10/Oct/2024:13:55:36] "POST /v1/chat HTTP/1.1" 200 512 0.84
-10.0.0.2 - - [10/Oct/2024:13:55:40] "POST /v1/chat HTTP/1.1" 429 88 0.01
-127.0.0.1 - - [10/Oct/2024:13:56:01] "GET /health HTTP/1.1" 200 2 0.00
-10.0.0.3 - - [10/Oct/2024:13:56:12] "POST /v1/chat HTTP/1.1" 500 120 2.31
-10.0.0.2 - - [10/Oct/2024:13:56:20] "POST /v1/chat HTTP/1.1" 200 640 1.12
-10.0.0.2 - - [10/Oct/2024:13:56:25] "POST /v1/chat HTTP/1.1" 429 88 0.01"""
-lines = log.splitlines()
+### 1. Make folders and files
 
-# awk '{print $9}' access.log | sort | uniq -c | sort -rn
-status = Counter(line.split()[8] for line in lines)
-print("status counts:", status.most_common())
+```bash
+mkdir project
+cd project
+mkdir data
+echo "hello" > notes.txt
+ls
+```
 
-# grep -c '" 5' access.log   (server errors)
-print("5xx errors:", sum(1 for l in lines if l.split()[8].startswith("5")))
+```output
+data
+notes.txt
+```
 
-# awk '$NF > 1.0' access.log   (slow requests: last field = latency seconds)
-print("slow requests:", [l.split()[0] for l in lines if float(l.split()[-1]) > 1.0])
+### 2. Read and add to a file
 
-# cut -d' ' -f1 | sort | uniq -c   (requests per client IP)
-print("per client:", dict(Counter(l.split()[0] for l in lines)))
+`>` replaces the file. `>>` adds to the end.
 
-# Environment variables: how programs receive configuration
-os.environ["CUDA_VISIBLE_DEVICES"] = "0,1"
-print("visible GPUs:", os.environ.get("CUDA_VISIBLE_DEVICES"), "| HOME set:", "HOME" in os.environ or "USERPROFILE" in os.environ)
-print("missing var with default:", os.environ.get("HF_HOME", "~/.cache/huggingface"))
+```bash
+echo "second line" >> notes.txt
+cat notes.txt
+wc -l < notes.txt
+```
 
-# Permission bits: rwxr-x--- is 0o750
-def perm_string(mode):
-    out = ""
-    for shift in (6, 3, 0):
-        bits = (mode >> shift) & 7
-        out += ("r" if bits & 4 else "-") + ("w" if bits & 2 else "-") + ("x" if bits & 1 else "-")
-    return out
-for mode in (0o750, 0o644, 0o600, 0o755):
-    print(oct(mode), perm_string(mode))
+```output
+hello
+second line
+2
+```
+
+### 3. Copy, rename and delete
+
+```bash
+cp notes.txt data/copy.txt
+mv notes.txt diary.txt
+rm data/copy.txt
+ls
+ls data
+```
+
+```output
+data
+diary.txt
+```
+
+Deleted files do not go to a recycle bin, so check before you use `rm`.
+
+### 4. Search inside files
+
+First make a small log file, then search it:
+
+```bash
+printf 'INFO start\nERROR disk full\nINFO retry\nERROR timeout\n' > app.log
+grep ERROR app.log
+grep -c ERROR app.log
+grep -n retry app.log
+```
+
+```output
+ERROR disk full
+ERROR timeout
+2
+3:INFO retry
+```
+
+`-c` counts the matches and `-n` shows line numbers.
+
+### 5. Join commands with a pipe
+
+`|` sends the result of one command to the next. This counts how often each level appears:
+
+```bash
+cut -d' ' -f1 app.log | sort | uniq -c
+```
+
+```output
+      2 ERROR
+      2 INFO
+```
+
+### 6. Look at the start or end of a file
+
+```bash
+head -n 1 app.log
+tail -n 2 app.log
+```
+
+```output
+INFO start
+INFO retry
+ERROR timeout
+```
+
+### 7. Find files by name
+
+```bash
+find . -name "*.log"
+```
+
+```output
+./app.log
+```
+
+### 8. Write and run a small script
+
+```bash
+cat > greet.sh <<'END'
+#!/usr/bin/env bash
+for name in Asha Ben; do
+  echo "Hello $name"
+done
+END
+chmod +x greet.sh
+./greet.sh
+```
+
+```output
+Hello Asha
+Hello Ben
+```
+
+`chmod +x` allows the file to be run as a program.
+
+### 9. Processes and disk space
+
+```bash
+ps aux | grep python     # find running Python programs
+kill 12345               # stop the program with this number
+df -h                    # free disk space
+du -sh data              # size of a folder
 ```
 
 ## [mistakes] Common mistakes

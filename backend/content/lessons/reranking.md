@@ -105,28 +105,37 @@ for p in products:
     for a in rng.choice(attrs, 4, replace=False):
         other, other_a = rng.choice(products), rng.choice(attrs)
         text = f"{p} {a} details are listed in the {a} table . unlike {other} whose {other_a} differs . support notes for {p}"
-        docs.append(text); doc_prod.append(p); doc_attr.append(str(a))
+        docs.append(text)
+        doc_prod.append(p)
+        doc_attr.append(str(a))
 doc_prod, doc_attr = np.array(doc_prod), np.array(doc_attr)
 queries = [(f"{a} of {doc_prod[i]}", i) for i, a in enumerate(doc_attr)]
-rng.shuffle(queries); train_q, test_q = queries[:80], queries[80:]
+rng.shuffle(queries)
+train_q, test_q = queries[:80], queries[80:]
 
 # Stage 1: a blurry 'dense' retriever (LSA) - good recall at 20, mediocre ordering
-tfidf = TfidfVectorizer(token_pattern=r"\w+").fit(docs); X = tfidf.transform(docs)
+tfidf = TfidfVectorizer(token_pattern=r"\w+").fit(docs)
+X = tfidf.transform(docs)
 svd = TruncatedSVD(10, random_state=0).fit(X)
 unit = lambda M: M / np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-12)
 D = unit(svd.transform(X))
 def stage1(q, n=20):
-    s = D @ unit(svd.transform(tfidf.transform([q])))[0]; top = np.argsort(-s)[:n]; return top, s[top]
+    s = D @ unit(svd.transform(tfidf.transform([q])))[0]
+    top = np.argsort(-s)[:n]
+    return top, s[top]
 
 # Stage 2: a pair-interaction reranker (stands in for a cross-encoder: it looks at query AND document together)
 def pair_features(q, doc_idx, s1):
-    qt, dt = q.split(), docs[doc_idx].split(); first5 = dt[:5]
+    qt, dt = q.split(), docs[doc_idx].split()
+    first5 = dt[:5]
     return [s1, sum(t in dt for t in qt) / len(qt), float(all(t in first5 for t in qt if t != "of")),
             float(qt[0] in first5), float(qt[-1] == dt[0]), dt.count(qt[-1]) / 3]
 Xtr, ytr = [], []
 for q, rel in train_q:
     cand, s = stage1(q)
-    for c, sc in zip(cand, s): Xtr.append(pair_features(q, c, sc)); ytr.append(int(c == rel))
+    for c, sc in zip(cand, s):
+        Xtr.append(pair_features(q, c, sc))
+        ytr.append(int(c == rel))
 reranker = LogisticRegression(max_iter=1000).fit(Xtr, ytr)
 
 def evaluate(rerank):
@@ -136,7 +145,10 @@ def evaluate(rerank):
         if rerank:
             cand = cand[np.argsort(-reranker.predict_proba([pair_features(q, c, sc) for c, sc in zip(cand, s)])[:, 1])]
         pos = np.where(cand == rel)[0]
-        mrr.append(1 / (pos[0] + 1) if len(pos) else 0); r1.append(rel in cand[:1]); r3.append(rel in cand[:3]); r20.append(rel in cand)
+        mrr.append(1 / (pos[0] + 1) if len(pos) else 0)
+        r1.append(rel in cand[:1])
+        r3.append(rel in cand[:3])
+        r20.append(rel in cand)
     return np.mean(r20), np.mean(r1), np.mean(r3), np.mean(mrr)
 print(f"{'':22s} {'recall@20':>9s} {'hit@1':>6s} {'hit@3':>6s} {'MRR':>6s}")
 for name, rr in [("stage 1 only", False), ("stage 1 + reranker", True)]:
@@ -149,7 +161,8 @@ cands = ["reset your password in settings security", "reset your password in set
          "reset password from the settings security tab", "two-factor codes can be regenerated in security",
          "contact support if your account is locked"]
 rel = np.array([0.92, 0.91, 0.90, 0.75, 0.70])
-V = unit(TfidfVectorizer().fit_transform(cands).toarray()); sim = V @ V.T
+V = unit(TfidfVectorizer().fit_transform(cands).toarray())
+sim = V @ V.T
 def mmr(rel, sim, k=3, lam=0.5):
     chosen = [int(np.argmax(rel))]
     while len(chosen) < k:

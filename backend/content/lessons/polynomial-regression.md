@@ -116,7 +116,8 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import PolynomialFeatures, SplineTransformer, StandardScaler
 
 # Worked example: a line vs a parabola
-x = np.array([-1, 0, 1, 2], dtype=float); y = np.array([2, 1, 2, 5], dtype=float)
+x = np.array([-1, 0, 1, 2], dtype=float)
+y = np.array([2, 1, 2, 5], dtype=float)
 line = LinearRegression().fit(x[:, None], y)
 print(f"line: y = {line.intercept_:.2f} + {line.coef_[0]:.2f}x, residuals {np.round(y - line.predict(x[:, None]), 2)}")
 quad = make_pipeline(PolynomialFeatures(2, include_bias=False), LinearRegression()).fit(x[:, None], y)
@@ -130,7 +131,8 @@ for p, d in [(2, 2), (3, 2), (10, 3)]:
 
 # Choosing the degree with cross-validation on noisy curved data
 rng = np.random.default_rng(0)
-X = rng.uniform(-3, 3, (60, 1)); y = 0.5 * X[:, 0] ** 3 - X[:, 0] ** 2 + 2 + rng.normal(0, 2, 60)
+X = rng.uniform(-3, 3, (60, 1))
+y = 0.5 * X[:, 0] ** 3 - X[:, 0] ** 2 + 2 + rng.normal(0, 2, 60)
 print(f"\n{'degree':>6} {'train MSE':>10} {'CV MSE':>8}")
 for d in [1, 2, 3, 5, 9, 15]:
     model = make_pipeline(PolynomialFeatures(d, include_bias=False), StandardScaler(), LinearRegression())

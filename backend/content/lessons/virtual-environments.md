@@ -129,46 +129,54 @@ A teammate's training run gives different accuracy and a deprecation warning.
 3. Everyone runs `uv sync` (or `pip install -r requirements.lock.txt`); CI installs from the same lock.
 4. The experiment tracker logs the lock file with each run, so any result can be traced back to its exact environment.
 
-## [python] In code
+## [python] Commands and programs
+
+Virtual environments are managed with **terminal commands**, so type these in your own terminal, not in the browser.
+
+### Create, activate and use an environment
+
+```bash
+python -m venv .venv                 # create it, once per project
+
+.venv\Scripts\activate               # turn it on (Windows)
+source .venv/bin/activate            # turn it on (macOS and Linux)
+
+pip install pandas                   # installs only inside this project
+pip list                             # see what is installed
+deactivate                           # turn it off
+```
+
+### Share the exact versions with others
+
+```bash
+pip freeze > requirements.txt        # you: save the list of versions
+pip install -r requirements.txt      # a teammate: install the same versions
+```
+
+### Check whether you are inside one
+
+This program runs anywhere, including here in the browser.
 
 ```python
-import sys, platform
-from importlib import metadata
+import sys
 
-# Are we inside a virtual environment?
-in_venv = sys.prefix != getattr(sys, "base_prefix", sys.prefix)
-print("Python", platform.python_version(), "| in a virtual environment:", in_venv)
-print("sys.prefix ends with:", sys.prefix.replace("\\", "/").split("/")[-1])
-
-# Which versions of key packages are installed here?
-for pkg in ["numpy", "pandas", "scikit-learn", "matplotlib", "torch"]:
-    try:
-        print(f"{pkg:13s} {metadata.version(pkg)}")
-    except metadata.PackageNotFoundError:
-        print(f"{pkg:13s} (not installed)")
-
-# Generate a pinned requirements snippet for the packages you actually use
-used = ["numpy", "pandas", "scikit-learn"]
-lines = []
-for pkg in used:
-    try:
-        lines.append(f"{pkg}=={metadata.version(pkg)}")
-    except metadata.PackageNotFoundError:
-        pass
-print("requirements.txt:\n" + "\n".join(lines))
-
-# A runtime guard that fails fast on incompatible versions
-def require(pkg, minimum):
-    have = tuple(int(p) for p in metadata.version(pkg).split(".")[:2] if p.isdigit())
-    need = tuple(int(p) for p in minimum.split("."))
-    if have < need:
-        raise RuntimeError(f"{pkg} {minimum}+ required, found {metadata.version(pkg)}")
-    return f"{pkg} OK ({metadata.version(pkg)})"
-print(require("numpy", "1.20"))
-
-# Where packages are installed from
-print("site-packages entries on sys.path:", sum("site-packages" in p for p in sys.path))
+print("Python version:", sys.version.split()[0])
+print("Inside a virtual environment:", sys.prefix != sys.base_prefix)
 ```
+
+### Check which version of a package you have
+
+```python
+from importlib.metadata import PackageNotFoundError, version
+
+for name in ["pip", "numpy", "pandas"]:
+    try:
+        print(name, version(name))
+    except PackageNotFoundError:
+        print(name, "is not installed here")
+```
+
+Your output depends on what is installed where you run it. That difference between computers is the reason virtual environments exist.
 
 ## [mistakes] Common mistakes
 

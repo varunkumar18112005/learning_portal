@@ -100,7 +100,8 @@ Memory per parameter for mixed-precision AdamW ≈ 16 bytes (+ activations; redu
 ```pysnippet
 # Continued pretraining of a small model on domain text with Hugging Face
 from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments, DataCollatorForLanguageModeling
-tok = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-0.5B"); model = AutoModelForCausalLM.from_pretrained("Qwen/Qwen2.5-0.5B")
+tok = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-0.5B")
+model = AutoModelForCausalLM.from_pretrained("Qwen/Qwen2.5-0.5B")
 args = TrainingArguments("cpt", per_device_train_batch_size=8, gradient_accumulation_steps=8, learning_rate=2e-5,
                          lr_scheduler_type="cosine", warmup_ratio=0.02, bf16=True, max_steps=5000, gradient_checkpointing=True)
 Trainer(model=model, args=args, train_dataset=tokenized_domain_text,
@@ -125,12 +126,17 @@ rng = np.random.default_rng(0)
 # 1) Heuristic quality filters (Gopher/C4-style rules)
 def quality_ok(doc):
     words = doc.split()
-    if not 20 <= len(words) <= 100_000: return False, "length"
-    if not 3 <= np.mean([len(w) for w in words]) <= 10: return False, "word length"
-    if sum(not re.search(r"[a-zA-Z]", w) for w in words) / len(words) > 0.3: return False, "symbols"
+    if not 20 <= len(words) <= 100_000:
+        return False, "length"
+    if not 3 <= np.mean([len(w) for w in words]) <= 10:
+        return False, "word length"
+    if sum(not re.search(r"[a-zA-Z]", w) for w in words) / len(words) > 0.3:
+        return False, "symbols"
     trigrams = [" ".join(words[i:i + 3]) for i in range(len(words) - 2)]
-    if trigrams and 1 - len(set(trigrams)) / len(trigrams) > 0.3: return False, "repetition"
-    if sum(w.lower() in {"the", "and", "of", "to", "a", "is", "in"} for w in words) < 2: return False, "no stop words"
+    if trigrams and 1 - len(set(trigrams)) / len(trigrams) > 0.3:
+        return False, "repetition"
+    if sum(w.lower() in {"the", "and", "of", "to", "a", "is", "in"} for w in words) < 2:
+        return False, "no stop words"
     return True, "ok"
 docs = {
     "article": "The history of the printing press is a story of technology and society. It changed how ideas spread in Europe and beyond, and it is still studied today by historians of science and culture.",
@@ -143,7 +149,8 @@ for name, d in docs.items():
 
 # 2) Near-duplicate detection with MinHash (Jaccard similarity of word 3-gram shingles)
 def shingles(text, n=3):
-    w = re.findall(r"\w+", text.lower()); return {" ".join(w[i:i + n]) for i in range(len(w) - n + 1)}
+    w = re.findall(r"\w+", text.lower())
+    return {" ".join(w[i:i + n]) for i in range(len(w) - n + 1)}
 def minhash(sh, num_perm=128):
     sig = np.full(num_perm, np.iinfo(np.uint64).max, dtype=np.uint64)
     for s in sh:
@@ -156,13 +163,15 @@ variants = {"exact copy": base, "minor edit": base.replace("Europe", "the world"
             "different doc": "Neural networks learn representations from data using gradient descent and backpropagation across many layers of units."}
 sig0, sh0 = minhash(shingles(base)), shingles(base)
 for name, text in variants.items():
-    sh = shingles(text); true_j = len(sh0 & sh) / len(sh0 | sh)
+    sh = shingles(text)
+    true_j = len(sh0 & sh) / len(sh0 | sh)
     est = np.mean(sig0 == minhash(sh))
     print(f"{name:13s}: true Jaccard {true_j:.2f}, MinHash estimate {est:.2f} -> {'DUPLICATE' if est > 0.7 else 'keep'}")
 
 # 3) Learning-rate schedule: linear warmup + cosine decay to 10%
 def lr_at(step, peak=3e-4, warmup=2000, total=50_000, floor=0.1):
-    if step < warmup: return peak * step / warmup
+    if step < warmup:
+        return peak * step / warmup
     progress = (step - warmup) / (total - warmup)
     return peak * (floor + (1 - floor) * 0.5 * (1 + np.cos(np.pi * progress)))
 print("\nLR at steps 0, 1000, 2000, 25000, 50000:", [f"{lr_at(s):.2e}" for s in [0, 1000, 2000, 25_000, 50_000]])

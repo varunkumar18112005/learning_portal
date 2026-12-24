@@ -151,9 +151,12 @@ for s in (0, 250, 500, 2500, 5250, 9000, 10_000):
 
 # LR range test on a small logistic regression problem
 rng = np.random.default_rng(0)
-X = rng.normal(size=(2000, 20)); w_true = rng.normal(size=20)
+X = rng.normal(size=(2000, 20))
+w_true = rng.normal(size=20)
 y = (X @ w_true > 0).astype(float)
-w = np.zeros(20); lrs = np.geomspace(1e-4, 100, 120); losses = []
+w = np.zeros(20)
+lrs = np.geomspace(1e-4, 100, 120)
+losses = []
 for lr in lrs:
     idx = rng.integers(0, 2000, 64)
     p = 1 / (1 + np.exp(-np.clip(X[idx] @ w, -30, 30)))

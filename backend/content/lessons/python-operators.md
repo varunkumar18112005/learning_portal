@@ -1,6 +1,6 @@
 ---
 slug: python-operators
-summary: Operators combine values — arithmetic, comparison, logical, membership, identity and bitwise. Knowing precedence, short-circuiting, integer vs true division and how NumPy overloads operators avoids subtle bugs in numerical code.
+summary: "Operators are the symbols that calculate and compare: + - * /, ==, >, and, or, not, in. Learn each group with a small program and see which operator runs first."
 difficulty: beginner
 minutes: 25
 prerequisites: [python-variables]
@@ -10,10 +10,10 @@ tags: [python, operators, arithmetic, comparison, logical, precedence, short-cir
 practice:
   - q: "Evaluate: 7 // 2, -7 // 2, 7 % 3, -7 % 3, 2 ** 3 ** 2."
     solution: "3, −4 (floor division rounds toward −∞), 1, 2 (result has the sign of the divisor), 512 (** is right-associative: 2 ** 9)."
-  - q: "Rewrite `if x > 0 and x < 10:` more idiomatically. Then explain what `config.get('lr') or 1e-3` does and when it's a bug."
-    solution: "`if 0 < x < 10:` (chained comparison). `or` returns the first truthy operand, so it returns the configured lr unless it's falsy. Bug: if lr is legitimately 0 (or 0.0), it's replaced by 1e-3. Use `config.get('lr', 1e-3)` or an explicit `is None` check."
-  - q: "With NumPy arrays a and b, why does `a > 0 and b > 0` fail, and what's the fix?"
-    solution: "`and` needs a single truth value, but `a > 0` is an array, which is ambiguous. Use element-wise operators with parentheses: (a > 0) & (b > 0), or np.logical_and(a > 0, b > 0)."
+  - q: "A shop packs 50 eggs into boxes of 12. Use operators to find how many full boxes there are and how many eggs are left over."
+    solution: "boxes = 50 // 12 gives 4, and left = 50 % 12 gives 2."
+  - q: "A person gets a discount if they are under 12 or over 60, but only on weekdays. Write the condition using age and is_weekend."
+    solution: "(age < 12 or age > 60) and not is_weekend. The brackets are needed because `and` runs before `or`."
 interview:
   - q: "What is short-circuit evaluation, and how can you use it?"
     a: "`and` stops at the first falsy operand and `or` at the first truthy operand, returning that operand (not necessarily a bool). This lets you guard expensive or unsafe operations: `if user is not None and user.is_active:` never accesses .is_active on None. `or` provides defaults (`name = arg or 'default'`), but be careful when valid values can be falsy, like 0 or an empty string."
@@ -123,58 +123,226 @@ Classes define operators through special methods: `__add__`, `__mul__`, `__matmu
 
 `x in list` scans the list (O(n)); `x in set` or `x in dict` is a hash lookup (O(1) on average). For repeated lookups, convert to a set.
 
-## [example] Worked example: filtering a dataset
+## [example] Worked example: a shopping bill
 
-Keep rows where age is between 18 and 65 and the country is in a list:
-
-```pysnippet
-# Plain Python
-keep = [r for r in rows if 18 <= r["age"] <= 65 and r["country"] in allowed]
-
-# pandas / NumPy: element-wise operators and parentheses
-mask = (df["age"] >= 18) & (df["age"] <= 65) & df["country"].isin(allowed)
-```
-
-Writing `df["age"] >= 18 and df["age"] <= 65` raises "The truth value of a Series is ambiguous", because `and` needs a single True/False.
-
-## [python] In code
+You buy 3 notebooks at 45 each and 2 pens at 10 each. The shop takes 10% off, and you pay with a 200 note.
 
 ```python
-import numpy as np
+notebooks = 3 * 45
+pens = 2 * 10
+total = notebooks + pens
+discount = total * 10 / 100
+to_pay = total - discount
+change = 200 - to_pay
 
-print("7/2 =", 7 / 2, " 7//2 =", 7 // 2, " -7//2 =", -7 // 2, " -7%3 =", -7 % 3, " divmod(17,5) =", divmod(17, 5))
-print("2**3**2 =", 2 ** 3 ** 2, " -2**2 =", -2 ** 2, " (-2)**2 =", (-2) ** 2)
-print("precedence 2 + 3 * 4 ** 2 =", 2 + 3 * 4 ** 2)
+print("Total:", total)
+print("Discount:", discount)
+print("To pay:", to_pay)
+print("Change:", change)
+print("Is 200 enough?", 200 >= to_pay)
+```
 
-# Chained comparisons and short-circuiting
-x = 5
-print("0 < x < 10:", 0 < x < 10)
-print("0 or 'default' ->", 0 or "default", "|  'a' and 'b' ->", "a" and "b")
-config = {"lr": 0.0}
-print("buggy default:", config.get("lr") or 1e-3, "  correct:", config.get("lr", 1e-3))
+```output
+Total: 155
+Discount: 15.5
+To pay: 139.5
+Change: 60.5
+Is 200 enough? True
+```
 
-def expensive():
-    print("  (expensive called)"); return True
-print("False and expensive():", False and expensive())
+- `*` and `+` build the total, `-` subtracts the discount.
+- `/` always gives a decimal number, which is why the discount shows as `15.5`.
+- `>=` compares two values and answers `True` or `False`.
 
-# Membership: list vs set
-import time
-items = list(range(200_000)); s = set(items)
-t = time.perf_counter(); _ = [199_999 in items for _ in range(200)]; t_list = time.perf_counter() - t
-t = time.perf_counter(); _ = [199_999 in s for _ in range(200)]; t_set = time.perf_counter() - t
-print(f"list lookup {t_list * 1e3:.1f} ms vs set lookup {t_set * 1e3:.3f} ms")
+## [python] Programs for each operator
 
-# In-place += on lists affects aliases
-a = [1, 2]; b = a; a += [3]
-c = [1, 2]; d = c; c = c + [3]
-print("after += alias sees:", b, " | after c = c + [...] alias sees:", d)
+Each program below shows one group of operators. Change the numbers and press **Run** again to see what happens.
 
-# NumPy element-wise operators
-ages = np.array([15, 22, 40, 70, 30])
-mask = (ages >= 18) & (ages <= 65)
-print("mask:", mask, " kept:", ages[mask], " not mask:", ages[~mask])
-A = np.array([[1, 2], [3, 4]]); B = np.array([[0, 1], [1, 0]])
-print("A * B (element-wise):\n", A * B, "\nA @ B (matrix):\n", A @ B)
+### Arithmetic operators
+
+```python
+a = 17
+b = 5
+
+print("a + b  =", a + b)     # add
+print("a - b  =", a - b)     # subtract
+print("a * b  =", a * b)     # multiply
+print("a / b  =", a / b)     # divide (always a decimal)
+print("a // b =", a // b)    # divide and drop the decimal part
+print("a % b  =", a % b)     # remainder
+print("a ** b =", a ** b)    # power: 17 x 17 x 17 x 17 x 17
+```
+
+```output
+a + b  = 22
+a - b  = 12
+a * b  = 85
+a / b  = 3.4
+a // b = 3
+a % b  = 2
+a ** b = 1419857
+```
+
+`//` and `%` work well together. For example, turning minutes into hours and minutes:
+
+```python
+minutes = 135
+print(minutes // 60, "hours", minutes % 60, "minutes")
+```
+
+```output
+2 hours 15 minutes
+```
+
+### Assignment operators
+
+`score += 5` is a short way to write `score = score + 5`.
+
+```python
+score = 10
+score += 5
+print("after += 5:", score)
+score -= 3
+print("after -= 3:", score)
+score *= 2
+print("after *= 2:", score)
+score /= 4
+print("after /= 4:", score)
+```
+
+```output
+after += 5: 15
+after -= 3: 12
+after *= 2: 24
+after /= 4: 6.0
+```
+
+### Comparison operators
+
+A comparison always gives `True` or `False`.
+
+```python
+marks = 72
+pass_mark = 40
+
+print("equal:           ", marks == pass_mark)
+print("not equal:       ", marks != pass_mark)
+print("greater than:    ", marks > pass_mark)
+print("less than:       ", marks < pass_mark)
+print("at least:        ", marks >= pass_mark)
+print("between 60 and 80:", 60 <= marks <= 80)
+```
+
+```output
+equal:            False
+not equal:        True
+greater than:     True
+less than:        False
+at least:         True
+between 60 and 80: True
+```
+
+### Logical operators
+
+`and` needs both sides to be true, `or` needs at least one, and `not` reverses the answer.
+
+```python
+age = 20
+has_ticket = True
+is_member = False
+
+print("can enter:   ", age >= 18 and has_ticket)
+print("gets discount:", is_member or age < 12)
+print("not a member:", not is_member)
+```
+
+```output
+can enter:    True
+gets discount: False
+not a member: True
+```
+
+### Membership operators
+
+`in` checks whether a value is inside a list or a piece of text.
+
+```python
+fruits = ["apple", "banana", "mango"]
+
+print("banana" in fruits)
+print("grape" in fruits)
+print("grape" not in fruits)
+print("cat" in "education")
+```
+
+```output
+True
+False
+True
+True
+```
+
+### Identity operators
+
+`==` asks "do they have the same value?". `is` asks "are they the very same object?".
+
+```python
+a = [1, 2, 3]
+b = a            # b is another name for the same list
+c = [1, 2, 3]    # c is a new list with the same values
+
+print("a == c:", a == c)
+print("a is c:", a is c)
+print("a is b:", a is b)
+
+result = None
+print("no result yet:", result is None)
+```
+
+```output
+a == c: True
+a is c: False
+a is b: True
+no result yet: True
+```
+
+### Bitwise operators
+
+These work on the binary digits (bits) of whole numbers. You will use them less often.
+
+```python
+a = 6     # 110 in binary
+b = 3     # 011 in binary
+
+print("a & b  =", a & b)      # 010: bits that are 1 in both
+print("a | b  =", a | b)      # 111: bits that are 1 in either
+print("a ^ b  =", a ^ b)      # 101: bits that are different
+print("a << 1 =", a << 1)     # 1100: shift left, same as x 2
+print("a >> 1 =", a >> 1)     # 011: shift right, same as // 2
+```
+
+```output
+a & b  = 2
+a | b  = 7
+a ^ b  = 5
+a << 1 = 12
+a >> 1 = 3
+```
+
+### Which operator runs first?
+
+`**` runs first, then `* / // %`, then `+ -`. Brackets change the order.
+
+```python
+print(2 + 3 * 4)        # 3 * 4 first
+print((2 + 3) * 4)      # brackets first
+print(2 * 3 ** 2)       # 3 ** 2 first
+```
+
+```output
+14
+20
+18
 ```
 
 ## [mistakes] Common mistakes

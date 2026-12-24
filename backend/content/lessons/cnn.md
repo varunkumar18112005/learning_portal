@@ -153,7 +153,8 @@ from sklearn.model_selection import train_test_split
 
 def conv2d(x, k, stride=1, pad=0):
     """Single-channel 2-D convolution (cross-correlation, as in deep-learning libraries)."""
-    x = np.pad(x, pad); kh, kw = k.shape
+    x = np.pad(x, pad)
+    kh, kw = k.shape
     oh, ow = (x.shape[0] - kh) // stride + 1, (x.shape[1] - kw) // stride + 1
     out = np.zeros((oh, ow))
     for i in range(oh):
@@ -174,18 +175,21 @@ print("output sizes: 28/k5 ->", conv2d(np.zeros((28, 28)), np.zeros((5, 5))).sha
       "| 32/k3/stride2/pad1 ->", conv2d(np.zeros((32, 32)), np.zeros((3, 3)), stride=2, pad=1).shape)
 
 # Parameter counts: conv vs dense
-conv_params = 64 * (3 * 3 * 3 + 1); dense_params = (32 * 32 * 3) * (32 * 32 * 64)
+conv_params = 64 * (3 * 3 * 3 + 1)
+dense_params = (32 * 32 * 3) * (32 * 32 * 64)
 print(f"conv 3x3, 3->64 channels: {conv_params:,} params | dense equivalent: {dense_params:,}")
 
 # Translation equivariance: shifting the input shifts the feature map
-img = np.zeros((10, 10)); img[2:5, 2:5] = 1
+img = np.zeros((10, 10))
+img[2:5, 2:5] = 1
 shifted = np.roll(img, (3, 3), axis=(0, 1))
 edge = np.array([[1, 0, -1], [2, 0, -2], [1, 0, -1]], dtype=float)    # Sobel x
 a, b = conv2d(img, edge), conv2d(shifted, edge)
 print("equivariance holds:", np.allclose(np.roll(a, (3, 3), axis=(0, 1))[3:, 3:], b[3:, 3:]))
 
 # Hand-designed filters as features for digit classification
-Xd, yd = load_digits(return_X_y=True); imgs = Xd.reshape(-1, 8, 8) / 16
+Xd, yd = load_digits(return_X_y=True)
+imgs = Xd.reshape(-1, 8, 8) / 16
 filters = {"vertical": edge, "horizontal": edge.T, "diag": np.array([[2, 1, 0], [1, 0, -1], [0, -1, -2]], float),
            "blur": np.ones((3, 3)) / 9}
 def features(im):

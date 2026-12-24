@@ -97,18 +97,24 @@ base_auc = roc_auc_score(y[10000:15000], model.predict_proba(X[10000:15000])[:, 
 print(f"validation AUC at deployment {base_auc:.3f}; performance alert if a day's AUC < {base_auc - 0.03:.3f}")
 
 def psi(ref, cur, bins=10):
-    edges = np.quantile(ref, np.linspace(0, 1, bins + 1)); edges[0], edges[-1] = -np.inf, np.inf
-    r = np.histogram(ref, edges)[0] / len(ref) + 1e-4; c = np.histogram(cur, edges)[0] / len(cur) + 1e-4
+    edges = np.quantile(ref, np.linspace(0, 1, bins + 1))
+    edges[0], edges[-1] = -np.inf, np.inf
+    r = np.histogram(ref, edges)[0] / len(ref) + 1e-4
+    c = np.histogram(cur, edges)[0] / len(cur) + 1e-4
     return float(np.sum((c - r) * np.log(c / r)))
 
 # 30 days of traffic: day 10 a pipeline bug fills feature 2 with 0 for 40% of rows; from day 18 gradual drift in feature 0
 days = []
 for d in range(30):
-    idx = rng.choice(np.arange(15000, 40000), 1000, replace=False); Xd, yd = X[idx].copy(), y[idx].copy()
-    if 10 <= d < 13: Xd[rng.random(1000) < 0.4, 2] = 0.0                         # silent data bug (fixed on day 13)
+    idx = rng.choice(np.arange(15000, 40000), 1000, replace=False)
+    Xd, yd = X[idx].copy(), y[idx].copy()
+    if 10 <= d < 13:
+        Xd[rng.random(1000) < 0.4, 2] = 0.0                         # silent data bug (fixed on day 13)
     if d >= 18:
-        shift = 0.15 * (d - 17); Xd[:, 0] += shift                                 # covariate drift...
-        flip = rng.random(1000) < 0.02 * (d - 17); yd[flip] = 1 - yd[flip]          # ...and the relationship changes (concept drift)
+        shift = 0.15 * (d - 17)
+        Xd[:, 0] += shift                                 # covariate drift...
+        flip = rng.random(1000) < 0.02 * (d - 17)
+        yd[flip] = 1 - yd[flip]          # ...and the relationship changes (concept drift)
     days.append((Xd, yd))
 
 LABEL_DELAY = 7
@@ -116,17 +122,25 @@ hist = {"null_like": [], "psi_f0": [], "psi_score": []}
 print(f"{'day':>3s} {'zeros f2':>8s} {'PSI f0':>7s} {'PSI score':>9s} {'AUC (labels known)':>19s}  alerts")
 for d, (Xd, yd) in enumerate(days):
     s = model.predict_proba(Xd)[:, 1]
-    zero_rate = float(np.mean(Xd[:, 2] == 0.0)); p0 = psi(Xtr[:, 0], Xd[:, 0]); ps = psi(ref_scores, s)
+    zero_rate = float(np.mean(Xd[:, 2] == 0.0))
+    p0 = psi(Xtr[:, 0], Xd[:, 0])
+    ps = psi(ref_scores, s)
     alerts = []
-    if zero_rate > 0.05: alerts.append("DATA QUALITY: f2 zero-rate")
-    hist["psi_f0"].append(p0 > 0.25); hist["psi_score"].append(ps > 0.1)
-    if len(hist["psi_f0"]) >= 2 and all(hist["psi_f0"][-2:]): alerts.append("INPUT DRIFT f0 (2 days)")
-    if len(hist["psi_score"]) >= 2 and all(hist["psi_score"][-2:]): alerts.append("PREDICTION DRIFT (2 days)")
+    if zero_rate > 0.05:
+        alerts.append("DATA QUALITY: f2 zero-rate")
+    hist["psi_f0"].append(p0 > 0.25)
+    hist["psi_score"].append(ps > 0.1)
+    if len(hist["psi_f0"]) >= 2 and all(hist["psi_f0"][-2:]):
+        alerts.append("INPUT DRIFT f0 (2 days)")
+    if len(hist["psi_score"]) >= 2 and all(hist["psi_score"][-2:]):
+        alerts.append("PREDICTION DRIFT (2 days)")
     auc_txt = ""
     if d - LABEL_DELAY >= 0:                                                      # labels for day d-7 arrive today
-        Xl, yl = days[d - LABEL_DELAY]; auc = roc_auc_score(yl, model.predict_proba(Xl)[:, 1])
+        Xl, yl = days[d - LABEL_DELAY]
+        auc = roc_auc_score(yl, model.predict_proba(Xl)[:, 1])
         auc_txt = f"day {d - LABEL_DELAY:2d}: {auc:.3f}"
-        if auc < base_auc - 0.03: alerts.append(f"PERFORMANCE (day {d - LABEL_DELAY})")
+        if auc < base_auc - 0.03:
+            alerts.append(f"PERFORMANCE (day {d - LABEL_DELAY})")
     if d % 3 == 0 or alerts:
         print(f"{d:3d} {zero_rate:8.2f} {p0:7.3f} {ps:9.3f} {auc_txt:>19s}  {', '.join(alerts)}")
 

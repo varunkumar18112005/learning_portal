@@ -140,7 +140,8 @@ cards = [("Revenue (k)", cur, cur / prev - 1),
           by_region.iloc[-1] / df[(df["month"] == months[-2]) & (df["region"] == by_region.index[-1])]["revenue"].item() - 1),
          ("12-month total (k)", monthly.sum(), monthly.iloc[-6:].sum() / monthly.iloc[:6].sum() - 1)]
 for i, (label, value, change) in enumerate(cards):
-    ax = fig.add_subplot(grid[0, i]); ax.axis("off")
+    ax = fig.add_subplot(grid[0, i])
+    ax.axis("off")
     colour = "#1a7f37" if change >= 0 else "#cf222e"
     ax.text(0, 0.75, label, fontsize=10, color="#57606a")
     ax.text(0, 0.30, f"{value:,.0f}", fontsize=20, weight="bold")
@@ -151,7 +152,8 @@ x = monthly.index.strftime("%b")
 ax1.plot(x, monthly.values, color="#0969da", lw=2.5, label="Revenue")
 ax1.plot(x, target.values, color="#8c959f", ls="--", lw=1.5, label="Target")
 ax1.set_title("Revenue reached target in recent months", loc="left", fontsize=11)
-ax1.spines[["top", "right"]].set_visible(False); ax1.legend(frameon=False)
+ax1.spines[["top", "right"]].set_visible(False)
+ax1.legend(frameon=False)
 
 ax2 = fig.add_subplot(grid[1, 2:])
 colours = ["#8c959f"] * (len(by_region) - 1) + ["#0969da"]
@@ -159,7 +161,8 @@ ax2.barh(by_region.index, by_region.values, color=colours)
 for y, v in enumerate(by_region.values):
     ax2.text(v + 3, y, f"{v:,.0f}", va="center", fontsize=9)
 ax2.set_title(f"{by_region.index[-1]} is the largest region ({months[-1].strftime('%b %Y')})", loc="left", fontsize=11)
-ax2.spines[["top", "right", "bottom"]].set_visible(False); ax2.set_xticks([])
+ax2.spines[["top", "right", "bottom"]].set_visible(False)
+ax2.set_xticks([])
 plt.show()
 
 print("Card values:", {c[0]: round(float(c[1]), 1) for c in cards})

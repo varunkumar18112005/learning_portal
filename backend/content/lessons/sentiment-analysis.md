@@ -120,14 +120,19 @@ def lexicon_score(text):
     clauses = re.split(r"\bbut\b", text.lower())
     total = 0.0
     for ci, clause in enumerate(clauses):
-        toks = re.findall(r"[a-z']+", clause); s = 0.0
+        toks = re.findall(r"[a-z']+", clause)
+        s = 0.0
         for i, t in enumerate(toks):
-            if t not in LEXICON: continue
+            if t not in LEXICON:
+                continue
             v = LEXICON[t]
-            if i > 0 and toks[i - 1] in INTENSIFIERS: v *= INTENSIFIERS[toks[i - 1]]
-            if any(w in NEGATIONS for w in toks[max(0, i - 3):i]): v *= -0.74
+            if i > 0 and toks[i - 1] in INTENSIFIERS:
+                v *= INTENSIFIERS[toks[i - 1]]
+            if any(w in NEGATIONS for w in toks[max(0, i - 3):i]):
+                v *= -0.74
             s += v
-        if len(clauses) > 1: s *= 0.5 if ci < len(clauses) - 1 else 1.5      # 'but' shifts emphasis
+        if len(clauses) > 1:
+            s *= 0.5 if ci < len(clauses) - 1 else 1.5      # 'but' shifts emphasis
         total += s
     return total / np.sqrt(total ** 2 + 15)
 
@@ -149,7 +154,8 @@ def review():
             parts.append(f"the {rng.choice(aspects)} {rng.choice(pos_phrases if positive else neg_phrases)}")
         else:
             negated = rng.random() < 0.3
-            word = str(rng.choice(pos_w if positive else neg_w)); inten = "very " if rng.random() < 0.3 else ""
+            word = str(rng.choice(pos_w if positive else neg_w))
+            inten = "very " if rng.random() < 0.3 else ""
             parts.append(f"the {rng.choice(aspects)} was {'not ' if negated else ''}{inten}{word}")
         label_score += (1 if positive != negated else -1) * (2 if len(parts) == 2 else 1)   # later clause counts more
     return " but ".join(parts), int(label_score > 0)

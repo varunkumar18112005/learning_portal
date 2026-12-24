@@ -50,6 +50,17 @@ def in_tracks(declared: list | None, track: str) -> bool:
     return track in (declared or [DEFAULT_TRACK])
 
 
+# Interview question and resource categories relevant to each track.
+INTERVIEW_CATEGORIES = {
+    "ai-engineer": {"python", "math", "ml", "dl", "genai", "mlops", "system_design", "behavioral"},
+    "data-analyst": {"sql_analytics", "statistics", "analytics", "bi_viz", "behavioral"},
+}
+RESOURCE_CATEGORIES = {
+    "ai-engineer": {"Python", "Mathematics", "Data", "Machine Learning", "Deep Learning", "NLP & GenAI", "Computer Vision", "MLOps", "Interview Prep"},
+    "data-analyst": {"Python", "Data", "Data Analytics", "BI & Visualization"},
+}
+
+
 def counts_as_lesson(entry, target) -> bool:
     """Whether curriculum entry `entry` contributes lesson `target` to its module.
 

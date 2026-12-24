@@ -191,73 +191,144 @@ assert r.status_code == 200
 5. `GET /health` returns `{"status": "ok"}`; `GET /ready` returns 503 until the model is loaded.
 6. Tests with `TestClient` cover valid input, invalid input (422), missing key (401) and the health check; CI runs them before building the Docker image.
 
-## [python] In code
+## [python] Programs for FastAPI
+
+FastAPI is not available in the browser. To run these on your computer, first install it with `pip install "fastapi[standard]"`.
+
+### The smallest API
+
+```pysnippet
+# save as main.py, then start it with:  fastapi dev main.py
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/")
+def home():
+    return {"message": "Hello from FastAPI"}
+```
+
+Open `http://127.0.0.1:8000/docs` to see a page where you can try your API.
+
+The programs below use the **test client**, which calls your app without starting a server.
+
+### Values in the address
 
 ```python
-import time, uuid
-from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+app = FastAPI()
+
+@app.get("/square/{number}")
+def square(number: int):
+    return {"number": number, "square": number * number}
+
+@app.get("/greet")
+def greet(name: str = "friend"):
+    return {"message": f"Hello {name}"}
+
+client = TestClient(app)
+print(client.get("/square/7").json())
+print(client.get("/greet?name=Asha").json())
+print(client.get("/square/abc").status_code)
+```
+
+```output
+{'number': 7, 'square': 49}
+{'message': 'Hello Asha'}
+422
+```
+
+Because of the hint `number: int`, FastAPI turns the text `7` into a number and refuses `abc` with status 422.
+
+### Receive data and check it
+
+```python
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 
-class KeywordModel:
-    """Stand-in for a real model loaded from disk."""
-    version = "kw-1.0"
-    def predict_proba(self, text: str) -> float:
-        t = text.lower()
-        return 0.5 + 0.4 * ("great" in t or "love" in t) - 0.4 * ("awful" in t or "hate" in t)
+app = FastAPI()
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    app.state.model = KeywordModel()          # load once at startup
-    yield
+class Order(BaseModel):
+    item: str
+    price: float = Field(gt=0)
+    quantity: int = Field(ge=1)
 
-app = FastAPI(title="Sentiment API", lifespan=lifespan)
-VALID_KEYS = {"test-key"}
+@app.post("/orders")
+def create_order(order: Order):
+    return {"item": order.item, "total": order.price * order.quantity}
 
-class PredictIn(BaseModel):
-    text: str = Field(min_length=1, max_length=5000)
+client = TestClient(app)
 
-class PredictOut(BaseModel):
-    label: str
-    score: float
-    model_version: str
-    request_id: str
+good = client.post("/orders", json={"item": "pen", "price": 10, "quantity": 3})
+print(good.status_code, good.json())
 
-def require_api_key(x_api_key: str = Header(default="")):
-    if x_api_key not in VALID_KEYS:
-        raise HTTPException(status_code=401, detail="invalid or missing API key")
-
-@app.middleware("http")
-async def timing(request: Request, call_next):
-    t0 = time.perf_counter()
-    response = await call_next(request)
-    response.headers["X-Process-Time-ms"] = f"{(time.perf_counter() - t0) * 1e3:.2f}"
-    return response
-
-@app.get("/health")
-def health():
-    return {"status": "ok"}
-
-@app.post("/v1/predict", response_model=PredictOut, dependencies=[Depends(require_api_key)])
-def predict(body: PredictIn, request: Request) -> PredictOut:
-    model = request.app.state.model
-    score = model.predict_proba(body.text)
-    return PredictOut(label="positive" if score >= 0.5 else "negative", score=round(score, 3),
-                      model_version=model.version, request_id=str(uuid.uuid4())[:8])
-
-with TestClient(app) as client:                 # runs the lifespan startup
-    print("health:", client.get("/health").json())
-    ok = client.post("/v1/predict", json={"text": "I love this product"}, headers={"X-API-Key": "test-key"})
-    print(ok.status_code, ok.json(), "| time header:", ok.headers["X-Process-Time-ms"], "ms")
-    bad = client.post("/v1/predict", json={"text": ""}, headers={"X-API-Key": "test-key"})
-    print(bad.status_code, bad.json()["detail"][0]["msg"])
-    noauth = client.post("/v1/predict", json={"text": "hello"})
-    print(noauth.status_code, noauth.json())
-    schema = client.get("/openapi.json").json()
-    print("documented paths:", list(schema["paths"]))
+bad = client.post("/orders", json={"item": "pen", "price": 10, "quantity": 0})
+print(bad.status_code, bad.json()["detail"][0]["msg"])
 ```
+
+```output
+200 {'item': 'pen', 'total': 30.0}
+422 Input should be greater than or equal to 1
+```
+
+### Return an error yourself
+
+```python
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
+
+app = FastAPI()
+books = {1: "Python Basics"}
+
+@app.get("/books/{book_id}")
+def get_book(book_id: int):
+    if book_id not in books:
+        raise HTTPException(status_code=404, detail="book not found")
+    return {"title": books[book_id]}
+
+client = TestClient(app)
+print(client.get("/books/1").json())
+reply = client.get("/books/5")
+print(reply.status_code, reply.json())
+```
+
+```output
+{'title': 'Python Basics'}
+404 {'detail': 'book not found'}
+```
+
+### Serve predictions from a model
+
+```python
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import BaseModel
+
+app = FastAPI()
+
+def predict_price(area):
+    """Stands in for a trained model."""
+    return 50000 + 3000 * area
+
+class House(BaseModel):
+    area: float
+
+@app.post("/predict")
+def predict(house: House):
+    return {"price": predict_price(house.area)}
+
+client = TestClient(app)
+print(client.post("/predict", json={"area": 80}).json())
+```
+
+```output
+{'price': 290000.0}
+```
+
+A real service loads the trained model once, when the app starts, and calls it inside `predict`.
 
 ## [mistakes] Common mistakes
 

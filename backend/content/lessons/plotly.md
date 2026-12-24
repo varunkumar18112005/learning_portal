@@ -113,49 +113,79 @@ Tens of thousands of points are fine; for hundreds of thousands use `render_mode
 4. Zoom into a region where "billing" and "refunds" articles mix: hovering reveals duplicated boilerplate text dominating both embeddings → strip boilerplate before embedding.
 5. Several queries sit far from any article: hovering shows they're in Spanish → add multilingual embeddings or translation.
 
-## [python] In code
+## [python] Programs for Plotly
+
+Plotly is not available in the browser sandbox. To run these on your computer, first install it with `pip install plotly`. Each chart opens in your web browser, where you can hover, zoom and hide groups.
+
+### Interactive line chart
 
 ```python
-import numpy as np
 import pandas as pd
 import plotly.express as px
 
-rng = np.random.default_rng(0)
+sales = pd.DataFrame({
+    "month": ["Jan", "Feb", "Mar", "Jan", "Feb", "Mar"],
+    "shop": ["North", "North", "North", "South", "South", "South"],
+    "sales": [120, 135, 128, 90, 110, 140],
+})
 
-# Fake 2-D embeddings of short texts in three topics
-topics = {"billing": [0, 0], "shipping": [4, 1], "account": [2, 4]}
-rows = []
-for topic, (cx, cy) in topics.items():
-    for i in range(60):
-        rows.append({"x": cx + rng.normal(0, 0.8), "y": cy + rng.normal(0, 0.8), "topic": topic,
-                     "text": f"{topic} question #{i}", "kind": "query" if i % 10 == 0 else "article"})
-emb = pd.DataFrame(rows)
-fig = px.scatter(emb, x="x", y="y", color="topic", symbol="kind", hover_data=["text"],
-                 title="Document and query embeddings (hover to read text)", template="plotly_white")
-fig.update_traces(marker_size=8)
+fig = px.line(sales, x="month", y="sales", color="shop", markers=True, title="Sales by shop")
 fig.show()
-
-# Hyperparameter sweep: learning rate vs validation accuracy
-runs = pd.DataFrame({"run_id": [f"run-{i}" for i in range(50)],
-                     "lr": 10 ** rng.uniform(-5, -2, 50),
-                     "batch_size": rng.choice([16, 32, 64], 50)})
-runs["val_acc"] = 0.9 - 0.04 * (np.log10(runs["lr"]) + 3.5) ** 2 + rng.normal(0, 0.01, 50)
-fig = px.scatter(runs, x="lr", y="val_acc", color=runs["batch_size"].astype(str), log_x=True,
-                 hover_data=["run_id"], labels={"color": "batch size"}, title="LR sweep")
-fig.add_hline(y=runs["val_acc"].max(), line_dash="dot", annotation_text="best")
-fig.show()
-
-# Training curves for several runs, interactive legend toggling
-curves = pd.DataFrame([{"run": r, "epoch": e, "val_loss": 1.5 * np.exp(-e / (4 + r)) + 0.2 + rng.normal(0, 0.02)}
-                       for r in range(3) for e in range(1, 21)])
-px.line(curves, x="epoch", y="val_loss", color="run", markers=True, title="Validation loss per run").show()
-
-# Confusion matrix heatmap with values
-cm = np.array([[50, 3, 2], [4, 45, 6], [1, 5, 49]])
-px.imshow(cm, text_auto=True, x=list(topics), y=list(topics), labels={"x": "predicted", "y": "true"},
-          color_continuous_scale="Blues", title="Confusion matrix").show()
-print("best run:", runs.loc[runs.val_acc.idxmax(), ["run_id", "lr", "batch_size"]].to_dict())
 ```
+
+Click a name in the legend to hide or show that line.
+
+### Scatter plot with extra details on hover
+
+```python
+import pandas as pd
+import plotly.express as px
+
+phones = pd.DataFrame({
+    "model": ["A1", "B2", "C3", "D4"],
+    "price": [12000, 18000, 35000, 60000],
+    "rating": [3.9, 4.2, 4.4, 4.7],
+    "sold": [500, 420, 150, 60],
+})
+
+fig = px.scatter(phones, x="price", y="rating", size="sold", hover_name="model",
+                 title="Price and rating")
+fig.show()
+```
+
+### Bar chart
+
+```python
+import plotly.express as px
+
+fig = px.bar(x=["Apple", "Banana", "Mango"], y=[45, 80, 62],
+             labels={"x": "Fruit", "y": "Pieces sold"}, title="Fruit sold today")
+fig.show()
+```
+
+### Heatmap with values
+
+```python
+import plotly.express as px
+
+visitors = [[20, 35, 50],
+            [25, 40, 80]]
+
+fig = px.imshow(visitors, text_auto=True, x=["Morning", "Noon", "Evening"],
+                y=["Weekday", "Weekend"], title="Visitors")
+fig.show()
+```
+
+### Save a chart as a web page
+
+```python
+import plotly.express as px
+
+fig = px.pie(names=["Rent", "Food", "Travel"], values=[12000, 6000, 2500], title="Monthly budget")
+fig.write_html("budget.html")
+```
+
+Anyone can open `budget.html` in a browser. They do not need Python.
 
 ## [mistakes] Common mistakes
 

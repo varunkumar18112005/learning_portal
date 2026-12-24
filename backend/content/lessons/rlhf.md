@@ -133,24 +133,32 @@ print(f"P(prefer A) when r_A - r_B = 0.7: {sigmoid(0.7):.3f}")
 
 # 2) KL-regularised optimum pi* ∝ pi_ref * exp(r / beta): stronger optimisation = smaller beta
 ref_logits = 0.3 * quality - 0.5 * length            # the SFT model prefers short answers
-pi_ref = np.exp(ref_logits - ref_logits.max()); pi_ref /= pi_ref.sum()
+pi_ref = np.exp(ref_logits - ref_logits.max())
+pi_ref /= pi_ref.sum()
 print(f"\n{'beta':>6s} {'RM reward':>10s} {'TRUE utility':>13s} {'KL to ref':>10s} {'avg length':>11s}")
 for beta in [100, 10, 3, 1.5, 1, 0.3, 0.03]:
-    logits = np.log(pi_ref) + reward / beta; pi = np.exp(logits - logits.max()); pi /= pi.sum()
+    logits = np.log(pi_ref) + reward / beta
+    pi = np.exp(logits - logits.max())
+    pi /= pi.sum()
     kl = float(np.sum(pi * np.log(pi / pi_ref)))
     print(f"{beta:6.2f} {pi @ reward:10.2f} {pi @ true_utility:13.2f} {kl:10.2f} {pi @ length:11.1f}")
 print("as beta shrinks the proxy reward keeps rising, but TRUE utility peaks then falls: reward hacking (padding)")
 
 # 3) DPO directly on preference pairs (policy = logits over the candidate pool)
 def dpo_train(beta=0.5, lr=0.5, epochs=30):
-    theta = np.log(pi_ref).copy(); ref = np.log(pi_ref)
-    w = np.where(prefer_a, a, b); l = np.where(prefer_a, b, a)
+    theta = np.log(pi_ref).copy()
+    ref = np.log(pi_ref)
+    w = np.where(prefer_a, a, b)
+    l = np.where(prefer_a, b, a)
     for _ in range(epochs):
         margin = beta * ((theta[w] - ref[w]) - (theta[l] - ref[l]))       # log Z cancels in the difference
         g = -(1 - sigmoid(margin)) * beta / len(w)
-        grad = np.zeros(n); np.add.at(grad, w, g); np.add.at(grad, l, -g)
+        grad = np.zeros(n)
+        np.add.at(grad, w, g)
+        np.add.at(grad, l, -g)
         theta -= lr * grad * 100
-    pi = np.exp(theta - theta.max()); return pi / pi.sum(), float(np.mean(-np.log(sigmoid(margin))))
+    pi = np.exp(theta - theta.max())
+    return pi / pi.sum(), float(np.mean(-np.log(sigmoid(margin))))
 pi_dpo, loss = dpo_train()
 print(f"\nDPO: final loss {loss:.3f} (start {np.log(2):.3f}); true utility {pi_ref @ true_utility:.2f} (reference) -> {pi_dpo @ true_utility:.2f} (DPO)")
 print(f"probability on long responses no annotator judged: reference {pi_ref[length > 6].sum():.2f}, DPO {pi_dpo[length > 6].sum():.2f}")

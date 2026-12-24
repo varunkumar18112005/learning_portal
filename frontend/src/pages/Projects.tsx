@@ -2,7 +2,6 @@ import { Clock, FolderKanban } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Card, EmptyState, ErrorState, PageHeader, PageLoader, Progress, Tabs } from "@/components/ui";
-import { useTrackScope } from "@/components/TrackScope";
 import { useApi } from "@/hooks";
 import type { ProjectSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -21,18 +20,16 @@ const TIER_STYLE: Record<string, string> = {
 };
 
 export default function Projects() {
-  const { query, toggle } = useTrackScope();
-  const { data, error, loading, reload } = useApi<ProjectSummary[]>(`/api/projects${query}`);
+  const { data, error, loading, reload } = useApi<ProjectSummary[]>("/api/projects");
   const [tier, setTier] = useState<(typeof TIERS)[number]["value"]>("all");
   if (loading) return <PageLoader />;
   if (error || !data) return <ErrorState message={error ?? "Could not load projects"} onRetry={reload} />;
   const list = data.filter((p) => tier === "all" || p.tier === tier);
   return (
     <div>
-      <PageHeader eyebrow="Portfolio" title="Projects" description="Complete build guides — problem, dataset, architecture, step-by-step implementation, tests, deployment, README and resume bullets — with milestones you tick off as you build." />
+      <PageHeader title="Projects" description="Build something real for your portfolio, one milestone at a time." />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={tier} onChange={setTier} items={TIERS.map((t) => ({ ...t }))} />
-        {toggle}
+        <Tabs value={tier} onChange={setTier} items={TIERS.filter((t) => t.value === "all" || data.some((p) => p.tier === t.value)).map((t) => ({ ...t }))} />
       </div>
       {list.length === 0 && <EmptyState title="No projects in this tier" icon={<FolderKanban className="h-8 w-8" />} />}
       <div className="stagger grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -46,10 +43,9 @@ export default function Projects() {
                   {p.duration && <span className="flex items-center gap-1 text-[11px] text-subtle"><Clock className="h-3 w-3" />{p.duration}</span>}
                 </div>
                 <h3 className="mt-3 font-semibold text-fg">{p.title}</h3>
-                <p className="mt-1 line-clamp-3 flex-1 text-sm text-muted">{p.summary}</p>
-                <div className="mt-3 flex flex-wrap gap-1">{p.stack.slice(0, 6).map((s) => <span key={s} className="rounded bg-surface-2 px-1.5 py-0.5 text-[10px] text-subtle">{s}</span>)}</div>
-                <div className="mt-4 flex justify-between text-xs text-muted"><span>Milestones</span><span>{p.milestones_done}/{p.milestones_total}</span></div>
-                <Progress value={pct} className="mt-1" color="var(--success)" />
+                <div className="flex-1"><p className="mt-1 line-clamp-2 text-sm text-muted">{p.summary}</p></div>
+                <p className="mt-3 text-sm text-muted">{p.stack.slice(0, 3).map((s) => s.replace(/\s*\([^)]*$/, "")).join(", ")}</p>
+                {p.milestones_done > 0 && <div className="mt-4 flex items-center gap-3 text-sm text-muted tabular-nums"><Progress value={pct} />{p.milestones_done}/{p.milestones_total}</div>}
               </Card>
             </Link>
           );

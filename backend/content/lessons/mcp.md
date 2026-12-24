@@ -114,88 +114,32 @@ The host passes the content to the model as the tool result; errors come back as
 
 ## [python] In code
 
+### Write a small MCP server
+
+Install it first with `pip install "mcp[cli]"`.
+
 ```python
-import json, inspect
+from mcp.server.fastmcp import FastMCP
 
-# A minimal MCP-style server and client speaking JSON-RPC 2.0 in-process (the real protocol adds transports, sessions, auth)
-TICKETS = {"T-17": {"title": "Login fails after password reset", "status": "open"},
-           "T-18": {"title": "Invoice shows wrong VAT", "status": "open"},
-           "T-19": {"title": "Login page slow on mobile", "status": "closed"}}
+mcp = FastMCP("shop")
+stock = {"pen": 20, "bag": 3}
 
-class MCPServer:
-    def __init__(self, name): self.name, self.tools, self.resources, self.prompts, self.initialized = name, {}, {}, {}, False
-    def tool(self, fn):
-        params = inspect.signature(fn).parameters
-        schema = {"type": "object", "properties": {k: {"type": "integer" if p.annotation is int else "string"} for k, p in params.items()},
-                  "required": [k for k, p in params.items() if p.default is inspect.Parameter.empty]}
-        self.tools[fn.__name__] = (fn, {"name": fn.__name__, "description": inspect.getdoc(fn), "inputSchema": schema}); return fn
-    def resource(self, uri_prefix):
-        def wrap(fn): self.resources[uri_prefix] = fn; return fn
-        return wrap
-    def handle(self, raw):
-        req = json.loads(raw); rid, method, params = req.get("id"), req["method"], req.get("params", {})
-        def ok(result): return json.dumps({"jsonrpc": "2.0", "id": rid, "result": result})
-        def err(code, msg): return json.dumps({"jsonrpc": "2.0", "id": rid, "error": {"code": code, "message": msg}})
-        if method == "initialize":
-            return ok({"protocolVersion": params["protocolVersion"], "serverInfo": {"name": self.name, "version": "0.1"},
-                       "capabilities": {"tools": {}, "resources": {}}})
-        if method == "notifications/initialized": self.initialized = True; return None          # notification: no response
-        if not self.initialized: return err(-32002, "server not initialized")
-        if method == "tools/list": return ok({"tools": [d for _, d in self.tools.values()]})
-        if method == "tools/call":
-            name, args = params["name"], params.get("arguments", {})
-            if name not in self.tools: return err(-32602, f"unknown tool {name}")
-            try: return ok({"content": [{"type": "text", "text": json.dumps(self.tools[name][0](**args))}], "isError": False})
-            except Exception as e: return ok({"content": [{"type": "text", "text": str(e)}], "isError": True})
-        if method == "resources/read":
-            uri = params["uri"]; prefix = next((p for p in self.resources if uri.startswith(p)), None)
-            if not prefix: return err(-32602, f"unknown resource {uri}")
-            return ok({"contents": [{"uri": uri, "mimeType": "text/plain", "text": self.resources[prefix](uri[len(prefix):])}]})
-        return err(-32601, f"method not found: {method}")
+@mcp.tool()
+def check_stock(item: str) -> str:
+    """Say how many pieces of an item are in stock."""
+    return f"{item}: {stock.get(item.lower(), 0)} in stock"
 
-server = MCPServer("tickets")
-@server.tool
-def search_tickets(query: str, status: str = "open"):
-    """Search tickets by text. status: open|closed|all."""
-    return [{"id": k, **v} for k, v in TICKETS.items() if query.lower() in v["title"].lower() and status in (v["status"], "all")]
-@server.tool
-def add_comment(ticket_id: str, body: str):
-    """Add a comment to a ticket (write action - hosts should ask the user first)."""
-    if ticket_id not in TICKETS: raise ValueError(f"ticket {ticket_id} not found")
-    return {"ticket_id": ticket_id, "comment": body, "status": "added"}
-@server.resource("ticket://")
-def read_ticket(tid): return f"{tid}: {TICKETS[tid]['title']} ({TICKETS[tid]['status']})"
+@mcp.resource("shop://items")
+def list_items() -> str:
+    """All items the shop sells."""
+    return ", ".join(stock)
 
-class MCPClient:
-    def __init__(self, transport): self.send, self.next_id = transport, 0
-    def request(self, method, params=None):
-        self.next_id += 1; msg = json.dumps({"jsonrpc": "2.0", "id": self.next_id, "method": method, "params": params or {}})
-        print("->", msg[:110]); resp = self.send(msg); print("<-", resp[:110]); return json.loads(resp)
-    def notify(self, method): self.send(json.dumps({"jsonrpc": "2.0", "method": method}))
-
-client = MCPClient(server.handle)                       # stdio / HTTP would carry the same JSON strings
-client.request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "demo-host", "version": "1.0"}})
-client.notify("notifications/initialized")
-tools = client.request("tools/list")["result"]["tools"]
-print("discovered tools:", [t["name"] for t in tools])
-client.request("tools/call", {"name": "search_tickets", "arguments": {"query": "login", "status": "all"}})
-client.request("tools/call", {"name": "add_comment", "arguments": {"ticket_id": "T-99", "body": "Looking into it"}})
-client.request("resources/read", {"uri": "ticket://T-18"})
-client.request("prompts/get", {"name": "triage"})          # this server declared no prompts capability -> protocol error
+if __name__ == "__main__":
+    mcp.run()
 ```
 
-## [mistakes] Common mistakes
+An AI app that is connected to this server can now call `check_stock` by itself. It learns what the tool does from its name, its type hints and its description.
 
-- **Exposing a raw API 1:1** as dozens of tools — design a few task-shaped tools with good descriptions.
-- **Huge tool results** that flood the model's context — paginate and summarise.
-- **Shared admin credentials** in remote servers instead of per-user OAuth scopes.
-- **Installing unreviewed third-party servers** (tool poisoning, rug pulls).
-- **Protocol errors vs tool errors confusion** — return `isError` results for tool failures so the model can recover.
-- **No confirmation for write actions** in the host.
+### How it works inside
 
-## [summary] Key takeaways
-
-- MCP standardises AI-to-tool/data integration: hosts run clients that connect to servers.
-- Servers expose tools (model-controlled), resources (app-controlled) and prompts (user-controlled) over JSON-RPC 2.0.
-- Transports: stdio for local, Streamable HTTP with OAuth for remote.
-- Security is central: least privilege, trusted servers, injection-aware hosts, confirmations and audit logs.
+Below is the messages that travel between an MCP client and server, in plain Python that runs in the browser.

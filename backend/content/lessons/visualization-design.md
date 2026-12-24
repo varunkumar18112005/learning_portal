@@ -123,7 +123,10 @@ fig, (before, after) = plt.subplots(1, 2, figsize=(13, 4.8))
 # BEFORE: defaults, rainbow, legend, gridlines, descriptive title
 for col in rev:
     before.plot(quarters, rev[col], marker="o", label=col)
-before.grid(True); before.legend(); before.set_title("Revenue by Region"); before.set_ylabel("Revenue")
+before.grid(True)
+before.legend()
+before.set_title("Revenue by Region")
+before.set_ylabel("Revenue")
 
 # AFTER: grey context, two highlighted series, direct labels, message title, annotation
 colours = {"West": "#0969da", "South": "#d4700a"}
@@ -137,9 +140,12 @@ after.annotate("New West warehouse", xy=(2, 330), xytext=(0.6, 380),
 after.set_title("West overtook South to become the #2 region in Q4", loc="left", fontsize=12, weight="bold")
 after.text(0, 1.01, "Quarterly revenue, thousands", transform=after.transAxes, fontsize=9, color="#57606a")
 after.spines[["top", "right", "left"]].set_visible(False)
-after.yaxis.grid(True, color="#eaeef2"); after.set_axisbelow(True)
-after.tick_params(left=False); after.set_xlim(-0.2, 3.9)
-fig.tight_layout(); plt.show()
+after.yaxis.grid(True, color="#eaeef2")
+after.set_axisbelow(True)
+after.tick_params(left=False)
+after.set_xlim(-0.2, 3.9)
+fig.tight_layout()
+plt.show()
 
 # Truncated axis demo: the same two numbers, two impressions
 a, b = 97, 99

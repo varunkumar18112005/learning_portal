@@ -144,82 +144,166 @@ Consumed with `async for`; FastAPI's `StreamingResponse` accepts them.
 | CPU-heavy Python code | processes (`ProcessPoolExecutor`, multiprocessing) |
 | Numerical work | vectorised NumPy / PyTorch on GPU (they release the GIL internally) |
 
-## [example] Worked example: evaluating prompts concurrently
+## [example] Worked example: make breakfast
 
-400 eval prompts; each API call takes ~2 s; the provider allows 20 concurrent requests.
-
-- **Sequential**: 400 × 2 s = 800 s ≈ 13 minutes.
-- **asyncio + Semaphore(20)**: 400 / 20 = 20 "waves" × 2 s ≈ 40 s.
-- **Unbounded gather**: fires 400 requests at once → mass 429 rate-limit errors.
-
-Add `return_exceptions=True` plus retries, record failures, and write results incrementally so a crash at prompt 390 doesn't lose everything.
-
-## [python] In code
+Toast takes 0.2 seconds and coffee takes 0.3 seconds. While one is waiting, the other can go on.
 
 ```python
-import asyncio, random, time
+import asyncio
 
-random.seed(0)
-
-async def fake_llm(prompt, latency=0.2):
-    """Stand-in for an async API call (network wait)."""
-    await asyncio.sleep(latency)
-    if random.random() < 0.1:
-        raise ConnectionError(f"429 rate limited on {prompt!r}")
-    return prompt.upper()
-
-async def sequential(prompts):
-    out = []
-    for p in prompts:
-        try:
-            out.append(await fake_llm(p))
-        except ConnectionError as e:
-            out.append(e)
-    return out
-
-async def concurrent(prompts, limit=5):
-    sem = asyncio.Semaphore(limit)
-    async def one(p):
-        async with sem:
-            for attempt in range(3):                       # retries with backoff
-                try:
-                    return await fake_llm(p)
-                except ConnectionError:
-                    await asyncio.sleep(0.05 * 2 ** attempt)
-            return None
-    return await asyncio.gather(*(one(p) for p in prompts))
-
-async def with_timeout():
-    try:
-        return await asyncio.wait_for(fake_llm("slow", latency=1.0), timeout=0.3)
-    except asyncio.TimeoutError:
-        return "timed out after 0.3 s"
-
-async def blocking_vs_offloaded():
-    def blocking_io():
-        time.sleep(0.2)                # a blocking library call
-        return "done"
-    t0 = time.perf_counter()
-    await asyncio.gather(*(asyncio.to_thread(blocking_io) for _ in range(5)))
-    return time.perf_counter() - t0
+async def make(item, seconds):
+    print("start", item)
+    await asyncio.sleep(seconds)        # waiting, so others may run
+    print(item, "ready")
+    return item
 
 async def main():
-    prompts = [f"prompt {i}" for i in range(20)]
-    t0 = time.perf_counter(); seq = await sequential(prompts); t_seq = time.perf_counter() - t0
-    t0 = time.perf_counter(); con = await concurrent(prompts); t_con = time.perf_counter() - t0
-    print(f"sequential: {t_seq:.2f}s, {sum(isinstance(r, Exception) for r in seq)} failures")
-    print(f"concurrent (5 at a time + retries): {t_con:.2f}s, {sum(r is None for r in con)} failures")
-    print(await with_timeout())
-    try:
-        t_thr = await blocking_vs_offloaded()
-        if t_thr < 0.6:
-            print(f"5 blocking 0.2s calls offloaded to threads: {t_thr:.2f}s total (they overlapped; sequential would be 1.0s)")
-        else:
-            print(f"5 blocking 0.2s calls took {t_thr:.2f}s: no real threads here (browser sandbox), so they ran one after another; run locally to see ~0.2s")
-    except RuntimeError:
-        print("threads are unavailable in this sandbox; run locally to see asyncio.to_thread overlap blocking calls")
+    done = await asyncio.gather(make("toast", 0.2), make("coffee", 0.3))
+    print("breakfast:", done)
 
 asyncio.run(main())
+```
+
+```output
+start toast
+start coffee
+toast ready
+coffee ready
+breakfast: ['toast', 'coffee']
+```
+
+Both start straight away. The whole breakfast takes about 0.3 seconds, not 0.5.
+
+## [python] Programs for async
+
+### The smallest async program
+
+```python
+import asyncio
+
+async def hello():
+    print("hello")
+    await asyncio.sleep(0.1)
+    print("world")
+
+asyncio.run(hello())
+```
+
+```output
+hello
+world
+```
+
+- `async def` makes a function that can pause.
+- `await` is the place where it pauses.
+- `asyncio.run` starts everything.
+
+### One after another, or together
+
+```python
+import asyncio
+import time
+
+async def download(name):
+    await asyncio.sleep(0.2)            # stands in for a slow website
+    return name
+
+async def main():
+    files = ["a.txt", "b.txt", "c.txt"]
+
+    start = time.perf_counter()
+    for name in files:
+        await download(name)
+    print(f"one after another: {time.perf_counter() - start:.1f} s")
+
+    start = time.perf_counter()
+    await asyncio.gather(*(download(name) for name in files))
+    print(f"together:          {time.perf_counter() - start:.1f} s")
+
+asyncio.run(main())
+```
+
+```output
+one after another: 0.6 s
+together:          0.2 s
+```
+
+### Give up when something takes too long
+
+```python
+import asyncio
+
+async def slow_answer():
+    await asyncio.sleep(2)
+    return "finally!"
+
+async def main():
+    try:
+        print(await asyncio.wait_for(slow_answer(), timeout=0.2))
+    except asyncio.TimeoutError:
+        print("too slow, giving up")
+
+asyncio.run(main())
+```
+
+```output
+too slow, giving up
+```
+
+### One failure should not lose the other results
+
+```python
+import asyncio
+
+async def fetch(number):
+    await asyncio.sleep(0.05)
+    if number == 2:
+        raise ConnectionError("page 2 failed")
+    return f"page {number}"
+
+async def main():
+    results = await asyncio.gather(fetch(1), fetch(2), fetch(3), return_exceptions=True)
+    for result in results:
+        print(repr(result))
+
+asyncio.run(main())
+```
+
+```output
+'page 1'
+ConnectionError('page 2 failed')
+'page 3'
+```
+
+### Limit how many run at once
+
+Many websites refuse too many requests at the same time. A semaphore lets in only a few.
+
+```python
+import asyncio
+
+async def fetch(number, limit):
+    async with limit:
+        print("start", number)
+        await asyncio.sleep(0.1)
+        print("end  ", number)
+
+async def main():
+    limit = asyncio.Semaphore(2)        # two at a time
+    await asyncio.gather(*(fetch(n, limit) for n in range(1, 5)))
+
+asyncio.run(main())
+```
+
+```output
+start 1
+start 2
+end   1
+end   2
+start 3
+start 4
+end   3
+end   4
 ```
 
 ## [mistakes] Common mistakes

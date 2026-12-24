@@ -153,105 +153,181 @@ def tool(fn):
 
 Wrappers with `*args, **kwargs` work for methods (self is just the first arg). For `async def` functions, the wrapper must itself be `async def` and `await fn(...)`.
 
-## [example] Worked example: rate-limited, cached embedding calls
-
-```pysnippet
-@functools.lru_cache(maxsize=10_000)
-@rate_limited(calls_per_second=5)
-def embed(text: str) -> tuple[float, ...]:
-    return tuple(api.embed(text))
-```
-
-- Repeated texts hit the cache instantly and cost nothing.
-- New texts pass through the rate limiter, which sleeps if calls arrive too fast.
-- The result is converted to a tuple so callers can't mutate cached values.
-- `embed.cache_info()` reports hits and misses for monitoring.
-
-## [python] In code
+## [example] Worked example: a decorator that times a function
 
 ```python
-import functools, time, random
+import functools
+import time
 
-def timed(fn):
-    @functools.wraps(fn)
+def timed(function):
+    @functools.wraps(function)
     def wrapper(*args, **kwargs):
-        t0 = time.perf_counter()
-        try:
-            return fn(*args, **kwargs)
-        finally:
-            print(f"  {fn.__name__} took {(time.perf_counter() - t0) * 1e3:.2f} ms")
+        start = time.perf_counter()
+        result = function(*args, **kwargs)
+        seconds = time.perf_counter() - start
+        print(f"{function.__name__} took {seconds:.4f} seconds")
+        return result
     return wrapper
 
-def retry(times=3, exceptions=(Exception,), delay=0.0):
-    def decorator(fn):
-        @functools.wraps(fn)
+@timed
+def add_up_to(n):
+    return sum(range(n + 1))
+
+print(add_up_to(1_000_000))
+```
+
+- `timed` receives the original function and gives back `wrapper`.
+- `@timed` means the same as `add_up_to = timed(add_up_to)`.
+- The time shown will be a little different on every run.
+
+## [python] Programs for decorators
+
+### A function can be passed around like a value
+
+```python
+def shout(text):
+    return text.upper()
+
+speak = shout               # no brackets: the function itself
+print(speak("hello"))
+
+def apply(function, text):
+    return function(text)
+
+print(apply(shout, "tea"))
+```
+
+```output
+HELLO
+TEA
+```
+
+This is what makes decorators possible.
+
+### Your first decorator
+
+```python
+def with_border(function):
+    def wrapper():
+        print("==========")
+        function()
+        print("==========")
+    return wrapper
+
+@with_border
+def greet():
+    print("Hello!")
+
+greet()
+```
+
+```output
+==========
+Hello!
+==========
+```
+
+### Decorate a function that has arguments
+
+`*args, **kwargs` pass on whatever arguments the function was given.
+
+```python
+import functools
+
+def log_call(function):
+    @functools.wraps(function)
+    def wrapper(*args, **kwargs):
+        print("calling", function.__name__, "with", args)
+        return function(*args, **kwargs)
+    return wrapper
+
+@log_call
+def add(a, b):
+    return a + b
+
+print(add(2, 3))
+print(add.__name__)
+```
+
+```output
+calling add with (2, 3)
+5
+add
+```
+
+`functools.wraps` keeps the original name. Without it, the last line would print `wrapper`.
+
+### A decorator with its own setting
+
+```python
+import functools
+
+def repeat(times):
+    def decorator(function):
+        @functools.wraps(function)
         def wrapper(*args, **kwargs):
-            for attempt in range(1, times + 1):
-                try:
-                    return fn(*args, **kwargs)
-                except exceptions as e:
-                    print(f"  attempt {attempt} failed: {e}")
-                    if attempt == times:
-                        raise
-                    time.sleep(delay)
+            for _ in range(times):
+                function(*args, **kwargs)
         return wrapper
     return decorator
 
-random.seed(3)
+@repeat(3)
+def cheer(name):
+    print("Go", name)
 
-@timed
-@retry(times=4, exceptions=(ConnectionError,))
-def flaky_llm_call(prompt):
-    """Pretend to call an LLM API that sometimes fails."""
-    if random.random() < 0.5:
-        raise ConnectionError("503 service unavailable")
-    return prompt.upper()
+cheer("Asha")
+```
 
-print(flaky_llm_call("hello"))
-print("metadata preserved:", flaky_llm_call.__name__, "-", flaky_llm_call.__doc__)
+```output
+Go Asha
+Go Asha
+Go Asha
+```
 
-# Caching an expensive pure function
-@functools.lru_cache(maxsize=None)
-def fib(n):
-    return n if n < 2 else fib(n - 1) + fib(n - 2)
+### Check something before the function runs
 
-t0 = time.perf_counter(); print("fib(80) =", fib(80), f"in {(time.perf_counter() - t0) * 1e3:.2f} ms"); print(fib.cache_info())
+```python
+import functools
 
-# A registration decorator: a tiny tool registry for an agent
-TOOLS = {}
-def tool(fn):
-    TOOLS[fn.__name__] = {"fn": fn, "doc": (fn.__doc__ or "").strip()}
-    return fn
+def login_required(function):
+    @functools.wraps(function)
+    def wrapper(user):
+        if not user["logged_in"]:
+            return "please log in first"
+        return function(user)
+    return wrapper
 
-@tool
-def word_count(text: str) -> int:
-    """Count words in a text."""
-    return len(text.split())
+@login_required
+def show_orders(user):
+    return f"orders for {user['name']}"
 
-@tool
-def shout(text: str) -> str:
-    """Upper-case a text."""
-    return text.upper()
+print(show_orders({"name": "Asha", "logged_in": True}))
+print(show_orders({"name": "Ben", "logged_in": False}))
+```
 
-for name, spec in TOOLS.items():
-    print(f"tool {name}: {spec['doc']}")
-print(TOOLS["word_count"]["fn"]("decorators are just functions"))
+```output
+orders for Asha
+please log in first
+```
 
-# A stateful decorator implemented as a class
-class CountCalls:
-    def __init__(self, fn):
-        functools.update_wrapper(self, fn)
-        self.fn, self.calls = fn, 0
-    def __call__(self, *args, **kwargs):
-        self.calls += 1
-        return self.fn(*args, **kwargs)
+### A ready-made decorator: remember earlier answers
 
-@CountCalls
-def predict(x):
-    return x * 2
-for i in range(3):
-    predict(i)
-print("predict called", predict.calls, "times")
+```python
+import functools
+
+@functools.lru_cache
+def square(n):
+    print("working out", n)
+    return n * n
+
+print(square(4))
+print(square(4))        # answered from memory
+```
+
+```output
+working out 4
+16
+16
 ```
 
 ## [mistakes] Common mistakes

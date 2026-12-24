@@ -130,14 +130,16 @@ from sklearn.preprocessing import StandardScaler
 x = np.array([[1], [2], [3], [8], [9], [20]], dtype=float)
 for ms in [2, 3]:
     db = DBSCAN(eps=1.5, min_samples=ms).fit(x)
-    core = np.zeros(len(x), bool); core[db.core_sample_indices_] = True
+    core = np.zeros(len(x), bool)
+    core[db.core_sample_indices_] = True
     print(f"min_samples={ms}: labels {db.labels_.tolist()}, core {x[core, 0].tolist()}")
 
 # Arbitrary shapes plus noise: moons with scattered outliers
 Xm, ym = make_moons(n_samples=600, noise=0.06, random_state=0)
 rng = np.random.default_rng(0)
 outliers = rng.uniform([-1.5, -1.0], [2.5, 1.5], (30, 2))
-X = np.vstack([Xm, outliers]); y = np.r_[ym, np.full(30, -1)]
+X = np.vstack([Xm, outliers])
+y = np.r_[ym, np.full(30, -1)]
 db = DBSCAN(eps=0.15, min_samples=5).fit(X)
 km = KMeans(2, n_init=10, random_state=0).fit(X)
 print(f"\nmoons + 30 outliers: DBSCAN found {len(set(db.labels_)) - (-1 in db.labels_)} clusters, "

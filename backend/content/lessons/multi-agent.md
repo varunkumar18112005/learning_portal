@@ -118,7 +118,8 @@ def orchestrator(corpus):
     lead_context = sum(len(" ".join(r["findings"]).split()) for r in results)
     return results, lead_context
 results, lead_tokens = orchestrator(corpus)
-for r in results: print(f"[{r['topic']}] " + " | ".join(r["findings"]))
+for r in results:
+    print(f"[{r['topic']}] " + " | ".join(r["findings"]))
 total_read = sum(r["tokens_read"] for r in results)
 lat = [r["latency"] for r in results]
 print(f"wall time: parallel {max(lat):.0f}s vs sequential {sum(lat):.0f}s; the lead reads {lead_tokens} words of findings instead of {total_read}")

@@ -149,8 +149,10 @@ for y, v in enumerate(vals):
     ax.text(v + 0.1, y, f"{v:.1f}%", va="center")
 ax.set_title(f"Customers who skip onboarding churn {ratio:.1f}x as often", loc="left", weight="bold")
 ax.text(0, -0.25, "Monthly churn rate, new customers (simulated data)", transform=ax.transAxes, fontsize=9, color="#57606a")
-ax.spines[["top", "right", "bottom"]].set_visible(False); ax.set_xticks([])
-plt.tight_layout(); plt.show()
+ax.spines[["top", "right", "bottom"]].set_visible(False)
+ax.set_xticks([])
+plt.tight_layout()
+plt.show()
 ```
 
 Notice that each printed line is a sentence a stakeholder can repeat, with the numbers computed — not typed by hand — so they always match the data. The what-if estimate comes with a range and an explicit assumption, which is how uncertainty should be communicated. The chart's title is the message, and only the bar that matters is coloured.

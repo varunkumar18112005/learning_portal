@@ -146,10 +146,14 @@ def wordpiece(word):
         end, piece = len(word), None
         while end > start:
             cand = word[start:end] if start == 0 else "##" + word[start:end]
-            if cand in VOCAB: piece = cand; break
+            if cand in VOCAB:
+                piece = cand
+                break
             end -= 1
-        if piece is None: return ["[UNK]"]
-        pieces.append(piece); start = end
+        if piece is None:
+            return ["[UNK]"]
+        pieces.append(piece)
+        start = end
     return pieces
 for w in ["embeddings", "unbelievable", "tokenization", "playing", "xyz"]:
     print(f"{w:13s} -> {wordpiece(w)}")
@@ -158,16 +162,22 @@ for w in ["embeddings", "unbelievable", "tokenization", "playing", "xyz"]:
 a, b = "the cat sat".split(), "it was tired".split()
 tokens = ["[CLS]"] + a + ["[SEP]"] + b + ["[SEP]"]
 segments = [0] * (len(a) + 2) + [1] * (len(b) + 1)
-print("\ntokens:  ", tokens); print("segments:", segments); print("positions:", list(range(len(tokens))))
+print("\ntokens:  ", tokens)
+print("segments:", segments)
+print("positions:", list(range(len(tokens))))
 
 # 3) MLM masking recipe: select 15%, then 80% [MASK] / 10% random / 10% unchanged
 def mask_tokens(tokens, vocab, p=0.15):
     out, labels = list(tokens), [None] * len(tokens)
     for i, t in enumerate(tokens):
-        if t in ("[CLS]", "[SEP]") or rng.random() >= p: continue
-        labels[i] = t; r = rng.random()
-        if r < 0.8: out[i] = "[MASK]"
-        elif r < 0.9: out[i] = str(rng.choice(vocab))
+        if t in ("[CLS]", "[SEP]") or rng.random() >= p:
+            continue
+        labels[i] = t
+        r = rng.random()
+        if r < 0.8:
+            out[i] = "[MASK]"
+        elif r < 0.9:
+            out[i] = str(rng.choice(vocab))
     return out, labels
 words = [w for w in VOCAB if not w.startswith(("[", "##"))]
 corpus = [["[CLS]"] + list(rng.choice(words, 30)) + ["[SEP]"] for _ in range(2000)]
@@ -175,16 +185,19 @@ stats = {"selected": 0, "masked": 0, "random": 0, "unchanged": 0, "total": 0}
 for sent in corpus:
     masked, labels = mask_tokens(sent, words)
     for orig, new, lab in zip(sent, masked, labels):
-        if orig in ("[CLS]", "[SEP]"): continue
+        if orig in ("[CLS]", "[SEP]"):
+            continue
         stats["total"] += 1
-        if lab is None: continue
+        if lab is None:
+            continue
         stats["selected"] += 1
         stats["masked" if new == "[MASK]" else "unchanged" if new == orig else "random"] += 1
 sel = stats["selected"]
 print(f"\nselected {sel / stats['total']:.1%} of tokens: [MASK] {stats['masked'] / sel:.1%}, random {stats['random'] / sel:.1%}, "
       f"unchanged {stats['unchanged'] / sel:.1%} (a random replacement can occasionally equal the original)")
 example, labels = mask_tokens("[CLS] the dog sat it was tired [SEP]".split(), words, p=0.3)
-print("example input :", " ".join(example)); print("predict at    :", [(i, l) for i, l in enumerate(labels) if l])
+print("example input :", " ".join(example))
+print("predict at    :", [(i, l) for i, l in enumerate(labels) if l])
 
 # 4) Parameter count of BERT-base
 def bert_params(V=30522, P=512, d=768, L=12, ff=3072):

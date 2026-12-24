@@ -130,7 +130,8 @@ from sklearn.svm import SVC, LinearSVC
 
 # Worked example: decision values and hinge loss
 w, b = np.array([3.0, 4.0]), -5.0
-pts = np.array([[1, 1], [1, 0.5], [0.5, 0.5], [1, 0.75]]); ys = np.array([1, 1, -1, -1])
+pts = np.array([[1, 1], [1, 0.5], [0.5, 0.5], [1, 0.75]])
+ys = np.array([1, 1, -1, -1])
 f = pts @ w + b
 print("margin width:", 2 / np.linalg.norm(w))
 print("f(x):", f, "| y*f(x):", ys * f, "| hinge:", np.maximum(0, 1 - ys * f))

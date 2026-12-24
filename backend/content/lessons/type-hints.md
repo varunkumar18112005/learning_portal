@@ -134,99 +134,135 @@ NumPy offers `numpy.typing.NDArray[np.float32]`; shapes aren't checked staticall
 
 You can add hints incrementally. Untyped code is treated as `Any`. Focus first on public functions and data models.
 
-## [example] Worked example: typed tool for an LLM
-
-```pysnippet
-def search_docs(query: str, top_k: int = 3, source: Literal["wiki", "docs"] = "docs") -> list[str]:
-    """Search the knowledge base and return matching passages."""
-```
-
-A tool framework inspects this signature to generate:
-
-```json
-{"name": "search_docs",
- "parameters": {"type": "object",
-   "properties": {"query": {"type": "string"},
-                  "top_k": {"type": "integer", "default": 3},
-                  "source": {"enum": ["wiki", "docs"], "default": "docs"}},
-   "required": ["query"]}}
-```
-
-The model sees exactly which arguments are allowed; when it calls the tool, arguments are validated against the same types before your function runs.
-
-## [python] In code
+## [example] Worked example: hints on a bill function
 
 ```python
-import inspect, json
-from dataclasses import dataclass, field
-from typing import Literal, Protocol, TypedDict, get_type_hints, get_args, get_origin
+def bill_total(price: float, quantity: int) -> float:
+    return price * quantity
 
-def top_k(scores: dict[str, float], k: int = 5) -> list[tuple[str, float]]:
-    return sorted(scores.items(), key=lambda kv: kv[1], reverse=True)[:k]
+print(bill_total(49.5, 2))
+print(bill_total.__annotations__)
+```
 
-print(top_k({"doc1": 0.2, "doc2": 0.9, "doc3": 0.5}, k=2))
-print("annotations:", top_k.__annotations__)
+```output
+99.0
+{'price': <class 'float'>, 'quantity': <class 'int'>, 'return': <class 'float'>}
+```
 
-# Hints are not enforced at runtime
-def double(x: int) -> int:
-    return x * 2
-print("double('ab') still runs:", double("ab"))
+`price: float` says what goes in, and `-> float` says what comes out. Your editor uses this to warn you before you run the program.
 
-# Build a JSON schema from a function signature (what tool-calling frameworks do)
-def search_docs(query: str, top_k: int = 3, source: Literal["wiki", "docs"] = "docs") -> list[str]:
-    """Search the knowledge base and return matching passages."""
-    return []
+## [python] Programs for type hints
 
-def schema_from_function(fn):
-    hints = get_type_hints(fn)
-    props, required = {}, []
-    for name, param in inspect.signature(fn).parameters.items():
-        tp = hints[name]
-        if get_origin(tp) is Literal:
-            spec = {"enum": list(get_args(tp))}
-        else:
-            spec = {"type": {str: "string", int: "integer", float: "number", bool: "boolean"}[tp]}
-        if param.default is inspect.Parameter.empty:
-            required.append(name)
-        else:
-            spec["default"] = param.default
-        props[name] = spec
-    return {"name": fn.__name__, "description": inspect.getdoc(fn),
-            "parameters": {"type": "object", "properties": props, "required": required}}
+### Hints on variables
 
-print(json.dumps(schema_from_function(search_docs), indent=2))
+```python
+name: str = "Asha"
+age: int = 20
+height: float = 1.62
+is_student: bool = True
 
-# A minimal runtime validator driven by type hints (pydantic does this properly)
+print(name, age, height, is_student)
+```
+
+```output
+Asha 20 1.62 True
+```
+
+### Python does not check hints when it runs
+
+```python
+def double(n: int) -> int:
+    return n * 2
+
+print(double(4))
+print(double("ab"))         # a mistake, but Python still runs it
+```
+
+```output
+8
+abab
+```
+
+To catch this mistake, use your editor or a checker such as `mypy`: `mypy my_file.py`.
+
+### Lists, dictionaries and tuples
+
+```python
+def average(marks: list[int]) -> float:
+    return sum(marks) / len(marks)
+
+def cheapest(prices: dict[str, float]) -> tuple[str, float]:
+    name = min(prices, key=prices.get)
+    return name, prices[name]
+
+print(average([70, 80, 90]))
+print(cheapest({"pen": 10.0, "eraser": 5.0}))
+```
+
+```output
+80.0
+('eraser', 5.0)
+```
+
+### A value that may be missing
+
+`str | None` means "text, or nothing". It reminds you to handle both.
+
+```python
+phone_book = {"Asha": "555-0101"}
+
+def find_phone(name: str) -> str | None:
+    return phone_book.get(name)
+
+for person in ["Asha", "Ben"]:
+    phone = find_phone(person)
+    if phone is None:
+        print(person, "has no number")
+    else:
+        print(person, phone)
+```
+
+```output
+Asha 555-0101
+Ben has no number
+```
+
+### Allow only certain values
+
+```python
+from typing import Literal
+
+Size = Literal["small", "medium", "large"]
+
+def coffee_price(size: Size) -> int:
+    return {"small": 80, "medium": 100, "large": 120}[size]
+
+print(coffee_price("medium"))
+```
+
+```output
+100
+```
+
+An editor marks `coffee_price("huge")` as a mistake while you are typing.
+
+### Hints in a dataclass
+
+```python
+from dataclasses import dataclass
+
 @dataclass
-class Answer:
-    answer: str
-    confidence: float
-    sources: list = field(default_factory=list)
-    def __post_init__(self):
-        for name, tp in get_type_hints(Answer).items():
-            base = get_origin(tp) or tp
-            if not isinstance(getattr(self, name), base):
-                raise TypeError(f"{name} should be {base.__name__}, got {type(getattr(self, name)).__name__}")
-        if not 0 <= self.confidence <= 1:
-            raise ValueError("confidence must be in [0, 1]")
+class Product:
+    name: str
+    price: float
+    tags: list[str]
 
-print(Answer("Paris", 0.92, ["wiki/France"]))
-for bad in [dict(answer="Paris", confidence="high"), dict(answer="Paris", confidence=1.4)]:
-    try:
-        Answer(**bad)
-    except (TypeError, ValueError) as e:
-        print("rejected:", e)
+lamp = Product("Lamp", 899.0, ["home", "light"])
+print(lamp.name, lamp.price, lamp.tags)
+```
 
-# TypedDict and Protocol
-class Message(TypedDict):
-    role: Literal["user", "assistant"]
-    content: str
-
-class Embedder(Protocol):
-    def embed(self, texts: list[str]) -> list[list[float]]: ...
-
-msgs: list[Message] = [{"role": "user", "content": "hi"}]
-print("TypedDict keys:", list(Message.__annotations__))
+```output
+Lamp 899.0 ['home', 'light']
 ```
 
 ## [mistakes] Common mistakes

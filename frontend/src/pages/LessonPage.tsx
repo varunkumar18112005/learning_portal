@@ -8,10 +8,18 @@ import { Badge, Button, ErrorState, PageLoader, Textarea } from "@/components/ui
 import { useApi } from "@/hooks";
 import { api } from "@/lib/api";
 import type { TopicDetail } from "@/lib/types";
-import { DIFFICULTY_COLORS, MASTERY_META, cn } from "@/lib/utils";
+import { MASTERY_META, cn } from "@/lib/utils";
 
 /** Lesson sections render in the order they appear in the lesson file. */
 type Part = { key: string; title: string };
+
+/** Shown open. Everything else is optional depth, folded until the learner opens it. */
+const ESSENTIAL = new Set(["overview", "intuition", "easy", "example", "simulation", "python", "summary", "assessment"]);
+const FULL_KEY = "lesson-show-full";
+const TITLES: Record<string, string> = {
+  why: "Why this matters", technical: "How it works, in detail",
+  assessment: "Quick quiz",
+};
 
 function Reveal({ label, children }: { label: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -54,9 +62,14 @@ export default function LessonPage() {
   const [bookmarked, setBookmarked] = useState(false);
   const [active, setActive] = useState<string>("");
   const sentSections = useRef(new Set<string>());
+  const [full, setFull] = useState(() => localStorage.getItem(FULL_KEY) === "1");
+  const [opened, setOpened] = useState<Set<string>>(new Set());
+  const isOpen = (key: string) => full || ESSENTIAL.has(key) || opened.has(key);
+  const toggleFull = () => { localStorage.setItem(FULL_KEY, full ? "0" : "1"); setFull(!full); setOpened(new Set()); };
 
   useEffect(() => {
     sentSections.current = new Set(data?.progress.sections_read ?? []);
+    setOpened(new Set());
   }, [slug, data?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -66,10 +79,10 @@ export default function LessonPage() {
   const lesson = data?.lesson;
   const parts: Part[] = useMemo(() => {
     if (!lesson) return [];
-    const out: Part[] = lesson.sections.filter((s) => s.key !== "next" && s.key !== "assessment").map((s) => ({ key: s.key, title: s.title }));
+    const out: Part[] = lesson.sections.filter((s) => s.key !== "next" && s.key !== "assessment").map((s) => ({ key: s.key, title: s.key === "why" ? TITLES.why : s.key === "technical" && /^(how it works|detailed technical)/i.test(s.title) ? TITLES.technical : s.title }));
     if (lesson.practice.length && !out.some((p) => p.key === "practice")) out.push({ key: "practice", title: "Practice problems" });
     if (lesson.interview.length && !out.some((p) => p.key === "interview")) out.push({ key: "interview", title: "Interview questions" });
-    if (lesson.has_quiz) out.push({ key: "assessment", title: "Check your understanding" });
+    if (lesson.has_quiz) out.push({ key: "assessment", title: TITLES.assessment });
     return out;
   }, [lesson]);
   const sectionMap = useMemo(() => Object.fromEntries((lesson?.sections ?? []).map((s) => [s.key, s])), [lesson]);
@@ -78,7 +91,7 @@ export default function LessonPage() {
     if (!lesson) return { key: "", ids: [] as string[] };
     const all = lesson.sections.map((s) => s.body).join("\n");
     const ids = lesson.visualizations.filter((id) => !all.includes(`::viz[${id}]`));
-    const key = ["intuition", "technical", "overview"].find((k) => lesson.sections.some((s) => s.key === k)) ?? lesson.sections[0]?.key ?? "";
+    const key = ["intuition", "easy", "overview"].find((k) => lesson.sections.some((s) => s.key === k)) ?? lesson.sections[0]?.key ?? "";
     return { key, ids };
   }, [lesson]);
 
@@ -91,7 +104,17 @@ export default function LessonPage() {
     return () => clearInterval(id);
   }, [slug, data?.has_lesson]);
 
-  // Mark sections read as they scroll into view.
+  const markRead = useCallback((key: string) => {
+    if (sentSections.current.has(key)) return;
+    sentSections.current.add(key);
+    api.post<{ sections_read: string[]; mastery: string; score: number }>(`/api/topics/${slug}/progress`, { section: key })
+      .then((r) => setData((d) => (d ? { ...d, progress: { ...d.progress, sections_read: r.sections_read }, mastery: r.mastery as TopicDetail["mastery"], score: r.score } : d)))
+      .catch(() => {});
+  }, [slug, setData]);
+  const openPart = (key: string) => { setOpened((o) => new Set(o).add(key)); markRead(key); };
+  const closePart = (key: string) => setOpened((o) => { const n = new Set(o); n.delete(key); return n; });
+
+  // Mark open sections read as they scroll into view.
   const observe = useCallback((node: HTMLElement | null) => {
     if (!node) return;
     const io = new IntersectionObserver((entries) => {
@@ -99,16 +122,11 @@ export default function LessonPage() {
         if (!e.isIntersecting) continue;
         const key = (e.target as HTMLElement).dataset.key!;
         setActive(key);
-        if (!sentSections.current.has(key)) {
-          sentSections.current.add(key);
-          api.post<{ sections_read: string[]; mastery: string; score: number }>(`/api/topics/${slug}/progress`, { section: key })
-            .then((r) => setData((d) => (d ? { ...d, progress: { ...d.progress, sections_read: r.sections_read }, mastery: r.mastery as TopicDetail["mastery"], score: r.score } : d)))
-            .catch(() => {});
-        }
+        if ((e.target as HTMLElement).dataset.open === "1") markRead(key);   // a folded section has not been read
       }
     }, { rootMargin: "-15% 0px -70% 0px" });
     node.querySelectorAll("section[data-key]").forEach((s) => io.observe(s));
-  }, [slug, setData]);
+  }, [markRead]);
 
   if (loading) return <PageLoader />;
   if (error) return <ErrorState message={error} onRetry={reload} />;
@@ -145,7 +163,7 @@ export default function LessonPage() {
 
   const breadcrumb = (
     <div className="mb-3 flex flex-wrap items-center gap-1.5 text-sm text-muted">
-      <Link to="/learn" className="hover:text-fg">Learning</Link><span className="text-subtle">/</span>
+      <Link to="/learn" className="hover:text-fg">Lessons</Link><span className="text-subtle">/</span>
       <Link to={`/learn/module/${data.module.slug}`} className="hover:text-fg">{data.module.title}</Link>
     </div>
   );
@@ -194,7 +212,7 @@ export default function LessonPage() {
     if (key === "assessment") {
       return (
         <div>
-          <p className="mb-4 text-muted">Mark the lesson complete and score 70%+ to reach <b>Proficient</b>. Score 90%+ twice in a row for <b>Mastered</b>.</p>
+          <p className="mb-4 text-muted">Score 70% or more to pass this lesson.</p>
           <Quiz slug={slug} onResult={(r) => setData((d) => (d ? { ...d, mastery: r.mastery, score: r.mastery_score } : d))} />
         </div>
       );
@@ -213,36 +231,53 @@ export default function LessonPage() {
         <h1 className="text-3xl font-semibold tracking-tight text-fg sm:text-4xl">{data.title}</h1>
         <p className="mt-3 text-lg leading-relaxed text-muted">{lesson.summary}</p>
         <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-          <Badge className="bg-surface-2 text-muted"><Clock className="h-3 w-3" />{data.minutes} min</Badge>
-          <Badge className={DIFFICULTY_COLORS[lesson.difficulty]}>{lesson.difficulty}</Badge>
-          <Badge style={{ background: mastery.soft, color: mastery.color }}>{mastery.label}</Badge>
+          <Badge className="bg-surface-2 normal-case text-muted"><Clock className="h-3 w-3" />{data.minutes} min</Badge>
+          {data.mastery !== "not_started" && <Badge style={{ background: mastery.soft, color: mastery.color }}>{mastery.label}</Badge>}
           <div className="ml-auto flex items-center gap-1">
             <Button variant="ghost" size="sm" onClick={toggleBookmark} aria-label="Bookmark">{bookmarked ? <BookmarkCheck className="h-4 w-4 text-primary" /> : <Bookmark className="h-4 w-4" />}</Button>
             <Button variant="ghost" size="sm" onClick={() => setNotesOpen(!notesOpen)}><NotebookPen className="h-4 w-4" /> Notes</Button>
           </div>
         </div>
         {lesson.prerequisites.length > 0 && (
-          <div className="mt-5 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted">
-            <span className="font-medium text-fg">Helpful to know first: </span>
+          <div className="mt-4 text-sm text-muted">
+            <span className="font-medium text-fg">Know first: </span>
             {lesson.prerequisites.map((p, i) => (
               <span key={p.slug}>{i > 0 && ", "}{p.has_lesson ? <Link to={`/learn/topic/${p.slug}`} className="text-primary hover:underline">{p.title}</Link> : p.title}</span>
             ))}
           </div>
         )}
 
-        <div ref={observe} className="mt-10 space-y-14">
-          {parts.map((p) => (
-            <section key={p.key} id={`s-${p.key}`} data-key={p.key} className="scroll-mt-24">
-              <h2 className="mb-4 text-2xl font-semibold tracking-tight text-fg">{p.title}</h2>
-              {renderBody(p.key)}
-            </section>
-          ))}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-y border-border py-3 text-sm text-muted">
+          <span>{full ? "Showing the full lesson." : "Showing the essentials. Open a folded section for more detail."}</span>
+          <button onClick={toggleFull} className="font-medium text-primary hover:underline cursor-pointer">{full ? "Show essentials only" : "Show full lesson"}</button>
+        </div>
+
+        <div ref={observe} className="mt-10">
+          {parts.map((p, i) => {
+            const shown = isOpen(p.key);
+            const optional = !ESSENTIAL.has(p.key) && !full;
+            const afterFold = i > 0 && !isOpen(parts[i - 1].key);
+            return (
+              <section key={p.key} id={`s-${p.key}`} data-key={p.key} data-open={shown ? "1" : "0"} className={cn("scroll-mt-24", i > 0 && (shown ? "mt-12" : afterFold ? "mt-2" : "mt-10"))}>
+                {optional ? (
+                  <button onClick={() => (shown ? closePart(p.key) : openPart(p.key))} aria-expanded={shown}
+                    className="flex w-full items-center justify-between gap-3 rounded-lg bg-surface-2 px-4 py-3 text-left text-[15px] font-medium text-fg hover:text-primary cursor-pointer">
+                    <h2>{p.title}</h2>
+                    <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted transition-transform", shown && "rotate-180")} />
+                  </button>
+                ) : (
+                  <h2 className="mb-4 text-2xl font-semibold tracking-tight text-fg">{p.title}</h2>
+                )}
+                {shown && <div className={optional ? "pt-5" : undefined}>{renderBody(p.key)}</div>}
+              </section>
+            );
+          })}
         </div>
 
         <div className="mt-12 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-5">
           <div>
             <div className="font-medium text-fg">{data.progress.completed ? "You finished this lesson" : "Finished reading?"}</div>
-            <div className="text-sm text-muted">Marking it complete counts toward your progress. Mastery also needs the quiz.</div>
+            <div className="text-sm text-muted">Mark it complete, then pass the quiz to finish the topic.</div>
           </div>
           <Button variant={data.progress.completed ? "success" : "primary"} onClick={markComplete}>
             <CheckCircle2 className="h-4 w-4" /> {data.progress.completed ? "Completed" : "Mark as complete"}
@@ -255,7 +290,7 @@ export default function LessonPage() {
         <div className="sticky top-24">
           <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-subtle">On this page</div>
           <div className="space-y-0.5 border-l border-border">
-            {parts.map((p) => (
+            {parts.filter((p) => isOpen(p.key)).map((p) => (
               <a key={p.key} href={`#s-${p.key}`} className={cn("-ml-px block border-l-2 py-1.5 pl-3 text-sm", active === p.key ? "border-primary font-medium text-fg" : "border-transparent text-muted hover:text-fg")}>
                 {p.title}
               </a>

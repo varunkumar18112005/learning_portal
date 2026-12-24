@@ -109,17 +109,24 @@ rng = np.random.default_rng(0)
 d, k = 256, 256
 W0 = rng.normal(0, 1 / np.sqrt(k), (d, k))
 true_delta = rng.normal(size=(d, 6)) @ rng.normal(size=(6, k)) * 0.02 + rng.normal(0, 0.0005, (d, k))   # rank ~6 + noise
-X = rng.normal(size=(2000, k)); Y = X @ (W0 + true_delta).T
-X_test = rng.normal(size=(500, k)); Y_test = X_test @ (W0 + true_delta).T
+X = rng.normal(size=(2000, k))
+Y = X @ (W0 + true_delta).T
+X_test = rng.normal(size=(500, k))
+Y_test = X_test @ (W0 + true_delta).T
 
 def train_lora(r, alpha=None, steps=1500, lr=0.02):
-    alpha = alpha or 2 * r; scale = alpha / r
-    A = rng.normal(0, 1 / np.sqrt(k), (r, k)); B = np.zeros((d, r))          # B = 0 -> starts as the base model
+    alpha = alpha or 2 * r
+    scale = alpha / r
+    A = rng.normal(0, 1 / np.sqrt(k), (r, k))
+    B = np.zeros((d, r))          # B = 0 -> starts as the base model
     for _ in range(steps):
-        idx = rng.integers(0, len(X), 128); x, y = X[idx], Y[idx]
+        idx = rng.integers(0, len(X), 128)
+        x, y = X[idx], Y[idx]
         err = x @ W0.T + scale * (x @ A.T) @ B.T - y                          # forward with frozen W0
-        gB = scale * err.T @ (x @ A.T) / len(x); gA = scale * B.T @ err.T @ x / len(x)
-        B -= lr * gB; A -= lr * gA
+        gB = scale * err.T @ (x @ A.T) / len(x)
+        gA = scale * B.T @ err.T @ x / len(x)
+        B -= lr * gB
+        A -= lr * gA
     pred = X_test @ (W0 + scale * B @ A).T
     return np.mean((pred - Y_test) ** 2), A, B, scale
 base_mse = np.mean((X_test @ W0.T - Y_test) ** 2)
@@ -140,7 +147,8 @@ nf4 = np.array([-1.0, -0.6962, -0.5251, -0.3949, -0.2844, -0.1848, -0.0911, 0.0,
                 0.0796, 0.1609, 0.2461, 0.3379, 0.4407, 0.5626, 0.7230, 1.0])           # (bitsandbytes)
 int4 = np.linspace(-1, 1, 16)
 def quantise(w, levels, block=64):
-    w = w.reshape(-1, block); scale = np.abs(w).max(1, keepdims=True)
+    w = w.reshape(-1, block)
+    scale = np.abs(w).max(1, keepdims=True)
     codes = np.abs((w / scale)[..., None] - levels).argmin(-1)
     return (levels[codes] * scale).reshape(-1)
 weights = rng.normal(0, 0.02, 64 * 4096)

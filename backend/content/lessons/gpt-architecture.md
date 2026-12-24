@@ -100,7 +100,8 @@ Prefill (process the prompt in parallel) then decode (one token at a time with t
 
 ```pysnippet
 from transformers import AutoTokenizer, AutoModelForCausalLM
-tok = AutoTokenizer.from_pretrained("gpt2"); model = AutoModelForCausalLM.from_pretrained("gpt2")
+tok = AutoTokenizer.from_pretrained("gpt2")
+model = AutoModelForCausalLM.from_pretrained("gpt2")
 ids = tok("The future of AI engineering is", return_tensors="pt")
 out = model.generate(**ids, max_new_tokens=30, do_sample=True, temperature=0.8, top_p=0.95)
 print(tok.decode(out[0]))
@@ -122,39 +123,58 @@ rng = np.random.default_rng(0)
 # Text from a small random grammar, so validation sentences are new combinations (not copies of training text)
 subjects, verbs, places = ["the cat", "a dog", "the bird", "my friend", "the old man"], ["sat", "ran", "slept", "sang", "waited"], ["on the mat", "in the park", "by the river", "under the tree", "near the house"]
 text = " ".join(f"{rng.choice(subjects)} {rng.choice(verbs)} {rng.choice(places)}." for _ in range(400)) + " "
-chars = sorted(set(text)); V = len(chars); stoi = {c: i for i, c in enumerate(chars)}
-data = np.array([stoi[c] for c in text]); split = int(0.9 * len(data))
+chars = sorted(set(text))
+V = len(chars)
+stoi = {c: i for i, c in enumerate(chars)}
+data = np.array([stoi[c] for c in text])
+split = int(0.9 * len(data))
 train, val = data[:split], data[split:]
 print(f"{len(text)} characters, vocabulary {V}; uniform-guess loss ln({V}) = {np.log(V):.3f}")
 
 # Baselines: unigram and bigram (count-based) next-character models
-uni = np.bincount(train, minlength=V) + 1; uni = uni / uni.sum()
-bi = np.ones((V, V)); np.add.at(bi, (train[:-1], train[1:]), 1); bi /= bi.sum(1, keepdims=True)
-loss_uni = -np.mean(np.log(uni[val])); loss_bi = -np.mean(np.log(bi[val[:-1], val[1:]]))
+uni = np.bincount(train, minlength=V) + 1
+uni = uni / uni.sum()
+bi = np.ones((V, V))
+np.add.at(bi, (train[:-1], train[1:]), 1)
+bi /= bi.sum(1, keepdims=True)
+loss_uni = -np.mean(np.log(uni[val]))
+loss_bi = -np.mean(np.log(bi[val[:-1], val[1:]]))
 
 # A small neural causal LM (Bengio-style): embeddings of the previous K characters -> tanh MLP -> softmax
 K, d, H = 6, 12, 128
 params = {"E": rng.normal(0, 0.3, (V, d)), "W1": rng.normal(0, 1 / np.sqrt(K * d), (K * d, H)), "b1": np.zeros(H),
           "W2": rng.normal(0, 0.01, (H, V)), "b2": np.zeros(V)}
 def windows(arr):
-    idx = np.arange(K, len(arr)); return np.stack([arr[idx - K + j] for j in range(K)], 1), arr[idx]
-Xtr, ytr = windows(train); Xva, yva = windows(val)
+    idx = np.arange(K, len(arr))
+    return np.stack([arr[idx - K + j] for j in range(K)], 1), arr[idx]
+Xtr, ytr = windows(train)
+Xva, yva = windows(val)
 def forward(X):
-    emb = params["E"][X].reshape(len(X), -1); h = np.tanh(emb @ params["W1"] + params["b1"])
-    logits = h @ params["W2"] + params["b2"]; logits -= logits.max(1, keepdims=True)
-    p = np.exp(logits); p /= p.sum(1, keepdims=True); return emb, h, p
-m = {k: np.zeros_like(v) for k, v in params.items()}; s = {k: np.zeros_like(v) for k, v in params.items()}
+    emb = params["E"][X].reshape(len(X), -1)
+    h = np.tanh(emb @ params["W1"] + params["b1"])
+    logits = h @ params["W2"] + params["b2"]
+    logits -= logits.max(1, keepdims=True)
+    p = np.exp(logits)
+    p /= p.sum(1, keepdims=True)
+    return emb, h, p
+m = {k: np.zeros_like(v) for k, v in params.items()}
+s = {k: np.zeros_like(v) for k, v in params.items()}
 for step in range(1, 2001):
-    b = rng.integers(0, len(Xtr), 128); X, y = Xtr[b], ytr[b]
+    b = rng.integers(0, len(Xtr), 128)
+    X, y = Xtr[b], ytr[b]
     emb, h, p = forward(X)
-    g = p.copy(); g[np.arange(len(y)), y] -= 1; g /= len(y)                 # d(cross-entropy)/d(logits)
+    g = p.copy()
+    g[np.arange(len(y)), y] -= 1
+    g /= len(y)                 # d(cross-entropy)/d(logits)
     grads = {"W2": h.T @ g, "b2": g.sum(0)}
     dh = g @ params["W2"].T * (1 - h ** 2)
     grads["W1"], grads["b1"] = emb.T @ dh, dh.sum(0)
     demb = (dh @ params["W1"].T).reshape(len(X), K, d)
-    grads["E"] = np.zeros_like(params["E"]); np.add.at(grads["E"], X, demb)
+    grads["E"] = np.zeros_like(params["E"])
+    np.add.at(grads["E"], X, demb)
     for k in params:                                                        # Adam
-        m[k] = 0.9 * m[k] + 0.1 * grads[k]; s[k] = 0.999 * s[k] + 0.001 * grads[k] ** 2
+        m[k] = 0.9 * m[k] + 0.1 * grads[k]
+        s[k] = 0.999 * s[k] + 0.001 * grads[k] ** 2
         params[k] -= 3e-3 * (m[k] / (1 - 0.9 ** step)) / (np.sqrt(s[k] / (1 - 0.999 ** step)) + 1e-8)
     if step in (1, 500, 2000):
         val_loss = -np.mean(np.log(forward(Xva)[2][np.arange(len(yva)), yva] + 1e-12))
@@ -171,7 +191,9 @@ def generate(prompt, n=60, temperature=1.0):
     ids = [stoi[c] for c in prompt]
     for _ in range(n):
         p = forward(np.array([ids[-K:]]))[2][0]
-        logits = np.log(p + 1e-12) / temperature; q = np.exp(logits - logits.max()); q /= q.sum()
+        logits = np.log(p + 1e-12) / temperature
+        q = np.exp(logits - logits.max())
+        q /= q.sum()
         ids.append(int(rng.choice(V, p=q)))
     return "".join(chars[i] for i in ids)
 for T in [0.3, 1.0, 1.8]:
@@ -179,7 +201,8 @@ for T in [0.3, 1.0, 1.8]:
 
 # Scaling-law arithmetic
 for n_params in [1e9, 7e9, 70e9]:
-    tokens = 20 * n_params; flops = 6 * n_params * tokens
+    tokens = 20 * n_params
+    flops = 6 * n_params * tokens
     print(f"{n_params / 1e9:>4.0f}B params: Chinchilla-optimal tokens {tokens / 1e9:,.0f}B, compute {flops:.1e} FLOPs, "
           f"~{flops / 4e14 / 3600:,.0f} GPU-hours at 400 TFLOP/s effective")
 ```

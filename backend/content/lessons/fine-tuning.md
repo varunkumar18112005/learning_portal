@@ -144,7 +144,8 @@ A_src = rng.normal(size=(D, K)) * 2 / np.sqrt(D)
 A_tgt = A_src + 0.25 * rng.normal(size=(D, K)) * 2 / np.sqrt(D)
 features = lambda X, M: np.tanh(X @ M) ** 2 + np.sin(X @ M)
 def make_task(n, M, w, noise=0.1):
-    X = rng.normal(size=(n, D)); return X, features(X, M) @ w + noise * rng.normal(size=n)
+    X = rng.normal(size=(n, D))
+    return X, features(X, M) @ w + noise * rng.normal(size=n)
 w_src, w_tgt = rng.normal(size=K), rng.normal(size=K)
 
 def init(seed):
@@ -153,35 +154,48 @@ def init(seed):
                 b2=np.zeros(H), w3=r.normal(0, np.sqrt(1 / H), H), b3=np.zeros(1))
 def forward(P, X):
     W1 = P["W1"] + (P["lora_B"] @ P["lora_A"] if "lora_A" in P else 0)       # LoRA: frozen W1 + low-rank update
-    h1 = np.maximum(0, X @ W1 + P["b1"]); h2 = np.maximum(0, h1 @ P["W2"] + P["b2"])
+    h1 = np.maximum(0, X @ W1 + P["b1"])
+    h2 = np.maximum(0, h1 @ P["W2"] + P["b2"])
     return h1, h2, h2 @ P["w3"] + P["b3"]
 def gradients(P, X, y):
-    h1, h2, out = forward(P, X); d = 2 * (out - y) / len(y)
+    h1, h2, out = forward(P, X)
+    d = 2 * (out - y) / len(y)
     g = dict(w3=h2.T @ d, b3=np.array([d.sum()]))
-    d2 = np.outer(d, P["w3"]) * (h2 > 0); g["W2"], g["b2"] = h1.T @ d2, d2.sum(0)
-    d1 = d2 @ P["W2"].T * (h1 > 0); gW1 = X.T @ d1; g["b1"] = d1.sum(0)
+    d2 = np.outer(d, P["w3"]) * (h2 > 0)
+    g["W2"], g["b2"] = h1.T @ d2, d2.sum(0)
+    d1 = d2 @ P["W2"].T * (h1 > 0)
+    gW1 = X.T @ d1
+    g["b1"] = d1.sum(0)
     g["W1"] = gW1
-    if "lora_A" in P: g["lora_B"], g["lora_A"] = gW1 @ P["lora_A"].T, P["lora_B"].T @ gW1
+    if "lora_A" in P:
+        g["lora_B"], g["lora_A"] = gW1 @ P["lora_A"].T, P["lora_B"].T @ gW1
     return g
 def train(P, X, y, steps, lr, trainable, seed=0):
-    r = np.random.default_rng(seed); m = {k: 0 for k in trainable}; v = {k: 0 for k in trainable}
+    r = np.random.default_rng(seed)
+    m = {k: 0 for k in trainable}
+    v = {k: 0 for k in trainable}
     for t in range(1, steps + 1):
-        idx = r.integers(0, len(X), min(64, len(X))); g = gradients(P, X[idx], y[idx])
+        idx = r.integers(0, len(X), min(64, len(X)))
+        g = gradients(P, X[idx], y[idx])
         for k in trainable:                          # Adam on the trainable subset only
-            m[k] = 0.9 * m[k] + 0.1 * g[k]; v[k] = 0.999 * v[k] + 0.001 * g[k] ** 2
+            m[k] = 0.9 * m[k] + 0.1 * g[k]
+            v[k] = 0.999 * v[k] + 0.001 * g[k] ** 2
             P[k] = P[k] - lr * (m[k] / (1 - 0.9 ** t)) / (np.sqrt(v[k] / (1 - 0.999 ** t)) + 1e-8)
     return P
 r2 = lambda P, X, y: 1 - np.mean((forward(P, X)[2] - y) ** 2) / np.var(y)
 ALL = ["W1", "b1", "W2", "b2", "w3", "b3"]
 
 # 1) Pretrain on plenty of source data
-X_src, y_src = make_task(10_000, A_src, w_src); X_src_te, y_src_te = make_task(2000, A_src, w_src)
+X_src, y_src = make_task(10_000, A_src, w_src)
+X_src_te, y_src_te = make_task(2000, A_src, w_src)
 base = train(init(0), X_src, y_src, 6000, 1e-3, ALL)
 print(f"pretrained model, source-task R^2: {r2(base, X_src_te, y_src_te):.3f}")
 
 def with_new_head(P):
-    P = {k: v.copy() for k, v in P.items()}; r = np.random.default_rng(5)
-    P["w3"], P["b3"] = r.normal(0, np.sqrt(1 / H), H), np.zeros(1); return P
+    P = {k: v.copy() for k, v in P.items()}
+    r = np.random.default_rng(5)
+    P["w3"], P["b3"] = r.normal(0, np.sqrt(1 / H), H), np.zeros(1)
+    return P
 def source_retention(P):
     """How useful the adapted hidden features still are for the source task (refit a linear head)."""
     fit = lambda X: np.c_[forward(P, X)[1], np.ones(len(X))]
@@ -189,13 +203,15 @@ def source_retention(P):
     return 1 - np.mean((fit(X_src_te) @ w - y_src_te) ** 2) / np.var(y_src_te)
 
 # 2) Adapt to a small target dataset in different ways
-X_t, y_t = make_task(1000, A_tgt, w_tgt); X_t_te, y_t_te = make_task(3000, A_tgt, w_tgt)
+X_t, y_t = make_task(1000, A_tgt, w_tgt)
+X_t_te, y_t_te = make_task(3000, A_tgt, w_tgt)
 runs = {"from scratch": (init(1), ALL, 1e-3),
         "frozen body, new head": (with_new_head(base), ["w3", "b3"], 1e-3),
         "full fine-tune lr=1e-4": (with_new_head(base), ALL, 1e-4),
         "full fine-tune lr=1e-3": (with_new_head(base), ALL, 1e-3),
         "full fine-tune lr=1e-2": (with_new_head(base), ALL, 1e-2)}
-lora = with_new_head(base); r = np.random.default_rng(9)
+lora = with_new_head(base)
+r = np.random.default_rng(9)
 lora["lora_A"], lora["lora_B"] = r.normal(0, 0.01, (4, H)), np.zeros((D, 4))        # B = 0: starts as the base model
 runs["LoRA rank 4 on W1 + head"] = (lora, ["lora_A", "lora_B", "w3", "b3"], 1e-3)
 

@@ -122,16 +122,21 @@ for _ in range(6000):
         ctx = [str(rng.choice(gender_ctx[g])), str(rng.choice(status_ctx[s])), str(rng.choice(gender_ctx[g])), str(rng.choice(status_ctx[s]))]
     else:
         words, context = groups[0 if r < 0.8 else 1]
-        word = str(rng.choice(words)); ctx = [str(c) for c in rng.choice(context, 4)]
-    ctx.insert(int(rng.integers(0, len(ctx) + 1)), word); sentences.append(ctx)
-vocab = sorted({w for s in sentences for w in s}); idx = {w: i for i, w in enumerate(vocab)}; V = len(vocab)
+        word = str(rng.choice(words))
+        ctx = [str(c) for c in rng.choice(context, 4)]
+    ctx.insert(int(rng.integers(0, len(ctx) + 1)), word)
+    sentences.append(ctx)
+vocab = sorted({w for s in sentences for w in s})
+idx = {w: i for i, w in enumerate(vocab)}
+V = len(vocab)
 
 # 1) Co-occurrence matrix with 1/distance weighting
 X = np.zeros((V, V))
 for s in sentences:
     for i, w in enumerate(s):
         for j in range(max(0, i - 3), min(len(s), i + 4)):
-            if j != i: X[idx[w], idx[s[j]]] += 1.0 / abs(i - j)
+            if j != i:
+                X[idx[w], idx[s[j]]] += 1.0 / abs(i - j)
 nonzero = np.argwhere(X > 0)
 print(f"vocabulary {V}, non-zero co-occurrence entries {len(nonzero)} of {V * V}")
 
@@ -145,27 +150,36 @@ print("large -> specific to queen ('crown'); ~1 -> no difference: shared ('she')
 def weight(x, x_max=20, alpha=0.75):                # small corpus -> smaller x_max than the usual 100
     return np.where(x < x_max, (x / x_max) ** alpha, 1.0)
 d, lr = 8, 0.1
-W, Wc = rng.normal(0, 0.1, (V, d)), rng.normal(0, 0.1, (V, d)); b, bc = np.zeros(V), np.zeros(V)
+W, Wc = rng.normal(0, 0.1, (V, d)), rng.normal(0, 0.1, (V, d))
+b, bc = np.zeros(V), np.zeros(V)
 G_W, G_Wc, G_b, G_bc = [np.ones_like(a) for a in (W, Wc, b, bc)]          # AdaGrad accumulators
-i_idx, j_idx = nonzero[:, 0], nonzero[:, 1]; logX = np.log(X[i_idx, j_idx]); f = weight(X[i_idx, j_idx])
+i_idx, j_idx = nonzero[:, 0], nonzero[:, 1]
+logX = np.log(X[i_idx, j_idx])
+f = weight(X[i_idx, j_idx])
 for epoch in range(1, 201):
-    order = rng.permutation(len(i_idx)); loss = 0.0
+    order = rng.permutation(len(i_idx))
+    loss = 0.0
     for start in range(0, len(order), 128):
-        k = order[start:start + 128]; i, j = i_idx[k], j_idx[k]
+        k = order[start:start + 128]
+        i, j = i_idx[k], j_idx[k]
         diff = (W[i] * Wc[j]).sum(1) + b[i] + bc[j] - logX[k]
         loss += 0.5 * np.sum(f[k] * diff ** 2)
         g = (f[k] * diff)[:, None]
         gW, gWc, gb = g * Wc[j], g * W[i], g.ravel()
         for P_, G_, grad, rows in [(W, G_W, gW, i), (Wc, G_Wc, gWc, j)]:
-            np.add.at(G_, rows, grad ** 2); np.add.at(P_, rows, -lr * grad / np.sqrt(G_[rows]))
+            np.add.at(G_, rows, grad ** 2)
+            np.add.at(P_, rows, -lr * grad / np.sqrt(G_[rows]))
         for P_, G_, rows in [(b, G_b, i), (bc, G_bc, j)]:
-            np.add.at(G_, rows, gb ** 2); np.add.at(P_, rows, -lr * gb / np.sqrt(G_[rows]))
+            np.add.at(G_, rows, gb ** 2)
+            np.add.at(P_, rows, -lr * gb / np.sqrt(G_[rows]))
     if epoch in (1, 50, 200):
         print(f"epoch {epoch:3d}: weighted loss {loss / len(i_idx):.4f}")
 
-E = W + Wc; E /= np.linalg.norm(E, axis=1, keepdims=True)
+E = W + Wc
+E /= np.linalg.norm(E, axis=1, keepdims=True)
 def neighbours(w, k=3):
-    sims = E @ E[idx[w]]; return [vocab[i] for i in np.argsort(-sims) if vocab[i] != w][:k]
+    sims = E @ E[idx[w]]
+    return [vocab[i] for i in np.argsort(-sims) if vocab[i] != w][:k]
 for w in ["king", "girl", "dog", "mango"]:
     print(f"nearest to {w!r}: {neighbours(w)}")
 v = E[idx["king"]] - E[idx["man"]] + E[idx["woman"]]

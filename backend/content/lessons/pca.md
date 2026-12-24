@@ -216,7 +216,9 @@ Z = PCA(n_components=2).fit_transform(X)
 plt.figure(figsize=(6, 5))
 sc = plt.scatter(Z[:, 0], Z[:, 1], c=y, cmap="tab10", s=8)
 plt.colorbar(sc, label="digit")
-plt.xlabel("PC1"); plt.ylabel("PC2"); plt.title("Digits projected onto the first two principal components")
+plt.xlabel("PC1")
+plt.ylabel("PC2")
+plt.title("Digits projected onto the first two principal components")
 plt.show()
 ```
 

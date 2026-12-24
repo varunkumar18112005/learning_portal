@@ -1,6 +1,6 @@
 ---
 slug: polymorphism
-summary: Polymorphism lets different objects respond to the same method call in their own way. It is why one training loop can run any model, one sklearn Pipeline can chain any estimators, and one agent can call any tool — and Python achieves it mostly through duck typing.
+summary: "Polymorphism means different objects can answer the same method call in their own way, so one piece of code works with all of them."
 difficulty: intermediate
 minutes: 30
 prerequisites: [inheritance]
@@ -8,10 +8,10 @@ visualizations: []
 next: encapsulation
 tags: [python, oop, polymorphism, duck typing, protocols, interfaces, operator overloading]
 practice:
-  - q: "Write a function evaluate(models, X, y) that works for any object with a predict(X) method and returns each model's accuracy. Which OOP concept makes this possible?"
-    solution: "def evaluate(models, X, y):\n    return {type(m).__name__: sum(p == t for p, t in zip(m.predict(X), y)) / len(y) for m in models}\nPolymorphism via duck typing: the function only relies on the predict interface, not on specific classes."
-  - q: "Define a Protocol Embedder with embed(texts: list[str]) -> list[list[float]], and two classes satisfying it without inheriting from it."
-    solution: "from typing import Protocol\nclass Embedder(Protocol):\n    def embed(self, texts: list[str]) -> list[list[float]]: ...\nclass CharCount:\n    def embed(self, texts): return [[float(len(t))] for t in texts]\nclass VowelCount:\n    def embed(self, texts): return [[float(sum(c in 'aeiou' for c in t))] for t in texts]\nType checkers accept both wherever an Embedder is expected (structural typing)."
+  - q: "Write a function total_area(shapes) that works for any objects with an area() method."
+    solution: "def total_area(shapes):\n    return sum(shape.area() for shape in shapes)\n\nIt never checks the type, so new shapes work without changing it."
+  - q: "Write two classes, Dog and Cat, that both have speak(), and a loop that calls it on a list holding both."
+    solution: "class Dog:\n    def speak(self):\n        return 'woof'\n\nclass Cat:\n    def speak(self):\n        return 'meow'\n\nfor pet in [Dog(), Cat()]:\n    print(pet.speak())"
   - q: "Implement __add__ and __eq__ for a Vector2 class so v1 + v2 and v1 == v2 work."
     solution: "class Vector2:\n    def __init__(self, x, y): self.x, self.y = x, y\n    def __add__(self, o): return Vector2(self.x + o.x, self.y + o.y)\n    def __eq__(self, o): return isinstance(o, Vector2) and (self.x, self.y) == (o.x, o.y)"
 interview:
@@ -48,9 +48,11 @@ quiz:
 
 ```pysnippet
 class Cat:
-    def speak(self): return "meow"
+    def speak(self):
+        return "meow"
 class Dog:
-    def speak(self): return "woof"
+    def speak(self):
+        return "woof"
 
 for animal in [Cat(), Dog()]:
     print(animal.speak())        # same call, different behaviour
@@ -118,106 +120,178 @@ A base class defines a method; subclasses override it; callers use the base type
 from functools import singledispatch
 
 @singledispatch
-def to_text(x): return str(x)
+def to_text(x):
+    return str(x)
 
 @to_text.register
-def _(x: list): return ", ".join(map(to_text, x))
+def _(x: list):
+    return ", ".join(map(to_text, x))
 ```
 
 ### The Liskov substitution principle
 
 Objects of a subtype should be usable wherever the base type is expected without surprising behaviour: same method signatures, compatible return types, no stricter preconditions. Violating it breaks polymorphic code.
 
-## [example] Worked example: pluggable LLM tools
-
-```pysnippet
-class Calculator:
-    name = "calculator"
-    def run(self, arg): return str(eval(arg, {"__builtins__": {}}))   # toy only
-
-class WordCount:
-    name = "word_count"
-    def run(self, arg): return str(len(arg.split()))
-
-tools = {t.name: t for t in [Calculator(), WordCount()]}
-
-def execute(tool_call):
-    return tools[tool_call["name"]].run(tool_call["arg"])
-```
-
-The agent's `execute` function never changes when you add a `WebSearch` tool: it only depends on each tool having `name` and `run`. (In real systems, never `eval` model output; use a safe expression parser.)
-
-## [python] In code
+## [example] Worked example: one checkout, many ways to pay
 
 ```python
-from typing import Protocol
-from functools import singledispatch
+class Cash:
+    def pay(self, amount):
+        print("Paid", amount, "in cash")
 
-# Duck typing: any object with predict() works
-class AlwaysOne:
-    def predict(self, X): return [1] * len(X)
-class Threshold:
-    def __init__(self, t): self.t = t
-    def predict(self, X): return [int(x[0] > self.t) for x in X]
+class Card:
+    def pay(self, amount):
+        print("Paid", amount, "by card")
 
-def evaluate(models, X, y):
-    return {type(m).__name__: sum(p == t for p, t in zip(m.predict(X), y)) / len(y) for m in models}
+class GiftVoucher:
+    def pay(self, amount):
+        print("Used a voucher for", amount)
 
-X = [[0.2], [0.8], [0.6], [0.1]]; y = [0, 1, 1, 0]
-print(evaluate([AlwaysOne(), Threshold(0.5)], X, y))
+def checkout(method, amount):
+    method.pay(amount)          # works for any object that has pay()
 
-# Protocol: structural typing for pluggable components
-class Embedder(Protocol):
-    def embed(self, texts: list[str]) -> list[list[float]]: ...
-
-class CharCount:
-    def embed(self, texts): return [[float(len(t))] for t in texts]
-class VowelCount:
-    def embed(self, texts): return [[float(sum(c in "aeiou" for c in t.lower()))] for t in texts]
-
-def embed_all(embedder: Embedder, texts):
-    return embedder.embed(texts)
-
-for e in (CharCount(), VowelCount()):
-    print(type(e).__name__, embed_all(e, ["hello", "AI engineer"]))
-
-# Operator overloading
-class Vector2:
-    def __init__(self, x, y): self.x, self.y = x, y
-    def __add__(self, o): return Vector2(self.x + o.x, self.y + o.y)
-    def __mul__(self, k): return Vector2(self.x * k, self.y * k)
-    def __eq__(self, o): return isinstance(o, Vector2) and (self.x, self.y) == (o.x, o.y)
-    def __abs__(self): return (self.x**2 + self.y**2) ** 0.5
-    def __repr__(self): return f"Vector2({self.x}, {self.y})"
-
-v = Vector2(1, 2) + Vector2(3, 4)
-print(v, v * 2, abs(Vector2(3, 4)), v == Vector2(4, 6))
-
-# Pluggable tools for an agent loop
-class WordCount:
-    name = "word_count"
-    def run(self, arg): return str(len(arg.split()))
-class Reverse:
-    name = "reverse"
-    def run(self, arg): return arg[::-1]
-
-tools = {t.name: t for t in (WordCount(), Reverse())}
-for call in [{"name": "word_count", "arg": "agents call tools"}, {"name": "reverse", "arg": "llm"}]:
-    print(call["name"], "->", tools[call["name"]].run(call["arg"]))
-
-# singledispatch: choose implementation by type
-@singledispatch
-def describe(x): return f"object {x!r}"
-@describe.register
-def _(x: int): return f"integer {x}"
-@describe.register
-def _(x: list): return f"list of {len(x)} items"
-print(describe(3), "|", describe([1, 2]), "|", describe("hi"))
-
-# Built-in polymorphism: len() on many types
-for obj in ("text", [1, 2, 3], {"a": 1}, range(10)):
-    print(type(obj).__name__, len(obj))
+for method in [Cash(), Card(), GiftVoucher()]:
+    checkout(method, 250)
 ```
+
+```output
+Paid 250 in cash
+Paid 250 by card
+Used a voucher for 250
+```
+
+`checkout` never asks which type it got. To support a new way to pay, add a class with a `pay` method and leave `checkout` as it is.
+
+## [python] Programs for polymorphism
+
+### The same built-in works on many types
+
+```python
+print(len("hello"))
+print(len([10, 20, 30]))
+print(len({"a": 1, "b": 2}))
+
+print(5 + 3)
+print("tea" + "cup")
+print([1, 2] + [3])
+```
+
+```output
+5
+3
+2
+8
+teacup
+[1, 2, 3]
+```
+
+`len` and `+` behave in the way that suits each type.
+
+### Different classes, same method name
+
+```python
+class Circle:
+    def __init__(self, radius):
+        self.radius = radius
+
+    def area(self):
+        return 3.14159 * self.radius ** 2
+
+class Square:
+    def __init__(self, side):
+        self.side = side
+
+    def area(self):
+        return self.side ** 2
+
+shapes = [Circle(2), Square(3), Circle(1)]
+for shape in shapes:
+    print(type(shape).__name__, round(shape.area(), 2))
+
+print("total area:", round(sum(shape.area() for shape in shapes), 2))
+```
+
+```output
+Circle 12.57
+Square 9
+Circle 3.14
+total area: 24.71
+```
+
+### Polymorphism with inheritance
+
+```python
+class Notification:
+    def send(self, text):
+        print("message:", text)
+
+class Email(Notification):
+    def send(self, text):
+        print("emailing:", text)
+
+class SMS(Notification):
+    def send(self, text):
+        print("texting:", text[:10])
+
+for channel in [Email(), SMS(), Notification()]:
+    channel.send("Your order has shipped")
+```
+
+```output
+emailing: Your order has shipped
+texting: Your order
+message: Your order has shipped
+```
+
+### Make + and == work on your own class
+
+```python
+class Money:
+    def __init__(self, amount):
+        self.amount = amount
+
+    def __add__(self, other):
+        return Money(self.amount + other.amount)
+
+    def __eq__(self, other):
+        return self.amount == other.amount
+
+    def __str__(self):
+        return f"Rs {self.amount}"
+
+total = Money(150) + Money(50)
+print(total)
+print(total == Money(200))
+```
+
+```output
+Rs 200
+True
+```
+
+### What happens when the method is missing
+
+```python
+class Cat:
+    def speak(self):
+        return "meow"
+
+class Rock:
+    pass
+
+for thing in [Cat(), Rock()]:
+    try:
+        print(thing.speak())
+    except AttributeError as error:
+        print("Error:", error)
+```
+
+```output
+meow
+Error: 'Rock' object has no attribute 'speak'
+```
+
+Python only checks that the method exists at the moment you call it.
 
 ## [mistakes] Common mistakes
 

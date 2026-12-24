@@ -172,7 +172,8 @@ rng = np.random.default_rng(0)
 H = rng.normal(size=(500, 10_000))
 k = johnson_lindenstrauss_min_dim(500, eps=0.3)
 P = GaussianRandomProjection(k, random_state=0).fit_transform(H)
-i, j = rng.integers(0, 500, (2, 2000)); mask = i != j
+i, j = rng.integers(0, 500, (2, 2000))
+mask = i != j
 ratio = np.linalg.norm(P[i[mask]] - P[j[mask]], axis=1) / np.linalg.norm(H[i[mask]] - H[j[mask]], axis=1)
 print(f"\nrandom projection 10,000 -> {k} dims: distance ratios in [{ratio.min():.2f}, {ratio.max():.2f}] (JL bound 0.7-1.3)")
 

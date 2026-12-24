@@ -112,7 +112,8 @@ f = lambda p: p[0]**2 * p[1]
 grad = lambda p: np.array([2 * p[0] * p[1], p[0]**2])
 
 p = np.array([1.0, 2.0])
-v = np.array([3.0, 4.0]); u = v / np.linalg.norm(v)
+v = np.array([3.0, 4.0])
+u = v / np.linalg.norm(v)
 analytic = grad(p) @ u
 h = 1e-6
 numeric = (f(p + h * u) - f(p - h * u)) / (2 * h)

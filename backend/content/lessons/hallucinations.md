@@ -104,29 +104,37 @@ sources = {
 }
 answer = ("Employees get 25 days of paid annual leave each year [doc1]. Up to 10 unused days can be carried over [doc1]. "
           "Remote work is allowed 3 days per week with manager approval [doc2]. Employees also receive a yearly wellness bonus [doc2].")
-def numbers(s): return set(re.findall(r"\d+", s))
+def numbers(s):
+    return set(re.findall(r"\d+", s))
 src_sentences = [(d, s.strip()) for d, text in sources.items() for s in re.split(r"(?<=\.)\s", text) if s.strip()]
 vec = TfidfVectorizer(stop_words="english").fit([s for _, s in src_sentences] + [answer])
 for claim in re.split(r"(?<=\]\.)\s", answer):
-    cited = re.findall(r"\[(doc\d)\]", claim); text = re.sub(r"\s*\[doc\d\]", "", claim).strip()
+    cited = re.findall(r"\[(doc\d)\]", claim)
+    text = re.sub(r"\s*\[doc\d\]", "", claim).strip()
     cands = [s for d, s in src_sentences if d in cited]
     sims = (vec.transform([text]) @ vec.transform(cands).T).toarray()[0] if cands else np.array([0.0])
     best = cands[int(np.argmax(sims))] if cands else ""
-    if sims.max() < 0.25: verdict = "NOT SUPPORTED"
-    elif not numbers(text) <= numbers(best): verdict = f"CONTRADICTED (numbers {sorted(numbers(text))} vs {sorted(numbers(best))})"
-    else: verdict = "supported"
+    if sims.max() < 0.25:
+        verdict = "NOT SUPPORTED"
+    elif not numbers(text) <= numbers(best):
+        verdict = f"CONTRADICTED (numbers {sorted(numbers(text))} vs {sorted(numbers(best))})"
+    else:
+        verdict = "supported"
     print(f"{verdict:38s} sim {sims.max():.2f} | {text}")
 
 # 2) Self-consistency as a hallucination signal (sampled answers simulated for two kinds of question)
 def sample_answers(known, n=8):
-    if known: return [str(x) for x in rng.choice(["1889", "1889", "1889", "1887"], n)]            # stable answer
+    if known:
+        return [str(x) for x in rng.choice(["1889", "1889", "1889", "1887"], n)]            # stable answer
     return [str(x) for x in rng.choice(["1912", "1931", "1878", "1904", "1921"], n)]                 # model is guessing
 for label, known in [("well-known fact", True), ("obscure fact", False)]:
-    ans = sample_answers(known); top = max(set(ans), key=ans.count)
+    ans = sample_answers(known)
+    top = max(set(ans), key=ans.count)
     print(f"\n{label:16s}: samples {ans} -> agreement {ans.count(top) / len(ans):.0%} for {top!r}")
 
 # 3) Selective answering: abstain when confidence is low (simulated confidences that are informative but imperfect)
-n = 1000; correct = rng.random(n) < 0.85
+n = 1000
+correct = rng.random(n) < 0.85
 confidence = np.clip(np.where(correct, rng.normal(0.75, 0.15, n), rng.normal(0.5, 0.15, n)), 0, 1)
 print(f"\n{'coverage':>9s} {'accuracy on answered':>21s} {'errors shown to users':>22s}")
 for coverage in [1.0, 0.9, 0.8, 0.6]:

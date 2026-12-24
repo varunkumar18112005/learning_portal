@@ -176,7 +176,9 @@ print(gold.head())
 # A minimal 'table format': a transaction log of file versions enables time travel
 class TinyTable:
     def __init__(self, root):
-        self.root = root; os.makedirs(root, exist_ok=True); self.log = []
+        self.root = root
+        os.makedirs(root, exist_ok=True)
+        self.log = []
     def commit(self, df, note):
         version = len(self.log)
         path = os.path.join(self.root, f"v{version}.json")

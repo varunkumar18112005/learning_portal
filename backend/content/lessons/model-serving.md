@@ -103,56 +103,82 @@ class ModelServer:
         self.versions, self.aliases, self.ready, self.lock = {}, {}, False, threading.Lock()
         self.shadow_log = []
     def load(self, name, version, model, warmup_rows):
-        t0 = time.perf_counter(); model.predict_proba(warmup_rows)                    # warm-up before exposing
-        with self.lock: self.versions[(name, version)] = model
+        t0 = time.perf_counter()
+        model.predict_proba(warmup_rows)                    # warm-up before exposing
+        with self.lock:
+            self.versions[(name, version)] = model
         return time.perf_counter() - t0
     def set_alias(self, name, alias, version):
-        with self.lock: self.aliases[(name, alias)] = version                           # atomic swap
-    def readiness(self): return {"ready": self.ready and bool(self.aliases)}
+        with self.lock:
+            self.aliases[(name, alias)] = version                           # atomic swap
+    def readiness(self):
+        return {"ready": self.ready and bool(self.aliases)}
     def predict(self, name, rows, alias="prod", shadow_alias=None):
         rows = np.asarray(rows, dtype=float)
-        if rows.ndim != 2 or rows.shape[1] != 12: return {"status": 422, "error": f"expected (n, 12) features, got {rows.shape}"}
-        with self.lock: v = self.aliases[(name, alias)]; model = self.versions[(name, v)]
-        t0 = time.perf_counter(); p = model.predict_proba(rows)[:, 1]; lat = time.perf_counter() - t0
+        if rows.ndim != 2 or rows.shape[1] != 12:
+            return {"status": 422, "error": f"expected (n, 12) features, got {rows.shape}"}
+        with self.lock:
+            v = self.aliases[(name, alias)]
+            model = self.versions[(name, v)]
+        t0 = time.perf_counter()
+        p = model.predict_proba(rows)[:, 1]
+        lat = time.perf_counter() - t0
         if shadow_alias:                                                                 # mirror; result not returned
-            with self.lock: sv = self.aliases[(name, shadow_alias)]; sm = self.versions[(name, sv)]
-            t1 = time.perf_counter(); sp = sm.predict_proba(rows)[:, 1]
+            with self.lock:
+                sv = self.aliases[(name, shadow_alias)]
+                sm = self.versions[(name, sv)]
+            t1 = time.perf_counter()
+            sp = sm.predict_proba(rows)[:, 1]
             self.shadow_log.append((p, sp, lat, time.perf_counter() - t1))
         return {"status": 200, "model_version": v, "scores": np.round(p, 3).tolist()}
 
 srv = ModelServer()
 print("readiness before load:", srv.readiness())
 print(f"loaded v1 (warm-up {srv.load('churn', 1, v1, X[:64]) * 1000:.1f} ms), v2 (warm-up {srv.load('churn', 2, v2, X[:64]) * 1000:.1f} ms)")
-srv.set_alias("churn", "prod", 1); srv.set_alias("churn", "shadow", 2); srv.ready = True
+srv.set_alias("churn", "prod", 1)
+srv.set_alias("churn", "shadow", 2)
+srv.ready = True
 print("readiness after load:", srv.readiness())
 print("bad request:", srv.predict("churn", [[1, 2, 3]]))
 print("good request:", srv.predict("churn", X[4000:4002]))
 
 # Shadow traffic: compare v2 against prod v1 on live requests
-for i in range(4000, 6000, 20): srv.predict("churn", X[i:i + 20], shadow_alias="shadow")
-P = np.concatenate([a for a, *_ in srv.shadow_log]); S = np.concatenate([b for _, b, *_ in srv.shadow_log])
-lat_p = np.array([c for *_, c, _ in srv.shadow_log]) * 1000; lat_s = np.array([d for *_, d in srv.shadow_log]) * 1000
+for i in range(4000, 6000, 20):
+    srv.predict("churn", X[i:i + 20], shadow_alias="shadow")
+P = np.concatenate([a for a, *_ in srv.shadow_log])
+S = np.concatenate([b for _, b, *_ in srv.shadow_log])
+lat_p = np.array([c for *_, c, _ in srv.shadow_log]) * 1000
+lat_s = np.array([d for *_, d in srv.shadow_log]) * 1000
 yt = y[4000:6000]
 print(f"\nshadow report on {len(P)} requests: decision agreement {np.mean((P > 0.5) == (S > 0.5)):.1%}; "
       f"accuracy (labels arrive later) prod {np.mean((P > 0.5) == yt):.3f} vs shadow {np.mean((S > 0.5) == yt):.3f}")
 print(f"batch latency p99: prod {np.percentile(lat_p, 99):.2f} ms, shadow {np.percentile(lat_s, 99):.2f} ms")
 
 # Promote with an atomic alias swap; rollback is the same operation
-srv.set_alias("churn", "prod", 2); print("after promotion:", srv.predict("churn", X[:1])["model_version"])
-srv.set_alias("churn", "prod", 1); print("after rollback :", srv.predict("churn", X[:1])["model_version"])
+srv.set_alias("churn", "prod", 2)
+print("after promotion:", srv.predict("churn", X[:1])["model_version"])
+srv.set_alias("churn", "prod", 1)
+print("after rollback :", srv.predict("churn", X[:1])["model_version"])
 
 # Multi-model serving: LRU cache of per-tenant models with a memory budget
 class LRUModelCache:
-    def __init__(self, capacity): self.cap, self.cache, self.loads = capacity, OrderedDict(), 0
+    def __init__(self, capacity):
+        self.cap, self.cache, self.loads = capacity, OrderedDict(), 0
     def get(self, tenant):
-        if tenant in self.cache: self.cache.move_to_end(tenant); return self.cache[tenant]
-        self.loads += 1; model = f"model-{tenant}"                                      # (pretend: load from storage)
+        if tenant in self.cache:
+            self.cache.move_to_end(tenant)
+            return self.cache[tenant]
+        self.loads += 1
+        model = f"model-{tenant}"                                      # (pretend: load from storage)
         self.cache[tenant] = model
-        if len(self.cache) > self.cap: self.cache.popitem(last=False)
+        if len(self.cache) > self.cap:
+            self.cache.popitem(last=False)
         return model
-rng = np.random.default_rng(0); tenants = rng.zipf(1.5, 20000) % 200                  # skewed tenant popularity
+rng = np.random.default_rng(0)
+tenants = rng.zipf(1.5, 20000) % 200                  # skewed tenant popularity
 for cap in (10, 25, 50):
-    c = LRUModelCache(cap); [c.get(t) for t in tenants]
+    c = LRUModelCache(cap)
+    [c.get(t) for t in tenants]
     print(f"LRU capacity {cap:2d} models: hit rate {1 - c.loads / len(tenants):.1%} over 200 tenants")
 
 digest = hashlib.sha256(str(v1.coef_.tolist()).encode()).hexdigest()[:12]

@@ -107,17 +107,23 @@ from collections import Counter
 rng = np.random.default_rng(0)
 
 # 1) Reference-based metrics
-def normalise(s): return re.sub(r"[^a-z0-9 ]", "", s.lower()).split()
-def exact_match(pred, ref): return float(normalise(pred) == normalise(ref))
+def normalise(s):
+    return re.sub(r"[^a-z0-9 ]", "", s.lower()).split()
+def exact_match(pred, ref):
+    return float(normalise(pred) == normalise(ref))
 def token_f1(pred, ref):
-    p, r = normalise(pred), normalise(ref); common = sum((Counter(p) & Counter(r)).values())
-    if common == 0: return 0.0
-    prec, rec = common / len(p), common / len(r); return 2 * prec * rec / (prec + rec)
+    p, r = normalise(pred), normalise(ref)
+    common = sum((Counter(p) & Counter(r)).values())
+    if common == 0:
+        return 0.0
+    prec, rec = common / len(p), common / len(r)
+    return 2 * prec * rec / (prec + rec)
 for pred, ref in [("Paris", "paris."), ("The capital is Paris", "Paris"), ("Lyon", "Paris")]:
     print(f"pred {pred!r:24s} ref {ref!r:9s} EM {exact_match(pred, ref):.0f}  F1 {token_f1(pred, ref):.2f}")
 
 # 2) pass@k (unbiased estimator from the Codex paper)
-def pass_at_k(n, c, k): return 1.0 if n - c < k else 1 - comb(n - c, k) / comb(n, k)
+def pass_at_k(n, c, k):
+    return 1.0 if n - c < k else 1 - comb(n - c, k) / comb(n, k)
 print(f"\nn=10, c=3: pass@1 {pass_at_k(10, 3, 1):.3f}, pass@5 {pass_at_k(10, 3, 5):.3f}")
 
 # 3) Is prompt B better than A? Paired bootstrap + McNemar on simulated per-question results
@@ -138,7 +144,8 @@ for n in [100, 400, 1600]:
 human = rng.integers(0, 2, 300)                                    # 1 = answer acceptable
 judge = np.where(rng.random(300) < 0.85, human, 1 - human)         # judge agrees 85% of the time
 def cohen_kappa(x, y):
-    po = np.mean(x == y); pe = np.mean(x) * np.mean(y) + (1 - np.mean(x)) * (1 - np.mean(y))
+    po = np.mean(x == y)
+    pe = np.mean(x) * np.mean(y) + (1 - np.mean(x)) * (1 - np.mean(y))
     return (po - pe) / (1 - pe)
 print(f"\njudge-human agreement {np.mean(judge == human):.2f}, Cohen's kappa {cohen_kappa(judge, human):.2f}")
 true_pref_b = rng.random(500) < 0.5                                 # B truly better half of the time

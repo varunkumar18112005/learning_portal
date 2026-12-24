@@ -79,10 +79,18 @@ from typing import TypedDict
 from langgraph.graph import StateGraph, END
 from langgraph.checkpoint.memory import MemorySaver
 class State(TypedDict):
-    ticket: str; category: str; draft: str; approved: bool
+    ticket: str
+    category: str
+    draft: str
+    approved: bool
 g = StateGraph(State)
-g.add_node("classify", classify); g.add_node("draft", draft_reply); g.add_node("send", send_reply)
-g.set_entry_point("classify"); g.add_edge("classify", "draft"); g.add_edge("draft", "send"); g.add_edge("send", END)
+g.add_node("classify", classify)
+g.add_node("draft", draft_reply)
+g.add_node("send", send_reply)
+g.set_entry_point("classify")
+g.add_edge("classify", "draft")
+g.add_edge("draft", "send")
+g.add_edge("send", END)
 app = g.compile(checkpointer=MemorySaver(), interrupt_before=["send"])   # pause for human approval
 app.invoke({"ticket": "..."}, config={"configurable": {"thread_id": "t-1"}})
 app.invoke(None, config={"configurable": {"thread_id": "t-1"}})          # resume after approval
@@ -100,34 +108,47 @@ import json, copy
 # A tiny graph engine: nodes, conditional edges, reducers, checkpoints, interrupts, retries and resume
 class Interrupt(Exception): pass
 class Graph:
-    def __init__(self): self.nodes, self.edges, self.retries = {}, {}, {}
+    def __init__(self):
+        self.nodes, self.edges, self.retries = {}, {}, {}
     def node(self, name, retries=0):
-        def wrap(fn): self.nodes[name] = fn; self.retries[name] = retries; return fn
+        def wrap(fn):
+            self.nodes[name] = fn
+            self.retries[name] = retries
+            return fn
         return wrap
-    def edge(self, src, dst): self.edges[src] = dst                     # dst: node name or function(state) -> name
+    def edge(self, src, dst):
+        self.edges[src] = dst                     # dst: node name or function(state) -> name
     def run(self, state, start, checkpoints, thread, interrupt_before=(), approvals=None, max_steps=20):
         cp = checkpoints.get(thread)
         node, state = (cp["next"], copy.deepcopy(cp["state"])) if cp else (start, state)
         for _ in range(max_steps):
-            if node == "END": checkpoints[thread] = {"next": "END", "state": state}; return state
+            if node == "END":
+                checkpoints[thread] = {"next": "END", "state": state}
+                return state
             if node in interrupt_before and not (approvals or {}).get(node):
-                checkpoints[thread] = {"next": node, "state": state}; raise Interrupt(f"waiting for approval before '{node}'")
+                checkpoints[thread] = {"next": node, "state": state}
+                raise Interrupt(f"waiting for approval before '{node}'")
             for attempt in range(self.retries[node] + 1):
-                try: update = self.nodes[node](state); break
+                try:
+                    update = self.nodes[node](state)
+                    break
                 except RuntimeError as e:
                     state["log"].append(f"{node} failed (attempt {attempt + 1}): {e}")
                     if attempt == self.retries[node]:
-                        checkpoints[thread] = {"next": node, "state": state}; raise
+                        checkpoints[thread] = {"next": node, "state": state}
+                        raise
             for k, v in update.items():                                    # reducer: lists append, others overwrite
                 state[k] = state.get(k, []) + v if isinstance(v, list) else v
-            nxt = self.edges[node]; node = nxt(state) if callable(nxt) else nxt
+            nxt = self.edges[node]
+            node = nxt(state) if callable(nxt) else nxt
             checkpoints[thread] = {"next": node, "state": state}           # checkpoint after every node
         raise RuntimeError("step budget exhausted")
 
 g = Graph()
 flaky = {"calls": 0}
 @g.node("classify")
-def classify(s): return {"category": "billing" if "charge" in s["ticket"] else "tech", "log": ["classified"]}
+def classify(s):
+    return {"category": "billing" if "charge" in s["ticket"] else "tech", "log": ["classified"]}
 @g.node("draft")
 def draft(s):
     n = s.get("revisions", 0) + 1                                          # stand-in for an LLM draft: gets shorter each revision
@@ -135,17 +156,21 @@ def draft(s):
     return {"draft": text, "revisions": n, "log": [f"draft v{n} ({len(text.split())} words)"]}
 @g.node("evaluate")
 def evaluate(s):                                                           # deterministic evaluator: length policy
-    ok = len(s["draft"].split()) <= 15; return {"passed": ok, "log": [f"evaluation {'passed' if ok else 'failed: too long'}"]}
+    ok = len(s["draft"].split()) <= 15
+    return {"passed": ok, "log": [f"evaluation {'passed' if ok else 'failed: too long'}"]}
 @g.node("refund_api", retries=2)
 def refund_api(s):
     flaky["calls"] += 1
-    if flaky["calls"] < 2: raise RuntimeError("503 from payments")       # first call fails, retry succeeds
+    if flaky["calls"] < 2:
+        raise RuntimeError("503 from payments")       # first call fails, retry succeeds
     return {"refund": "RF-77 (idempotency key: ticket-42)", "log": ["refund issued"]}
 @g.node("send")
-def send(s): return {"sent": True, "log": ["reply sent"]}
+def send(s):
+    return {"sent": True, "log": ["reply sent"]}
 
 g.edge("classify", lambda s: "refund_api" if s["category"] == "billing" else "draft")
-g.edge("refund_api", "draft"); g.edge("draft", "evaluate")
+g.edge("refund_api", "draft")
+g.edge("draft", "evaluate")
 g.edge("evaluate", lambda s: "send" if s["passed"] or s["revisions"] >= 3 else "draft")
 g.edge("send", "END")
 
@@ -153,13 +178,16 @@ checkpoints = {}
 try:
     g.run({"ticket": "I was charged twice", "log": []}, "classify", checkpoints, "t-42", interrupt_before=("send",))
 except Interrupt as e:
-    print("paused:", e); print("checkpoint saved:", json.dumps(checkpoints["t-42"]["state"]["log"]))
+    print("paused:", e)
+    print("checkpoint saved:", json.dumps(checkpoints["t-42"]["state"]["log"]))
 final = g.run(None, "classify", checkpoints, "t-42", interrupt_before=("send",), approvals={"send": True})
-print("\nresumed after approval ->", final["log"][-1]); print("full log:", final["log"])
+print("\nresumed after approval ->", final["log"][-1])
+print("full log:", final["log"])
 print("refund:", final["refund"], "| draft:", final["draft"])
 
 # Worked example: expected cost of an evaluator-optimiser loop
-pass_after = [0.60, 0.85, 0.93]; expected_rounds = 1 + (1 - pass_after[0]) + (1 - pass_after[1])
+pass_after = [0.60, 0.85, 0.93]
+expected_rounds = 1 + (1 - pass_after[0]) + (1 - pass_after[1])
 print(f"\nexpected rounds {expected_rounds:.2f} -> ${expected_rounds * 0.01:.4f}, {expected_rounds * 4:.1f}s per item; {1 - pass_after[-1]:.0%} to human review")
 ```
 

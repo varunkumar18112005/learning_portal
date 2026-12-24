@@ -1,6 +1,6 @@
 ---
 slug: inheritance
-summary: Inheritance lets a class reuse and extend another class's behaviour. It is how you build PyTorch models (subclassing nn.Module), custom scikit-learn transformers and exception hierarchies — and knowing super(), method overriding and the MRO keeps it from turning messy.
+summary: "Inheritance lets one class build on another. Learn to reuse a parent class, change what you need and call the parent with super()."
 difficulty: intermediate
 minutes: 35
 prerequisites: [python-oop]
@@ -8,10 +8,10 @@ visualizations: []
 next: polymorphism
 tags: [python, oop, inheritance, super, override, mro, mixins, nn.Module]
 practice:
-  - q: "Create a base class Tokenizer with tokenize(text) raising NotImplementedError, and a subclass WhitespaceTokenizer that implements it. What happens if you call tokenize on the base class?"
-    solution: "class Tokenizer:\n    def tokenize(self, text):\n        raise NotImplementedError\nclass WhitespaceTokenizer(Tokenizer):\n    def tokenize(self, text):\n        return text.split()\nCalling Tokenizer().tokenize('x') raises NotImplementedError, signalling subclasses must override it."
-  - q: "A subclass defines __init__ but forgets to call super().__init__(). In PyTorch, what error do you get when assigning a layer, and why?"
-    solution: "AttributeError: cannot assign module before Module.__init__() call. nn.Module.__init__ sets up internal registries (_parameters, _modules, _buffers); without it, nn.Module.__setattr__ has nowhere to register submodules."
+  - q: "Create a class Person with a name and a method introduce(). Then create Student, which also has a school and adds it to the introduction."
+    solution: "class Person:\n    def __init__(self, name):\n        self.name = name\n\n    def introduce(self):\n        return f'I am {self.name}'\n\nclass Student(Person):\n    def __init__(self, name, school):\n        super().__init__(name)\n        self.school = school\n\n    def introduce(self):\n        return super().introduce() + f' from {self.school}'"
+  - q: "A child class has its own __init__ but does not call super().__init__(). What goes wrong?"
+    solution: "The parent's __init__ never runs, so the attributes it creates (such as self.name) do not exist. Using them later raises AttributeError."
   - q: "Given class A: def hi(self): return 'A'; class B(A): def hi(self): return 'B' + super().hi(); class C(A): def hi(self): return 'C' + super().hi(); class D(B, C): pass — what does D().hi() return? Why?"
     solution: "'BCA'. The MRO of D is D → B → C → A → object. B's super() refers to the next class in D's MRO (C, not A), and C's super() goes to A."
 interview:
@@ -120,7 +120,8 @@ Base classes often define methods that subclasses must implement, raising `NotIm
 
 ```pysnippet
 class LoggingMixin:
-    def log(self, msg): print(f"[{type(self).__name__}] {msg}")
+    def log(self, msg):
+        print(f"[{type(self).__name__}] {msg}")
 
 class MyTransformer(LoggingMixin, BaseEstimator, TransformerMixin):
     ...
@@ -142,93 +143,187 @@ Callers can catch all pipeline errors with `except PipelineError`, or specific o
 
 Inherit when the child truly **is a** kind of parent and can replace it anywhere. Otherwise, **compose**: hold the other object as an attribute. Deep inheritance trees (more than 2–3 levels) become fragile — a change in a base class ripples unpredictably.
 
-## [example] Worked example: a family of text preprocessors
+## [example] Worked example: employees and managers
 
-```pysnippet
-class Preprocessor:
-    def __call__(self, text):
-        return self.process(text.strip())      # template method
-    def process(self, text):
-        raise NotImplementedError
-
-class Lowercase(Preprocessor):
-    def process(self, text):
-        return text.lower()
-
-class RemoveDigits(Preprocessor):
-    def process(self, text):
-        return "".join(c for c in text if not c.isdigit())
-```
-
-Every preprocessor gets the shared `strip()` behaviour from the base `__call__`, and implements only its own `process`. A pipeline can hold any list of `Preprocessor` objects and call each — which leads directly to polymorphism, the next lesson.
-
-## [python] In code
+A manager is an employee with something extra.
 
 ```python
-class Preprocessor:
-    """Base class: strips text, then delegates to process()."""
-    def __call__(self, text):
-        return self.process(text.strip())
-    def process(self, text):
-        raise NotImplementedError(f"{type(self).__name__} must implement process()")
+class Employee:
+    def __init__(self, name, salary):
+        self.name = name
+        self.salary = salary
 
-class Lowercase(Preprocessor):
-    def process(self, text):
-        return text.lower()
+    def yearly_pay(self):
+        return self.salary * 12
 
-class RemoveDigits(Preprocessor):
-    def process(self, text):
-        return "".join(c for c in text if not c.isdigit())
+class Manager(Employee):
+    def __init__(self, name, salary, bonus):
+        super().__init__(name, salary)       # let Employee do its part
+        self.bonus = bonus
 
-class LowercaseNoDigits(Lowercase):
-    def process(self, text):
-        return RemoveDigits().process(super().process(text))   # extend the parent
+    def yearly_pay(self):
+        return super().yearly_pay() + self.bonus
 
-text = "  Model V2 Released In 2024  "
-for step in (Lowercase(), RemoveDigits(), LowercaseNoDigits()):
-    print(f"{type(step).__name__:18s} -> {step(text)!r}")
-try:
-    Preprocessor()(text)
-except NotImplementedError as e:
-    print("error:", e)
+staff = [Employee("Ben", 30000), Manager("Asha", 50000, 100000)]
+for person in staff:
+    print(person.name, person.yearly_pay())
+```
 
-# super().__init__ and extending behaviour
-class Base:
+```output
+Ben 360000
+Asha 700000
+```
+
+`Manager` reuses the code of `Employee` through `super()` and adds only what is different.
+
+## [python] Programs for inheritance
+
+### A child class gets the parent's methods
+
+```python
+class Animal:
     def __init__(self, name):
         self.name = name
-    def describe(self):
-        return f"model {self.name}"
 
-class Classifier(Base):
-    def __init__(self, name, n_classes):
-        super().__init__(name)
-        self.n_classes = n_classes
-    def describe(self):
-        return super().describe() + f" with {self.n_classes} classes"
+    def eat(self):
+        print(self.name, "is eating")
 
-clf = Classifier("resnet", 10)
-print(clf.describe(), isinstance(clf, Base), issubclass(Classifier, Base))
+class Dog(Animal):
+    def bark(self):
+        print(self.name, "says woof")
 
-# MRO with cooperative super() calls
-class A:
-    def hi(self): return "A"
-class B(A):
-    def hi(self): return "B" + super().hi()
-class C(A):
-    def hi(self): return "C" + super().hi()
-class D(B, C):
+d = Dog("Bruno")
+d.eat()         # comes from Animal
+d.bark()        # comes from Dog
+```
+
+```output
+Bruno is eating
+Bruno says woof
+```
+
+### Override: replace a parent's method
+
+```python
+class Animal:
+    def sound(self):
+        return "some sound"
+
+class Cat(Animal):
+    def sound(self):
+        return "meow"
+
+class Fish(Animal):
+    pass            # keeps the parent's version
+
+print(Cat().sound())
+print(Fish().sound())
+```
+
+```output
+meow
+some sound
+```
+
+### Check the family of an object
+
+```python
+class Vehicle:
     pass
-print(D().hi(), [k.__name__ for k in D.__mro__])
 
-# Exception hierarchy
-class PipelineError(Exception): pass
-class DataValidationError(PipelineError): pass
-class ModelLoadError(PipelineError): pass
-for err in (DataValidationError("bad column"), ModelLoadError("missing weights")):
-    try:
-        raise err
-    except PipelineError as e:
-        print(f"caught {type(e).__name__}: {e}")
+class Car(Vehicle):
+    pass
+
+my_car = Car()
+print(isinstance(my_car, Car))
+print(isinstance(my_car, Vehicle))
+print(issubclass(Car, Vehicle))
+print(isinstance(my_car, str))
+```
+
+```output
+True
+True
+True
+False
+```
+
+### Several levels
+
+```python
+class Vehicle:
+    def start(self):
+        print("starting")
+
+class Car(Vehicle):
+    def open_boot(self):
+        print("boot open")
+
+class ElectricCar(Car):
+    def charge(self):
+        print("charging")
+
+e = ElectricCar()
+e.charge()
+e.open_boot()
+e.start()
+```
+
+```output
+charging
+boot open
+starting
+```
+
+### Two parents
+
+```python
+class Camera:
+    def take_photo(self):
+        print("photo taken")
+
+class Phone:
+    def call(self, number):
+        print("calling", number)
+
+class SmartPhone(Phone, Camera):
+    pass
+
+s = SmartPhone()
+s.call("555-0100")
+s.take_photo()
+print([c.__name__ for c in SmartPhone.__mro__])
+```
+
+```output
+calling 555-0100
+photo taken
+['SmartPhone', 'Phone', 'Camera', 'object']
+```
+
+The last line shows the order in which Python looks for a method: the class itself, then its parents from left to right.
+
+### Use inheritance only for "is a"
+
+A car **is a** vehicle, so inheritance fits. A car **has an** engine, so store the engine inside the car instead:
+
+```python
+class Engine:
+    def start(self):
+        print("engine running")
+
+class Car:
+    def __init__(self):
+        self.engine = Engine()      # has an engine
+
+    def start(self):
+        self.engine.start()
+
+Car().start()
+```
+
+```output
+engine running
 ```
 
 ## [mistakes] Common mistakes

@@ -135,62 +135,143 @@ Subclass `BaseEstimator` and `TransformerMixin`, implement `fit` (returning `sel
 4. Try `HistGradientBoostingClassifier` in the same pipeline: 0.86 ± 0.01. Tune `learning_rate` and `max_depth` with `RandomizedSearchCV`.
 5. Fit on the full training set, evaluate once on the test set, check the classification report and confusion matrix, choose a threshold for the business's precision/recall needs, and `joblib.dump` the whole pipeline.
 
-## [python] In code
+## [python] Programs for scikit-learn
+
+### Your first model: fit, predict, score
 
 ```python
-import numpy as np
-import pandas as pd
-from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import HistGradientBoostingClassifier
-from sklearn.impute import SimpleImputer
+from sklearn.datasets import load_iris
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import classification_report, roc_auc_score
-from sklearn.model_selection import RandomizedSearchCV, StratifiedKFold, cross_val_score, train_test_split
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.model_selection import train_test_split
 
-rng = np.random.default_rng(0)
-n = 3000
-df = pd.DataFrame({
-    "tenure": rng.gamma(2, 12, n), "monthly_spend": rng.normal(40, 15, n).clip(5),
-    "tickets": rng.poisson(1.0, n), "plan": rng.choice(["basic", "standard", "premium"], n),
-    "country": rng.choice(["DE", "FR", "US", "IN"], n),
-})
-df.loc[rng.random(n) < 0.05, "monthly_spend"] = np.nan             # missing values
-logit = -1 - 0.05 * df.tenure + 0.6 * df.tickets + 0.4 * (df.plan == "basic") + 0.3 * (df.country == "US")
-y = (rng.random(n) < 1 / (1 + np.exp(-logit))).astype(int)
+flowers = load_iris()
+X_train, X_test, y_train, y_test = train_test_split(
+    flowers.data, flowers.target, test_size=0.2, stratify=flowers.target, random_state=0)
 
-num_cols, cat_cols = ["tenure", "monthly_spend", "tickets"], ["plan", "country"]
-pre = ColumnTransformer([
-    ("num", Pipeline([("impute", SimpleImputer(strategy="median")), ("scale", StandardScaler())]), num_cols),
-    ("cat", Pipeline([("impute", SimpleImputer(strategy="most_frequent")), ("onehot", OneHotEncoder(handle_unknown="ignore"))]), cat_cols),
-])
-X_train, X_test, y_train, y_test = train_test_split(df, y, test_size=0.2, stratify=y, random_state=42)
-cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+model = LogisticRegression(max_iter=1000)
+model.fit(X_train, y_train)                 # learn from the training flowers
 
-for name, clf in [("logreg", LogisticRegression(max_iter=1000, class_weight="balanced")),
-                  ("hist-gbm", HistGradientBoostingClassifier(random_state=0))]:
-    pipe = Pipeline([("pre", pre), ("clf", clf)])
-    scores = cross_val_score(pipe, X_train, y_train, cv=cv, scoring="roc_auc")
-    print(f"{name:9s} CV ROC-AUC {scores.mean():.3f} ± {scores.std():.3f}")
-
-# Tune the logistic regression's regularisation (parameters addressed as step__param)
-search = RandomizedSearchCV(Pipeline([("pre", pre), ("clf", LogisticRegression(max_iter=1000, class_weight="balanced"))]),
-                            {"clf__C": np.logspace(-3, 2, 20)}, n_iter=10, cv=cv, scoring="roc_auc", random_state=0)
-search.fit(X_train, y_train)
-print("best C:", round(search.best_params_["clf__C"], 4), " CV AUC:", round(search.best_score_, 3))
-
-# Final evaluation once on the held-out test set
-best = search.best_estimator_
-proba = best.predict_proba(X_test)[:, 1]
-print("test ROC-AUC:", round(roc_auc_score(y_test, proba), 3))
-print(classification_report(y_test, (proba >= 0.5).astype(int), digits=3))
-
-# Inspect learned coefficients with feature names from the ColumnTransformer
-names = best.named_steps["pre"].get_feature_names_out()
-coefs = pd.Series(best.named_steps["clf"].coef_[0], index=names).sort_values()
-print(coefs.round(2))
+predicted = model.predict(X_test[:3])
+print("predicted:", [str(flowers.target_names[i]) for i in predicted])
+print("actual:   ", [str(flowers.target_names[i]) for i in y_test[:3]])
+print("accuracy: ", round(model.score(X_test, y_test), 3))
 ```
+
+```output
+predicted: ['setosa', 'versicolor', 'setosa']
+actual:    ['setosa', 'versicolor', 'setosa']
+accuracy:  1.0
+```
+
+Every scikit-learn model works this way: `fit` learns, `predict` answers and `score` checks.
+
+### Swap in a different model
+
+```python
+from sklearn.datasets import load_iris
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import cross_val_score
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
+
+X, y = load_iris(return_X_y=True)
+
+models = {
+    "logistic regression": LogisticRegression(max_iter=1000),
+    "nearest neighbours": KNeighborsClassifier(),
+    "decision tree": DecisionTreeClassifier(random_state=0),
+}
+for name, model in models.items():
+    scores = cross_val_score(model, X, y, cv=5)     # five different splits
+    print(f"{name}: {scores.mean():.3f}")
+```
+
+```output
+logistic regression: 0.973
+nearest neighbours: 0.973
+decision tree: 0.960
+```
+
+### Put preparation and model in one pipeline
+
+```python
+from sklearn.datasets import load_wine
+from sklearn.model_selection import cross_val_score
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+X, y = load_wine(return_X_y=True)
+
+plain = KNeighborsClassifier()
+scaled = make_pipeline(StandardScaler(), KNeighborsClassifier())
+
+print("without scaling:", round(cross_val_score(plain, X, y, cv=5).mean(), 3))
+print("with scaling:   ", round(cross_val_score(scaled, X, y, cv=5).mean(), 3))
+```
+
+```output
+without scaling: 0.691
+with scaling:    0.949
+```
+
+The pipeline learns the scaling from the training part only, so nothing leaks from the test part.
+
+### Text columns, number columns and missing values
+
+```python
+import pandas as pd
+from sklearn.compose import make_column_transformer
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import OneHotEncoder
+
+customers = pd.DataFrame({
+    "plan": ["basic", "premium", "basic", "basic", "premium", "basic"],
+    "months": [2, 30, 5, None, 24, 3],
+    "left": [1, 0, 1, 0, 0, 1],
+})
+
+prepare = make_column_transformer(
+    (OneHotEncoder(handle_unknown="ignore"), ["plan"]),
+    (SimpleImputer(strategy="median"), ["months"]),
+)
+model = make_pipeline(prepare, RandomForestClassifier(random_state=0))
+model.fit(customers[["plan", "months"]], customers["left"])
+
+new = pd.DataFrame({"plan": ["premium", "basic"], "months": [28, 2]})
+print("will leave?", model.predict(new).tolist())
+```
+
+```output
+will leave? [0, 1]
+```
+
+### Find the best setting
+
+```python
+from sklearn.datasets import load_wine
+from sklearn.model_selection import GridSearchCV, train_test_split
+from sklearn.tree import DecisionTreeClassifier
+
+X, y = load_wine(return_X_y=True)
+X_train, X_test, y_train, y_test = train_test_split(X, y, stratify=y, random_state=0)
+
+search = GridSearchCV(DecisionTreeClassifier(random_state=0),
+                      {"max_depth": [1, 2, 3, 4, 5]}, cv=5)
+search.fit(X_train, y_train)
+
+print("best setting:", search.best_params_)
+print("test accuracy:", round(search.score(X_test, y_test), 3))
+```
+
+```output
+best setting: {'max_depth': 4}
+test accuracy: 0.889
+```
+
+Choose the setting on the training data, and use the test data once at the end.
 
 ## [mistakes] Common mistakes
 

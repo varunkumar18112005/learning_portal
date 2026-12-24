@@ -90,22 +90,28 @@ from sklearn.metrics import roc_auc_score
 
 rng = np.random.default_rng(0)
 n = 3000
-income = rng.normal(60, 15, n); debt = rng.uniform(0, 1, n); age = rng.integers(21, 70, n).astype(float)
+income = rng.normal(60, 15, n)
+debt = rng.uniform(0, 1, n)
+age = rng.integers(21, 70, n).astype(float)
 customer_id = rng.permutation(n).astype(float)                                   # meaningless, high-cardinality
 logit = 0.08 * (income - 60) - 4 * (debt - 0.5) + 0.01 * (age - 45)
 y = (rng.random(n) < 1 / (1 + np.exp(-logit))).astype(int)
-X = np.c_[income, debt, age, customer_id]; names = ["income", "debt_ratio", "age", "customer_id"]
+X = np.c_[income, debt, age, customer_id]
+names = ["income", "debt_ratio", "age", "customer_id"]
 Xtr, Xva, ytr, yva = train_test_split(X, y, test_size=0.3, random_state=0)
 model = RandomForestClassifier(n_estimators=100, min_samples_leaf=3, random_state=0).fit(Xtr, ytr)
 print(f"validation AUC {roc_auc_score(yva, model.predict_proba(Xva)[:, 1]):.3f}")
 
 # 1) Impurity importance vs permutation importance (held-out)
 def permutation_importance(model, X, y, repeats=5):
-    base = roc_auc_score(y, model.predict_proba(X)[:, 1]); out = []
+    base = roc_auc_score(y, model.predict_proba(X)[:, 1])
+    out = []
     for j in range(X.shape[1]):
         drops = []
         for _ in range(repeats):
-            Xp = X.copy(); Xp[:, j] = rng.permutation(Xp[:, j]); drops.append(base - roc_auc_score(y, model.predict_proba(Xp)[:, 1]))
+            Xp = X.copy()
+            Xp[:, j] = rng.permutation(Xp[:, j])
+            drops.append(base - roc_auc_score(y, model.predict_proba(Xp)[:, 1]))
         out.append((np.mean(drops), np.std(drops)))
     return out
 perm = permutation_importance(model, Xva, yva)
@@ -115,28 +121,36 @@ for nm, imp, (m, s) in zip(names, model.feature_importances_, perm):
 print("-> impurity importance credits the meaningless customer_id; permutation importance correctly gives it ~0")
 
 # 2) Partial dependence + ICE for debt_ratio
-grid = np.linspace(0.05, 0.95, 7); sample = Xva[:200]
-rows = np.repeat(sample, len(grid), axis=0); rows[:, 1] = np.tile(grid, len(sample))         # every row at every grid value
+grid = np.linspace(0.05, 0.95, 7)
+sample = Xva[:200]
+rows = np.repeat(sample, len(grid), axis=0)
+rows[:, 1] = np.tile(grid, len(sample))         # every row at every grid value
 ice = model.predict_proba(rows)[:, 1].reshape(len(sample), len(grid))
 print("\nPDP debt_ratio:", " ".join(f"{g:.2f}->{p:.2f}" for g, p in zip(grid, ice.mean(0))))
 print(f"ICE spread at debt 0.5: individual predictions range {ice[:, 3].min():.2f}-{ice[:, 3].max():.2f} (the average hides this)")
 
 # 3) Counterfactual: smallest change to actionable features (income up, debt down) that flips a rejection
 def counterfactual(x, model, steps=40):
-    di, dd = np.meshgrid(np.linspace(0, 40, steps), np.linspace(0, 0.8, steps)); di, dd = di.ravel(), dd.ravel()
-    cand = np.repeat(x[None], len(di), axis=0); cand[:, 0] += di; cand[:, 1] = np.maximum(0, cand[:, 1] - dd)   # only actionable features
+    di, dd = np.meshgrid(np.linspace(0, 40, steps), np.linspace(0, 0.8, steps))
+    di, dd = di.ravel(), dd.ravel()
+    cand = np.repeat(x[None], len(di), axis=0)
+    cand[:, 0] += di
+    cand[:, 1] = np.maximum(0, cand[:, 1] - dd)   # only actionable features
     ok = model.predict_proba(cand)[:, 1] >= 0.5
     cost = np.where(ok, di / 15 + dd / 0.29, np.inf)        # distance in units of each feature's std
-    k = int(np.argmin(cost)); return cost[k], di[k], x[1] - cand[k, 1]
+    k = int(np.argmin(cost))
+    return cost[k], di[k], x[1] - cand[k, 1]
 rejected = Xva[model.predict_proba(Xva)[:, 1] < 0.3][0]
 cf = counterfactual(rejected, model)
 print(f"\napplicant income {rejected[0]:.0f}k, debt ratio {rejected[1]:.2f}, p(approve) {model.predict_proba(rejected[None])[0, 1]:.2f}")
 print(f"counterfactual: raise income by {cf[1]:.1f}k and lower debt ratio by {cf[2]:.2f} -> approved (age and ID left unchanged)")
 
 # 4) Faithfulness (deletion test): replacing the top-ranked feature with its mean should move the prediction most
-x = Xva[:300]; base_p = model.predict_proba(x)[:, 1]
+x = Xva[:300]
+base_p = model.predict_proba(x)[:, 1]
 for j, nm in enumerate(names):
-    xm = x.copy(); xm[:, j] = Xtr[:, j].mean()
+    xm = x.copy()
+    xm[:, j] = Xtr[:, j].mean()
     print(f"  replace {nm:11s} with its mean -> mean |change in p| {np.abs(model.predict_proba(xm)[:, 1] - base_p).mean():.3f}")
 print("the forest's predictions also move when customer_id changes: it memorised noise (overfitting) without it helping AUC")
 ```

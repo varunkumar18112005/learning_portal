@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/context/ThemeContext";
 import AuthPage from "@/pages/AuthPage";
 
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const Goal = lazy(() => import("@/pages/Goal"));
 const Learning = lazy(() => import("@/pages/Learning"));
 const ModulePage = lazy(() => import("@/pages/ModulePage"));
 const LessonPage = lazy(() => import("@/pages/LessonPage"));
@@ -40,6 +41,7 @@ function Protected() {
   const { user, loading } = useAuth();
   if (loading) return <PageLoader />;
   if (!user) return <Navigate to="/login" replace />;
+  if (user.profile.needs_goal) return <Suspense fallback={<PageLoader />}><Goal /></Suspense>;
   return <AppLayout />;
 }
 
@@ -54,6 +56,7 @@ function App() {
         <Route path="/register" element={user ? <Navigate to="/" replace /> : <AuthPage mode="register" />} />
         <Route element={<Protected />}>
           <Route index element={<Dashboard />} />
+          <Route path="goal" element={<Goal />} />
           <Route path="learn" element={<Learning />} />
           <Route path="learn/module/:slug" element={<ModulePage />} />
           <Route path="learn/topic/:slug" element={<LessonPage />} />

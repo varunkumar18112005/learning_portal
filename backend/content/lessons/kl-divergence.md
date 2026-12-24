@@ -132,7 +132,8 @@ p, q = [0.5, 0.5], [0.9, 0.1]
 print("KL(p||q) =", round(kl(p, q), 3), " KL(q||p) =", round(kl(q, p), 3))
 
 # Drift check between training and production distributions
-train = np.array([0.6, 0.3, 0.1]); prod = np.array([0.75, 0.2, 0.05])
+train = np.array([0.6, 0.3, 0.1])
+prod = np.array([0.75, 0.2, 0.05])
 psi = kl(train, prod) + kl(prod, train)
 m = (train + prod) / 2
 js = 0.5 * kl(train, m) + 0.5 * kl(prod, m)
@@ -153,7 +154,8 @@ print("VAE KL terms:", (0.5 * (mu**2 + np.exp(logvar) - 1 - logvar)).round(4))
 
 # Distillation: student matches teacher's softened distribution
 def softmax(z, T=1.0):
-    e = np.exp((z - z.max()) / T); return e / e.sum()
+    e = np.exp((z - z.max()) / T)
+    return e / e.sum()
 teacher, student = np.array([4.0, 2.0, 0.5]), np.array([3.0, 2.5, 0.0])
 for T in (1, 4):
     print(f"T={T}: teacher {softmax(teacher, T).round(3)}  KL(teacher||student) = {kl(softmax(teacher, T), softmax(student, T)):.4f}")

@@ -108,13 +108,17 @@ def allowed_next(prefix):
 def decode(constrained, max_len=60):
     out = ""
     while len(out) < max_len:
-        if constrained and out in valid_outputs: break
+        if constrained and out in valid_outputs:
+            break
         logits = rng.normal(size=len(CHARS)) * 2
         if constrained:
-            ok = allowed_next(out); logits = np.where([c in ok for c in CHARS], logits, -np.inf)
-        p = np.exp(logits - logits.max()); p /= p.sum()
+            ok = allowed_next(out)
+            logits = np.where([c in ok for c in CHARS], logits, -np.inf)
+        p = np.exp(logits - logits.max())
+        p /= p.sum()
         out += CHARS[rng.choice(len(CHARS), p=p)]
-        if not constrained and out.endswith("}"): break
+        if not constrained and out.endswith("}"):
+            break
     return out
 def is_valid(s):
     try:
@@ -128,22 +132,29 @@ for mode in [False, True]:
 print("allowed after '{\"sentiment\": \"ne':", sorted(allowed_next('{"sentiment": "ne')))
 
 # Worked example: masking and renormalising one step
-probs = {"p": 0.2, "n": 0.1, "}": 0.4, "x": 0.3}; legal = allowed_next('{"sentiment": "')
-kept = {c: v for c, v in probs.items() if c in legal}; total = sum(kept.values())
+probs = {"p": 0.2, "n": 0.1, "}": 0.4, "x": 0.3}
+legal = allowed_next('{"sentiment": "')
+kept = {c: v for c, v in probs.items() if c in legal}
+total = sum(kept.values())
 print("renormalised:", {c: round(v / total, 3) for c, v in kept.items()})
 
 # 2) Validate + repair loop for prompt-only JSON (outputs below are typical model replies, written by hand)
 SCHEMA = {"vendor": str, "total": (int, float), "currency": {"USD", "EUR", "GBP", "INR"}, "due_date": (str, type(None))}
 def validate(text):
     m = re.search(r"\{.*\}", text, re.S)
-    if not m: return None, ["no JSON object found"]
-    try: data = json.loads(m.group(0))
-    except json.JSONDecodeError as e: return None, [f"invalid JSON: {e.msg}"]
+    if not m:
+        return None, ["no JSON object found"]
+    try:
+        data = json.loads(m.group(0))
+    except json.JSONDecodeError as e:
+        return None, [f"invalid JSON: {e.msg}"]
     errors = [f"missing '{k}'" for k in SCHEMA if k not in data]
     for k, rule in SCHEMA.items():
         if k in data:
-            if isinstance(rule, set) and data[k] not in rule: errors.append(f"'{k}' must be one of {sorted(rule)}")
-            elif not isinstance(rule, set) and not isinstance(data[k], rule): errors.append(f"'{k}' has wrong type")
+            if isinstance(rule, set) and data[k] not in rule:
+                errors.append(f"'{k}' must be one of {sorted(rule)}")
+            elif not isinstance(rule, set) and not isinstance(data[k], rule):
+                errors.append(f"'{k}' has wrong type")
     if isinstance(data.get("due_date"), str) and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", data["due_date"]):
         errors.append("'due_date' must be YYYY-MM-DD or null")
     return (data if not errors else None), errors

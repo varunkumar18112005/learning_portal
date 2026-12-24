@@ -19,7 +19,7 @@ export default function Resources() {
     (!q || `${r.title} ${r.description} ${r.tags.join(" ")}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <div>
-      <PageHeader eyebrow="Library" title="Resources" description="Curated links, labelled by source: official documentation from the project or vendor, community material, and our recommended books and courses." />
+      <PageHeader title="Books and docs" description="Hand-picked links for going further." />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Tabs value={source} onChange={setSource} items={[{ value: "all", label: "All" }, { value: "official", label: "Official docs" }, { value: "community", label: "Community" }, { value: "recommended", label: "Recommended" }]} />
         <div className="relative min-w-56 flex-1"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-subtle" /><Input className="pl-8" placeholder="Search resources" value={q} onChange={(e) => setQ(e.target.value)} /></div>
